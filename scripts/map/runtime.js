@@ -164,7 +164,7 @@
     var showLabel = px >= 28 || place.id === selectedId || count > 1;
     var fontPx = Math.max(12, Math.min(22, Math.round(px * 0.2)));
     var label = count > 1 ? group.label : place.name;
-    var cls = 'pl' + (place.id === selectedId ? ' sel' : '') + (place.kind === 'vehicle' ? ' veh' : '') + (place.real ? ' real' : ' dream') + (place.draggable ? ' drag' : '') + (count > 1 ? ' grp' : '');
+    var cls = 'pl' + (place.id === selectedId ? ' sel' : '') + (place.kind === 'vehicle' ? ' veh' : '') + (place.real ? ' real' : ' dream') + (place.draggable ? ' drag' : '') + (count > 1 ? ' grp' : '') + (markers[place.id] && markers[place.id].back ? ' back' : '');
     var html =
       '<div class="' + cls + '" style="width:' + px + 'px;height:' + px + 'px">' +
       '<div class="stainWrap">' + stainSvg(place) + '</div>' +
@@ -190,7 +190,8 @@
   function upsert(place) {
     var cur = markers[place.id];
     if (!cur) {
-      var m = L.marker([place.lat, place.lon], { icon: iconFor(place), draggable: !!place.draggable, keyboard: true, title: place.name, riseOnHover: false, autoPanOnFocus: false });
+      var start = vehicleStart(place);
+      var m = L.marker(start || [place.lat, place.lon], { icon: iconFor(place), draggable: !!place.draggable, keyboard: true, title: place.name, riseOnHover: false, autoPanOnFocus: false });
       m.on('click', function (e) {
         if (drawing) {
           // En dessinant un trajet, toucher un lieu ajoute un point sur ce lieu.
@@ -216,9 +217,12 @@
       m.addTo(map);
       markers[place.id] = { marker: m, place: place };
       cur = markers[place.id];
+      setupTrip(cur);
     } else {
       cur.place = place;
-      if (!cur.marker._dragging) cur.marker.setLatLng([place.lat, place.lon]);
+      setupTrip(cur);
+      if (cur.trip) moveVehicle(cur, true);
+      else if (!cur.marker._dragging) cur.marker.setLatLng([place.lat, place.lon]);
       cur.marker.setIcon(iconFor(place, cur.group));
       if (cur.marker.dragging) place.draggable ? cur.marker.dragging.enable() : cur.marker.dragging.disable();
     }
@@ -337,37 +341,66 @@
       keep.push(makeItem(merged, best.node, zoom));
       items = keep;
     }
-    // Véhicules : ils rejoignent le regroupement qu'ils touchent (sauf le véhicule choisi).
+    for (var f = 0; f < free.length; f++) items.push({ members: [free[f]], lead: free[f], node: null, label: free[f].place.name });
+    for (var n = 0; n < items.length; n++) {
+      var gr = items[n];
+      gr.vehicles = [];
+      gr.shown = -1;
+      for (var q = 0; q < gr.members.length; q++) {
+        var m = gr.members[q];
+        var lead = m === gr.lead;
+        m.group = null;
+        m.hidden = !lead;
+        if (!lead && map.hasLayer(m.marker)) map.removeLayer(m.marker);
+      }
+    }
     for (var v = 0; v < vehicles.length; v++) {
-      var vc = vehicles[v];
-      var vi = makeItem([vc], null, zoom);
+      vehicles[v].group = null;
+      vehicles[v].hidden = false;
+      vehicles[v].marker.setIcon(iconFor(vehicles[v].place));
+      vehicles[v].marker.setZIndexOffset(zOffset(vehicles[v].place));
+    }
+    lastItems = items;
+    lastVehicles = vehicles;
+    assignVehicles();
+  }
+  var lastItems = [];
+  var lastVehicles = [];
+  /**
+   * Les véhicules rejoignent le regroupement qu'ils touchent (sauf le véhicule choisi) et en ressortent en
+   * continuant leur voyage. Appelé après chaque regroupement et pendant que les véhicules avancent.
+   */
+  function assignVehicles() {
+    var zoom = map.getZoom();
+    for (var h = 0; h < lastItems.length; h++) lastItems[h].vehicles = [];
+    for (var v = 0; v < lastVehicles.length; v++) {
+      var vc = lastVehicles[v];
+      if (!markers[vc.place.id]) continue;
       var host = null;
       if (vc.place.id !== selectedId) {
-        for (var h = 0; h < items.length; h++) {
-          if (items[h].members.length > 1 && overlaps(items[h], vi)) {
-            host = items[h];
+        var vi = { pt: map.latLngToLayerPoint(vc.marker.getLatLng()), fp: footprint(iconPx(vc.place.size, zoom), '') };
+        for (var k = 0; k < lastItems.length; k++) {
+          if (lastItems[k].members.length > 1 && overlaps(lastItems[k], vi)) {
+            host = lastItems[k];
             break;
           }
         }
       }
-      if (host) host.members.push(vc);
-      else free.push(vc);
+      if (host) host.vehicles.push(vc);
+      vc.hidden = !!host;
+      if (host && map.hasLayer(vc.marker)) map.removeLayer(vc.marker);
+      else if (!host && !map.hasLayer(vc.marker)) vc.marker.addTo(map);
     }
-    for (var f = 0; f < free.length; f++) items.push({ members: [free[f]], lead: free[f], node: null, label: free[f].place.name });
-    for (var n = 0; n < items.length; n++) {
-      var gr = items[n];
-      var info = { count: gr.members.length, area: gr.members.length > 1 && (!gr.node || gr.node.area), label: gr.label, members: gr.members };
-      for (var q = 0; q < gr.members.length; q++) {
-        var m = gr.members[q];
-        var lead = m === gr.lead;
-        m.group = lead ? info : null;
-        m.hidden = !lead;
-        if (lead) {
-          if (!map.hasLayer(m.marker)) m.marker.addTo(map);
-          m.marker.setIcon(iconFor(m.place, info));
-          m.marker.setZIndexOffset(zOffset(m.place));
-        } else if (map.hasLayer(m.marker)) map.removeLayer(m.marker);
-      }
+    for (var n = 0; n < lastItems.length; n++) {
+      var gr = lastItems[n];
+      var count = gr.members.length + gr.vehicles.length;
+      if (count === gr.shown) continue;
+      gr.shown = count;
+      var info = { count: count, area: count > 1 && (!gr.node || gr.node.area), label: gr.label, members: gr.members.concat(gr.vehicles) };
+      gr.lead.group = info;
+      if (!map.hasLayer(gr.lead.marker)) gr.lead.marker.addTo(map);
+      gr.lead.marker.setIcon(iconFor(gr.lead.place, info));
+      gr.lead.marker.setZIndexOffset(zOffset(gr.lead.place));
     }
   }
   /** Clic sur un regroupement : on zoome pour séparer ses lieux. Faux s'ils sont au même endroit. */
@@ -383,6 +416,152 @@
     return true;
   }
   map.on('zoomend', declutter);
+
+  // ------------------------------------------------------------ Véhicules qui voyagent
+  // Lents et contemplatifs : un véhicule avance sur son trajet d'après l'heure réelle (le monde continue de vivre
+  // quand la carte est fermée). Aller, pause, retour (dessin retourné), pause ; ou boucle si le trajet revient à
+  // son départ. Un long voyage dure plus longtemps, mais pas en proportion (sinon les grands trajets sembleraient
+  // figés) : environ 2 min pour une rue, 5 min pour 10 km, 10 min pour 600 km. Il ralentit quand la souris
+  // s'approche, s'arrête quand on le choisit. « Réduire les animations » : il reste immobile.
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var STATION_PAUSE = 25000;
+  function meters(a, b) {
+    var dLat = (b[0] - a[0]) * 111320;
+    var dLon = (b[1] - a[1]) * 111320 * Math.cos(((a[0] + b[0]) / 2) * Math.PI / 180);
+    return Math.sqrt(dLat * dLat + dLon * dLon);
+  }
+  function makeTrip(id, path) {
+    var cum = [0], total = 0;
+    for (var i = 1; i < path.length; i++) {
+      total += meters(path[i - 1], path[i]);
+      cum.push(total);
+    }
+    var loop = path.length > 2 && meters(path[0], path[path.length - 1]) < Math.max(30, total * 0.05);
+    var oneWay = (2 + 3 * Math.log10(1 + total / 1000)) * 60000;
+    var cycle = loop ? oneWay : 2 * (oneWay + STATION_PAUSE);
+    return { key: JSON.stringify(path), path: path, cum: cum, total: total, loop: loop, oneWay: oneWay, cycle: cycle, seed: (hash(id) % 10000) / 10000 };
+  }
+  function pointAlong(trip, d) {
+    var c = trip.cum, p = trip.path;
+    for (var i = 1; i < c.length; i++) {
+      if (d <= c[i] || i === c.length - 1) {
+        var seg = c[i] - c[i - 1];
+        var f = seg > 0 ? Math.max(0, Math.min(1, (d - c[i - 1]) / seg)) : 0;
+        return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f];
+      }
+    }
+    return p[0];
+  }
+  /** Où en est le voyage à cette heure : position et sens (retour = dessin retourné). */
+  function tripAt(trip, clock) {
+    var t = ((clock + trip.seed * trip.cycle) % trip.cycle + trip.cycle) % trip.cycle;
+    if (trip.loop) return { ll: pointAlong(trip, (t / trip.oneWay) * trip.total), back: false };
+    // Départ et arrivée en douceur.
+    var ease = function (x) { return 0.5 - 0.5 * Math.cos(Math.PI * x); };
+    if (t < STATION_PAUSE) return { ll: trip.path[0], back: false };
+    t -= STATION_PAUSE;
+    if (t < trip.oneWay) return { ll: pointAlong(trip, ease(t / trip.oneWay) * trip.total), back: false };
+    t -= trip.oneWay;
+    if (t < STATION_PAUSE) return { ll: trip.path[trip.path.length - 1], back: true };
+    t -= STATION_PAUSE;
+    return { ll: pointAlong(trip, (1 - ease(Math.min(1, t / trip.oneWay))) * trip.total), back: true };
+  }
+  function vehicleStart(place) {
+    if (!place.path || place.path.length < 2) return null;
+    return tripAt(makeTrip(place.id, place.path), Date.now()).ll;
+  }
+  function setupTrip(cur) {
+    var path = cur.place.path;
+    if (!path || path.length < 2) {
+      cur.trip = null;
+      return;
+    }
+    var key = JSON.stringify(path);
+    if (cur.trip && cur.trip.key === key) return;
+    cur.trip = makeTrip(cur.place.id, path);
+    if (cur.clock === undefined) {
+      cur.clock = Date.now();
+      cur.speed = 1;
+    }
+    moveVehicle(cur, true);
+  }
+  function moveVehicle(cur, force) {
+    var at = tripAt(cur.trip, cur.clock);
+    var old = cur.marker.getLatLng();
+    if (force || Math.abs(old.lat - at.ll[0]) > 1e-9 || Math.abs(old.lng - at.ll[1]) > 1e-9) cur.marker.setLatLng(at.ll);
+    if (at.back !== !!cur.back) {
+      cur.back = at.back;
+      var el = cur.marker.getElement && cur.marker.getElement();
+      var pl = el && el.querySelector('.pl');
+      if (pl) pl.classList.toggle('back', cur.back);
+    }
+    drawWake(cur);
+  }
+  // Petite traînée d'encre derrière le véhicule : là où il était ces 40 dernières secondes, de plus en plus pâle.
+  var wakeRenderer = L.canvas({ padding: 0.3 });
+  var wakeLayer = L.layerGroup().addTo(map);
+  function drawWake(cur) {
+    if (!cur.wake) cur.wake = [];
+    var show = !reduceMotion && !cur.hidden && map.hasLayer(cur.marker);
+    var pts = [];
+    if (show) for (var k = 0; k <= 5; k++) pts.push(tripAt(cur.trip, cur.clock - k * 8000).ll);
+    for (var i = 0; i < 5; i++) {
+      var seg = show && (pts[i][0] !== pts[i + 1][0] || pts[i][1] !== pts[i + 1][1]) ? [pts[i], pts[i + 1]] : null;
+      if (!seg) {
+        if (cur.wake[i]) {
+          wakeLayer.removeLayer(cur.wake[i]);
+          cur.wake[i] = null;
+        }
+        continue;
+      }
+      if (!cur.wake[i]) cur.wake[i] = L.polyline(seg, { renderer: wakeRenderer, color: '#d9b98a', weight: 2, opacity: 0.32 * (1 - i / 5), dashArray: '2 5', interactive: false, lineCap: 'round' }).addTo(wakeLayer);
+      else cur.wake[i].setLatLngs(seg);
+    }
+  }
+  function clearWake(cur) {
+    if (!cur.wake) return;
+    for (var i = 0; i < cur.wake.length; i++) if (cur.wake[i]) wakeLayer.removeLayer(cur.wake[i]);
+    cur.wake = [];
+  }
+  var pointer = null;
+  map.on('mousemove', function (e) {
+    pointer = e.containerPoint;
+  });
+  map.on('mouseout', function () {
+    pointer = null;
+  });
+  var lastTick = 0, lastAssign = 0;
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (now - lastTick < 90) return; // une dizaine d'images par seconde suffit pour un voyage lent
+    var dt = lastTick ? Math.min(now - lastTick, 60000) : 0;
+    lastTick = now;
+    if (map._animatingZoom) return;
+    var moved = false;
+    for (var id in markers) {
+      var cur = markers[id];
+      if (!cur.trip) continue;
+      var target = 1;
+      if (id === selectedId) target = 0;
+      else if (pointer && map.hasLayer(cur.marker)) {
+        var pt = map.latLngToContainerPoint(cur.marker.getLatLng());
+        if (pt.distanceTo(pointer) < iconPx(cur.place.size, map.getZoom()) / 2 + 40) target = 0.12;
+      }
+      cur.speed += (target - cur.speed) * Math.min(1, dt / 500);
+      cur.clock += dt * cur.speed;
+      moveVehicle(cur, false);
+      moved = true;
+    }
+    if (moved && now - lastAssign > 600) {
+      lastAssign = now;
+      assignVehicles();
+    }
+  }
+  if (!reduceMotion) requestAnimationFrame(tick);
+  // Dans un regroupement ou au départ d'un zoom : la traînée suit.
+  map.on('zoomend', function () {
+    for (var id in markers) if (markers[id].trip) drawWake(markers[id]);
+  });
 
   // Trajet d'un véhicule : invisible d'habitude, montré en pointillés quand le véhicule est choisi ou qu'on le dessine.
   var drawing = false;
@@ -415,6 +594,7 @@
     }
     for (var id in markers) {
       if (!seen[id]) {
+        clearWake(markers[id]);
         map.removeLayer(markers[id].marker);
         delete markers[id];
       }

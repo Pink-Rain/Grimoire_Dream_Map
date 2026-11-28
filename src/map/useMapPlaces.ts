@@ -1,8 +1,7 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { appStore, useStoreVersion } from '../data/appStore';
 import type { Place } from '../data/types';
 import { placeAncestry, type AreaNode } from './cluster';
-import { pointOnPath, pointOnRoute } from './geometry';
 import { iconBody } from './icons';
 
 /** Ce que la page de la carte reçoit pour chaque lieu. */
@@ -20,15 +19,16 @@ export interface MapPlace {
   draggable: boolean;
   /** Zones dont le lieu fait partie (pays → … → lui-même), pour les regroupements au dézoom. Vide pour un véhicule. */
   groups: AreaNode[];
+  /** Véhicule : son trajet ([lat, lon]…) ; la carte le fait voyager dessus, d'après l'heure. */
+  path?: [number, number][];
 }
 
 /**
  * Prépare les lieux pour la carte : couleurs d'aquarelle (couleurs des rêves où le lieu apparaît, les plus
- * récents d'abord), position des véhicules (tirée au hasard sur le trajet à chaque ouverture de la carte).
+ * récents d'abord), trajet des véhicules (la carte les fait voyager dessus, voir scripts/map/runtime.js).
  */
 export function useMapPlaces(filterDreamId?: string | null, dragId?: string | null): MapPlace[] {
   const version = useStoreVersion();
-  const routeT = useRef(new Map<string, number>());
 
   return useMemo(() => {
     const dreams = appStore.list('dreams').sort((a, b) => b.dreamDate.localeCompare(a.dreamDate));
@@ -63,20 +63,19 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
     for (const p of all) {
       if (onlyIds && !onlyIds.has(p.id)) continue;
       if (p.kind === 'vehicle') {
-        // Position tirée au hasard sur TOUT le trajet (dessiné à la main, sinon la ligne entre les deux lieux).
-        if (!routeT.current.has(p.id)) routeT.current.set(p.id, 0.02 + Math.random() * 0.96);
-        const t = routeT.current.get(p.id)!;
+        // Trajet dessiné à la main, sinon la ligne entre les deux lieux.
         const drawn = p.route?.points;
-        if (drawn && drawn.length >= 2) {
-          const pt = pointOnPath(drawn, t);
-          out.push(toMap(p, pt.lat, pt.lon));
-          continue;
+        let path: [number, number][] | null = drawn && drawn.length >= 2 ? drawn : null;
+        if (!path) {
+          const a = p.route ? byId.get(p.route.fromId) : undefined;
+          const b = p.route ? byId.get(p.route.toId) : undefined;
+          if (!a || !b || a.lat === undefined || a.lon === undefined || b.lat === undefined || b.lon === undefined) continue;
+          path = [
+            [a.lat, a.lon],
+            [b.lat, b.lon],
+          ];
         }
-        const a = p.route ? byId.get(p.route.fromId) : undefined;
-        const b = p.route ? byId.get(p.route.toId) : undefined;
-        if (!a || !b || a.lat === undefined || a.lon === undefined || b.lat === undefined || b.lon === undefined) continue;
-        const pt = pointOnRoute({ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }, t);
-        out.push(toMap(p, pt.lat, pt.lon));
+        out.push({ ...toMap(p, path[0][0], path[0][1]), path });
       } else if (p.lat !== undefined && p.lon !== undefined) {
         out.push(toMap(p, p.lat, p.lon));
       }

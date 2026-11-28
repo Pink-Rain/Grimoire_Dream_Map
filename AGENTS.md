@@ -142,6 +142,14 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Superposition : `layer` (boutons Devant / Derrière de la fiche lieu) puis les petits au-dessus des grands.
 - Véhicules : trajet invisible, sauf quand le véhicule est choisi (pointillés cuivre) ou qu'on le dessine (la carte
   envoie `tap` à chaque touche ; `drawing` / `route` dans le message `state`).
+- **Véhicules qui voyagent** (demande de la personne : « lent et contemplatif ») : `useMapPlaces` envoie `path`
+  (trajet dessiné, sinon la ligne départ → arrivée) ; runtime.js (`makeTrip`, `tripAt`, `tick`) les fait avancer
+  **d'après l'heure réelle** (le monde vit quand la carte est fermée ; décalage par véhicule `hash(id)`). Aller,
+  pause 25 s, retour (dessin retourné, classe `back`), pause ; boucle si le trajet revient à son départ. Durée d'un
+  aller = 2 + 3·log10(1 + km) minutes (un long voyage dure plus longtemps, pas en proportion). Ralentit quand la
+  souris s'approche, s'arrête quand il est choisi ; léger balancement CSS ; traînée d'encre pâle (40 dernières
+  secondes). « Réduire les animations » du système : immobile. ~10 images/s, rien quand la page est cachée.
+  Entre / sort des regroupements en passant (`assignVehicles`, toutes les 0,6 s).
 - Fiche d'un lieu : boutons icône seule (`Tool` dans MapScreen, nom en info-bulle). Lieux imaginaires : **déplaçables
   seulement après avoir touché « glisser »** (`dragId`, demande de la personne).
 - Recherche de lieux : sur téléphone, en-tête `User-Agent` « GrimoireDreamMap » (sinon Photon/Nominatim répondent
@@ -159,10 +167,12 @@ site/                     page de présentation (GitHub Pages) + politique de co
   le véhicule choisi). Clic = zoom pour séparer.
 - Anciens vrais lieux sans `admin` : redemandés une fois en ligne (`src/map/adminRepair.ts`, Nominatim
   `reverse`, 1 par seconde, précision selon la taille du lieu), à l'ouverture de la carte.
-- **À venir (brainstorm validé en partie)** : continents / îles / océans dessinés d'après les lieux (choix
-  Terre · Île · Eau sur chaque lieu ; deux îles voisines ne se soudent pas ; un grand lieu « Eau » = mer
-  intérieure ; continents et océans nommables). Vrais lieux d'un même pays : reliés par défaut, mais la personne
-  veut pouvoir séparer (« un océan entre Montpellier et Paris dans mon monde ») — juste milieu à valider.
+- **À venir** : continents / îles / océans dessinés d'après les lieux. Décidé avec la personne : **la terre
+  n'existe que là où elle a rêvé** (deux lieux proches se soudent, deux lieux lointains restent séparés par la
+  mer, même dans un même pays ; le monde grandit au fil des rêves). **Aucune devinette** : ni les véhicules
+  (« les bateaux peuvent voler »), ni les dessins (un phare peut être en ville) ne décident terre / eau. Chaque
+  lieu : Terre par défaut, Île ou Eau au choix sur sa fiche (deux îles voisines ne se soudent pas ; un grand
+  lieu Eau = mer intérieure). Continents et océans nommables. Style : maquette en cours.
 - Dessins : 900 icônes game-icons.net (CC BY 3.0, crédit dans Réglages › À propos), triées dans
   `scripts/icon-catalog.json` (label, catégorie, mots-clés FR). Mots-clés en plus : `EXTRA_KEYWORDS` du générateur.
   Pas de dessin « place de ville / village » chez game-icons : « place » trouve fontaine, obélisque, tour de
@@ -468,7 +478,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
 - [x] Regroupements de la carte refaits (ascendance des lieux, format v8 `parentId`, véhicules dans les packs,
-  réparation des anciens lieux) — pas encore publié.
+  réparation des anciens lieux) + véhicules qui voyagent — pas encore publié (prochaine version).
 - [ ] Continents / îles / océans sur la carte.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
