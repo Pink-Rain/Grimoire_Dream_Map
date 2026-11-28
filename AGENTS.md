@@ -69,7 +69,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   `dreamTypes` (ids), `emotions` (ids) — listes dans src/ui/theme.ts ; les mots libres sont stockés tels quels.
   Nouvelle collection `sleeps` (sommeil, **indépendante des rêves**) : `date` (jour du coucher), `bedTime`,
   `asleepTime`, `wakeTime`, `upTime` (« HH:MM »), `interruptions` [{id, from, to}]. Calculs dans
-  src/data/sleep.ts (passage de minuit, siestes 9 h-19 h, rangement au jour du réveil).
+  src/data/sleep.ts (passage de minuit, siestes 11 h-19 h, rangement au jour du réveil).
   **Ne jamais changer les `id` des listes** (WEATHERS, EMOTIONS…) : ce sont eux qui sont enregistrés.
 - v4 : `dreams` + `moodEmoji` (emoji choisi ; `mood` va désormais de 0 à 5, grille MOOD_GRID), `genres`
   (étiquettes), `sleepId` (lien vers le sommeil ; le lien inverse se calcule). `sleeps` + `quality`, `energy`
