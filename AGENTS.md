@@ -167,12 +167,28 @@ site/                     page de présentation (GitHub Pages) + politique de co
   le véhicule choisi). Clic = zoom pour séparer.
 - Anciens vrais lieux sans `admin` : redemandés une fois en ligne (`src/map/adminRepair.ts`, Nominatim
   `reverse`, 1 par seconde, précision selon la taille du lieu), à l'ouverture de la carte.
-- **À venir** : continents / îles / océans dessinés d'après les lieux. Décidé avec la personne : **la terre
-  n'existe que là où elle a rêvé** (deux lieux proches se soudent, deux lieux lointains restent séparés par la
-  mer, même dans un même pays ; le monde grandit au fil des rêves). **Aucune devinette** : ni les véhicules
-  (« les bateaux peuvent voler »), ni les dessins (un phare peut être en ville) ne décident terre / eau. Chaque
-  lieu : Terre par défaut, Île ou Eau au choix sur sa fiche (deux îles voisines ne se soudent pas ; un grand
-  lieu Eau = mer intérieure). Continents et océans nommables. Style : maquette en cours.
+- **À venir : continents / îles / océans** (maquette validée : docs/maquettes/continents.html, style « E »,
+  https://claude.ai/artifact/7tzkrdn7rfUfekrQh5DY4i). Décidé avec la personne :
+  - **La terre n'existe que là où elle a rêvé** : chaque lieu dégage une flaque de terre (rayon selon sa taille,
+    réglage « terre » = **0,80**, « plutôt serré mais pas trop »), deux flaques proches se soudent ; deux lieux
+    lointains restent séparés par la mer, même dans un même pays. Le monde grandit au fil des rêves.
+  - **Aucune devinette** : ni les véhicules (« les bateaux peuvent voler »), ni les dessins (un phare peut être en
+    ville) ne décident terre / eau. Chaque lieu : **Terre** par défaut, **Île** ou **Eau** au choix sur sa fiche.
+    Île = fossé de mer autour (deux îles voisines ne se soudent pas) ; Eau = creuse la terre (lac, mer intérieure).
+  - **Style E** : mer = celle du A en plus léger (fond papier, lignes d'eau cuivrées qui suivent la côte, lignes de
+    vent d'une rose), terre à peine dorée, **côte = trait d'or fin et élégant** (pas de pointillés).
+  - **Taches d'aquarelle coupées à la côte** : tache d'un lieu Terre/Île seulement sur la terre, d'un lieu Eau
+    seulement sur l'eau.
+  - **Noms automatiques géographiques** (surtout pas de noms poétiques tirés des émotions) : terre avec vrais lieux =
+    leur région (« Terres d'Occitanie ») ; plusieurs régions = le pays (« Terres de France »), ou, si le pays a
+    plusieurs terres, leur place l'une par rapport à l'autre (Terres du Midi / du Nord / du Levant / du Ponant) ;
+    terre imaginaire = son lieu le plus rêvé (« Terres de la Cité de verre », de/du/de la/de l' deviné) ; lac =
+    le lieu Eau dedans s'il s'appelle « Lac… / Mer… », sinon « Lac de » + lieu le plus rêvé sur la rive ; archipel
+    = sa plus grande île (« Île aux lanternes » → « Îles aux lanternes ») ; mer = sa place (Mer du Milieu, du
+    Nord…). Type reconnu par la forme : océan (touche le bord), lac / mer (fermés), archipel (îles proches).
+    Plus tard possibles : golfe, détroit ; rivière = lieu Eau dont on dessine le cours (pas devinable).
+  - **Le nom automatique suit la carte** (change seulement quand la géographie change) ; **renommé à la main = fixé
+    pour toujours** (avec « revenir au nom automatique »). Toucher un nom → fiche : nom, type, nom automatique.
 - Dessins : 900 icônes game-icons.net (CC BY 3.0, crédit dans Réglages › À propos), triées dans
   `scripts/icon-catalog.json` (label, catégorie, mots-clés FR). Mots-clés en plus : `EXTRA_KEYWORDS` du générateur.
   Pas de dessin « place de ville / village » chez game-icons : « place » trouve fontaine, obélisque, tour de
