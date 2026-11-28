@@ -85,7 +85,9 @@ writeFileSync(
 // ---------------------------------------------------------------- Page de la carte
 const leafletJs = read(require.resolve('leaflet/dist/leaflet.js'));
 const leafletCss = read(require.resolve('leaflet/dist/leaflet.css'));
-const runtime = read(path.join(root, 'scripts/map/continents.js')) + '\n' + read(path.join(root, 'scripts/map/runtime.js'));
+const { buildCoast } = await import('./map/build-coast.mjs');
+const coastData = buildCoast(JSON.parse(read(require.resolve('world-atlas/land-10m.json'))));
+const runtime = `window.COAST_B64=${JSON.stringify(coastData.b64)};\n` + read(path.join(root, 'scripts/map/continents.js')) + '\n' + read(path.join(root, 'scripts/map/runtime.js'));
 const style = read(path.join(root, 'scripts/map/style.css'));
 const font = readFileSync(require.resolve('@expo-google-fonts/im-fell-english/400Regular/IMFellEnglish_400Regular.ttf')).toString('base64');
 
@@ -116,4 +118,4 @@ writeFileSync(
   `// Généré par scripts/build-generated.mjs — ne pas modifier.\nexport const MAP_HTML: string = ${JSON.stringify(html)};\n`,
 );
 
-console.log(`Carte générée (${Math.round(html.length / 1024)} ko), ${icons.length} dessins.`);
+console.log(`Carte générée (${Math.round(html.length / 1024)} ko), ${icons.length} dessins, côtes : ${coastData.rings} contours.`);

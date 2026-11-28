@@ -20,7 +20,11 @@ export interface MapPlace {
   /** Zones dont le lieu fait partie (pays → … → lui-même), pour les regroupements au dézoom. Vide pour un véhicule. */
   groups: AreaNode[];
   /** Continents : terre (par défaut), île, ou dans l'eau. */
-  terrain: 'land' | 'island' | 'water';
+  terrain: 'land' | 'island' | 'water' | 'shore';
+  /** Rivage : côté de l'eau (degrés), null = automatique. */
+  shoreDir?: number | null;
+  /** Rivière (lieu Eau) : source, embouchure, cours dessiné. */
+  river?: { fromId?: string | null; toId?: string | null; points?: [number, number][] };
   /** Nombre de rêves faits ici (le lieu le plus rêvé donne son nom aux terres imaginaires). */
   dreams: number;
   /** Vrais lieux : région et pays (pour nommer les terres : « Terres d'Occitanie »). */
@@ -72,6 +76,8 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
       draggable: p.kind === 'place' && !p.real && p.id === dragId,
       groups,
       terrain: p.terrain ?? 'land',
+      shoreDir: p.terrain === 'shore' ? (p.shoreDir ?? null) : undefined,
+      river: p.terrain === 'water' && p.river ? p.river : undefined,
       dreams: dreamCount.get(p.id) ?? 0,
       region: zone('state'),
       country: zone('country'),

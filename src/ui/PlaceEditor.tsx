@@ -25,6 +25,17 @@ const DIRS: { value: PlaceRelationDir; label: string }[] = [
   { value: 'near', label: 'Près de' },
 ];
 
+const SHORE_DIRS = [
+  { deg: 0, label: 'Nord' },
+  { deg: 45, label: 'Nord-est' },
+  { deg: 90, label: 'Est' },
+  { deg: 135, label: 'Sud-est' },
+  { deg: 180, label: 'Sud' },
+  { deg: 225, label: 'Sud-ouest' },
+  { deg: 270, label: 'Ouest' },
+  { deg: 315, label: 'Nord-ouest' },
+];
+
 export function placeModeLabel(p: Pick<Place, 'kind' | 'real'>) {
   return p.kind === 'vehicle' ? 'Véhicule' : p.real ? 'Lieu réel' : 'Lieu imaginaire';
 }
@@ -129,6 +140,10 @@ export function PlaceEditor(props: {
   const [parentId, setParentId] = useState<string | null>(null);
   const [parentTouched, setParentTouched] = useState(false);
   const [terrain, setTerrain] = useState<PlaceTerrain>('land');
+  const [shoreDir, setShoreDir] = useState<number | null>(null);
+  const [isRiver, setIsRiver] = useState(false);
+  const [riverFrom, setRiverFrom] = useState<string | null>(null);
+  const [riverTo, setRiverTo] = useState<string | null>(null);
 
   // (Ré)initialise le formulaire à l'ouverture.
   useEffect(() => {
@@ -153,6 +168,10 @@ export function PlaceEditor(props: {
     setParentId(p?.parentId ?? null);
     setParentTouched(p?.parentId !== undefined);
     setTerrain(p?.terrain ?? 'land');
+    setShoreDir(p?.shoreDir ?? null);
+    setIsRiver(!!p?.river);
+    setRiverFrom(p?.river?.fromId ?? null);
+    setRiverTo(p?.river?.toId ?? null);
   }, [props.visible, props.placeId]);
 
   const getPlace = (pid: string) => appStore.get('places', pid);
@@ -214,7 +233,16 @@ export function PlaceEditor(props: {
   function save() {
     if (!canSave) return;
     const id = existing?.id ?? appStore.newId();
-    const base = { name: name.trim(), icon, size, ...(mode !== 'vehicle' && (terrain !== 'land' || existing?.terrain) ? { terrain } : {}) };
+    const base = {
+      name: name.trim(),
+      icon,
+      size,
+      ...(mode !== 'vehicle' && (terrain !== 'land' || existing?.terrain) ? { terrain } : {}),
+      ...(mode !== 'vehicle' && terrain === 'shore' ? { shoreDir } : {}),
+      ...(mode !== 'vehicle' && (isRiver || existing?.river)
+        ? { river: terrain === 'water' && isRiver ? { ...existing?.river, fromId: riverFrom, toId: riverTo } : undefined }
+        : {}),
+    };
     if (mode === 'real' && geo) {
       appStore.save('places', id, { ...base, kind: 'place', real: true, lat: geo.lat, lon: geo.lon, address: geo.address, ...(geo.admin ? { admin: geo.admin } : {}) });
     } else if (mode === 'vehicle') {
@@ -441,10 +469,50 @@ export function PlaceEditor(props: {
                       options={[
                         { value: 'land', label: 'Terre' },
                         { value: 'island', label: 'Île' },
+                        { value: 'shore', label: 'Rivage' },
                         { value: 'water', label: 'Eau' },
                       ]}
                       testID="terrain"
                     />
+                  </View>
+                )}
+                {mode !== 'vehicle' && terrain === 'shore' && (
+                  <View style={styles.block}>
+                    <Label>CÔTÉ DE L’EAU</Label>
+                    <View style={styles.wrap}>
+                      <Chip label="Le plus proche" selected={shoreDir === null} onPress={() => setShoreDir(null)} testID="shore-auto" />
+                      {SHORE_DIRS.map((d) => (
+                        <Chip key={d.deg} label={d.label} selected={shoreDir === d.deg} onPress={() => setShoreDir(d.deg)} testID={`shore-${d.deg}`} />
+                      ))}
+                    </View>
+                  </View>
+                )}
+                {mode !== 'vehicle' && terrain === 'water' && (
+                  <View style={styles.block}>
+                    <Label>FORME</Label>
+                    <Segmented
+                      value={isRiver ? 'river' : 'body'}
+                      onChange={(v) => setIsRiver(v === 'river')}
+                      options={[
+                        { value: 'body', label: 'Lac ou mer' },
+                        { value: 'river', label: 'Rivière' },
+                      ]}
+                      testID="water-form"
+                    />
+                    {isRiver && (
+                      <>
+                        <Txt weight="semi">Prend sa source</Txt>
+                        <Txt faint size={14}>
+                          Sans choix : ici.
+                        </Txt>
+                        <PlaceChooser value={riverFrom} onChange={(v) => setRiverFrom(v || null)} exclude={existing ? [existing.id] : []} onlyPlaces testID="river-from" />
+                        <Txt weight="semi">Se jette dans</Txt>
+                        <Txt faint size={14}>
+                          Sans choix : dans l’eau la plus proche.
+                        </Txt>
+                        <PlaceChooser value={riverTo} onChange={(v) => setRiverTo(v || null)} exclude={existing ? [existing.id] : []} onlyPlaces testID="river-to" />
+                      </>
+                    )}
                   </View>
                 )}
               </>

@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **9**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **10**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -89,6 +89,9 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   `areas` (`MapArea`) = nom donné à la main à une terre (`kind: 'land'`, `placeId` = un lieu de cette terre : le nom
   la suit) ou à une eau / un archipel (`kind: 'water'`, `autoName` = le nom automatique qu'il remplace), + `name`.
   Supprimer l'élément = revenir au nom automatique. (v0.11.0)
+- v10 : `places.terrain` + 'shore' (rivage) et `places.shoreDir` (degrés, 0 = nord ; absent/null = côté le plus
+  proche de l'eau). `places.river` (lieu Eau = rivière) : `fromId` (source, sinon ce lieu), `toId` (embouchure,
+  sinon l'eau la plus proche), `points` ([lat, lon][], cours dessiné à la main). (v0.12.0)
 
 ## Architecture
 
@@ -191,7 +194,23 @@ site/                     page de présentation (GitHub Pages) + politique de co
   Un lac fait de plusieurs eaux (îlots) : un seul nom, sur la plus grande, pas répété s'il est déjà sous le dessin
   du lieu Eau. Un lieu imaginaire sans parent qui touche un regroupement le rejoint sans changer son nom
   (`absorbingNode`).
-- **Barre de zoom** (v0.11.1, sous + / − / tout voir, `#zslide`) : haut = plus près ; pendant qu'on la glisse,
+- **Vraies côtes** (v0.12.0) : Natural Earth 1:10m (domaine public, paquet `world-atlas`, devDependency) allégé à
+  ~600 m par `scripts/map/build-coast.mjs` (~570 Ko en base64, injecté en `window.COAST_B64` dans la page de la carte).
+  Seulement pour les vrais lieux (pas Eau) dont la position est sur la vraie terre (`realLandAt`) : leur flaque de
+  terre est multipliée par la vraie terre (`realGrid`, raster flouté 1,2 case) → la vraie mer reste de l'eau près
+  d'eux ; les lieux rêvés ne sont pas coupés, donc **un lieu posé dans la mer la comble** (demande de la personne :
+  la côte de Marseille peut devenir lac ou rivière). Jamais affiché comme fond de carte. Deux vrais lieux ne se
+  soudent pas (`components`) par-dessus la vraie mer.
+- **Rivage** (v0.12.0) : terre comme un lieu Terre + une flaque d'eau à 1,05 rayon du côté `shoreDir`, sinon du côté
+  où il y a le moins de terre (16 directions).
+- **Rivières** (v0.12.0, `rivers()` / `autoCourse` dans continents.js) : en mètres Mercator, avec les rayons de la
+  terre telle qu'elle est dessinée au zoom entier courant (cache par zoom + empreinte des lieux) ; source → lieu
+  Rivière → embouchure ; eau la plus proche = lac, ou 1er point sans terre sur 24 directions (vraie terre via une
+  petite image `realRaster`), prolongée de 2 rayons dans l'eau ; contourne les lieux Terre / Île (pas les rivages,
+  ni source / embouchure) ; Chaikin + méandres (`hash(id)`). Dessinée creusée dans la terre (destination-out) avec
+  deux berges d'or, largeur 0,06 × taille réelle (2,2 à 22 px), plus fine à la source. Cours à la main : fiche →
+  pinceau (comme le trajet d'un véhicule), « Revenir au cours automatique ». Partie en pleine mer : invisible.
+- **Barre de zoom** (v0.12.0, sous + / − / tout voir, `#zslide`) : haut = plus près ; pendant qu'on la glisse,
   ni regroupements ni continents (la toile s'étire, événement `zoom`), tout est refait au lâcher.
 - **Mini-carte** (PC seulement, largeur ≥ 700 px, `#mini` en bas à droite) : 2e carte Leaflet avec le même moteur
   des continents en mode `mini` (terre + côte), points des lieux, cadre de la vue ; appuyer / glisser dedans
@@ -523,6 +542,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [x] v0.12.0 : vraies côtes, rivage, rivières (format v10), barre de zoom, mini-carte PC, lacs corrigés.
 - [x] v0.11.0 : continents / îles / mers (format v9), noms automatiques et renommage, regroupements refaits
   (format v8), véhicules qui voyagent. Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
