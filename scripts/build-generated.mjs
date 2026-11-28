@@ -106,8 +106,16 @@ ${style}</style></head><body>
 <feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G" result="d"/>
 <feGaussianBlur in="d" stdDeviation="2.6"/></filter></defs></svg>
 ${compass}
-<div id="controls"><button id="zin" type="button" aria-label="Zoomer"><img alt="" src="data:image/png;base64,${img64('zoom-plus-fin-64.png')}"></button><button id="zout" type="button" aria-label="Dézoomer"><img alt="" src="data:image/png;base64,${img64('zoom-moins-fin-64.png')}"></button><button id="zfit" type="button" aria-label="Voir tous les lieux"><img alt="" src="data:image/png;base64,${img64('recentrer-fin-64.png')}"></button><div id="zslide" role="slider" tabindex="0" aria-label="Zoom" aria-valuemin="2" aria-valuemax="20"><div id="ztrack"></div><div id="zthumb"></div></div></div>
+<div id="controls"><button id="zpaint" type="button" aria-label="Modeler la carte (pinceau)" aria-pressed="false"><img alt="" src="data:image/png;base64,${img64('pinceau-64.png')}"></button><button id="zin" type="button" aria-label="Zoomer"><img alt="" src="data:image/png;base64,${img64('zoom-plus-fin-64.png')}"></button><button id="zout" type="button" aria-label="Dézoomer"><img alt="" src="data:image/png;base64,${img64('zoom-moins-fin-64.png')}"></button><button id="zfit" type="button" aria-label="Voir tous les lieux"><img alt="" src="data:image/png;base64,${img64('recentrer-fin-64.png')}"></button><div id="zslide" role="slider" tabindex="0" aria-label="Zoom" aria-valuemin="2" aria-valuemax="20"><div id="ztrack"></div><div id="zthumb"></div></div></div>
 <div id="mini" aria-label="Vue d’ensemble de la carte"></div>
+<div id="paintbar" role="toolbar" aria-label="Pinceau">
+<button type="button" data-mode="land" class="on" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17c2-5 5-8 8-8s5 2 8 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 17c3 2 12 2 16-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Terre</button>
+<button type="button" data-mode="water" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Eau</button>
+<button type="button" data-mode="erase" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-8 6 5-6 7H8z M9 11l6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Gomme</button>
+<label class="psize" title="Taille du pinceau"><span aria-hidden="true">●</span><input id="psize" type="range" min="6" max="70" value="22" aria-label="Taille du pinceau"></label>
+<button type="button" id="pundo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-3)"/></svg>Annuler</button>
+<button type="button" id="pdone" class="done"><img alt="" src="data:image/png;base64,${img64('coche.png')}">Terminé</button>
+</div>
 <div id="empty"><div>Ta carte est encore vierge.<em>Elle se dessinera au fil de tes rêves.</em></div></div>
 <script>${leafletJs.replace(/<\/script/gi, '<\\/script')}</script>
 <script>${runtime.replace(/<\/script/gi, '<\\/script')}</script>

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { appStore, useStoreVersion } from '../data/appStore';
 import { placeUsage, placeUsageReason } from '../data/placeUsage';
 import { confirmAsync } from '../platform/dialogs';
-import { PLACE_SIZES } from '../data/types';
+import { placeSizeLabel } from '../data/types';
 import { DreamMap } from '../map/DreamMap';
 import { useMapPlaces } from '../map/useMapPlaces';
 import { effectiveParentId } from '../map/cluster';
@@ -36,6 +36,10 @@ export function MapScreen(props: {
   const version = useStoreVersion();
   const areas = useMemo(
     () => appStore.list('areas').map((a) => ({ id: a.id, kind: a.kind, placeId: a.placeId, autoName: a.autoName, name: a.name, createdAt: a.createdAt })),
+    [version],
+  );
+  const strokes = useMemo(
+    () => appStore.list('strokes').map((st) => ({ id: st.id, mode: st.mode, points: st.points, radius: st.radius, createdAt: st.createdAt })),
     [version],
   );
   // Renommer une terre ou une eau (on touche son nom sur la carte).
@@ -104,7 +108,7 @@ export function MapScreen(props: {
             {place.name}
           </Title>
           <Txt faint size={14}>
-            {placeModeLabel(place)} · {PLACE_SIZES.find((s) => s.level === place.size)?.label}
+            {placeModeLabel(place)} · {placeSizeLabel(place.size)}
             {place.terrain === 'island' ? ' · Île' : place.terrain === 'shore' ? ' · Rivage' : place.terrain === 'water' ? (place.river ? ' · Rivière' : ' · Dans l’eau') : ''}
           </Txt>
         </View>
@@ -222,6 +226,12 @@ export function MapScreen(props: {
         drawing={!!draw}
         onTap={(lat, lon) => draw && setDraw({ ...draw, points: [...draw.points, [lat, lon]] })}
         areas={areas}
+        strokes={strokes}
+        onStroke={(st) => appStore.save('strokes', appStore.newId(), st)}
+        onStrokeUndo={() => {
+          const last = strokes.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+          if (last) appStore.remove('strokes', last.id);
+        }}
         onArea={(a) => {
           if (draw) return;
           setAreaEdit(a);

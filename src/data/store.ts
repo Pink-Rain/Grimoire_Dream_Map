@@ -8,9 +8,9 @@ import {
   storageKey,
 } from './records';
 import type { TextStorage } from './storage/types';
-import { BaseRecord, COLLECTIONS, CollectionName, Dream, ExportBundle, MapArea, Person, Place, Sleep } from './types';
+import { BaseRecord, COLLECTIONS, CollectionName, Dream, ExportBundle, MapArea, MapStroke, Person, Place, Sleep } from './types';
 
-type RecordTypes = { dreams: Dream; people: Person; places: Place; sleeps: Sleep; areas: MapArea };
+type RecordTypes = { dreams: Dream; people: Person; places: Place; sleeps: Sleep; areas: MapArea; strokes: MapStroke };
 
 export interface StoreOptions {
   storage: TextStorage;

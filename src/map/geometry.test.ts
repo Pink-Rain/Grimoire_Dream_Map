@@ -82,3 +82,14 @@ describe('trajet dessiné à la main', () => {
     expect(seen.size).toBeGreaterThan(15);
   });
 });
+
+import { placeSizeLabel, placeSizeMeters } from '../data/types';
+describe('tailles entre deux', () => {
+  it('interpole la taille réelle et nomme les entre-deux', () => {
+    expect(placeSizeMeters(3)).toBe(1000);
+    expect(placeSizeMeters(3.5)).toBeGreaterThan(1000);
+    expect(placeSizeMeters(3.5)).toBeLessThan(5000);
+    expect(placeSizeLabel(3)).toBe('Moyen');
+    expect(placeSizeLabel(3.5)).toBe('Moyen à grand');
+  });
+});

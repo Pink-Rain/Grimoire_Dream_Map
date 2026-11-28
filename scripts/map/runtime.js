@@ -135,12 +135,14 @@
   var selectedId = null;
   var firstState = true;
   // Continents, îles et océans (scripts/map/continents.js) : dessinés sous les lieux.
+  var strokes = []; // coups de pinceau (collection strokes), dans l'ordre où ils ont été faits
   var continents = window.createContinents({
     map: map,
     L: L,
     iconPx: iconPx,
     hash: hash,
     getMarkers: function () { return markers; },
+    getStrokes: function () { return strokes; },
   });
   map.on('moveend', function () {
     if (!sliding) continents.refresh();
@@ -704,6 +706,9 @@
     }
     document.getElementById('empty').style.display = places.length ? 'none' : 'flex';
     continents.setAreas(s.areas);
+    var ns = (s.strokes || []).slice().sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0; });
+    if (ns.length !== strokes.length || (ns.length && ns[ns.length - 1].id !== strokes[strokes.length - 1].id)) paintPreview.clearLayers();
+    strokes = ns;
     declutter();
     continents.refresh();
     setTimeout(setupMini, 0);
@@ -748,6 +753,7 @@
   }
 
   map.on('click', function (e) {
+    if (paint.on) return;
     if (drawing) return send({ type: 'tap', lat: e.latlng.lat, lon: e.latlng.lng });
     // Toucher le nom d'une terre ou d'une eau : pour le renommer.
     var area = continents.labelAt(e.layerPoint);
@@ -773,6 +779,116 @@
   document.getElementById('zfit').onclick = function () {
     fitAll(true);
   };
+
+  // ------------------------------------------------------------ Pinceau
+  // Le bouton au-dessus de « + » ouvre un petit menu vers la gauche : Terre, Eau, Gomme, taille, Annuler, Terminé.
+  // Pendant qu'on peint, la carte ne bouge pas (on peut toujours zoomer à deux doigts ou à la molette).
+  // Chaque trait est envoyé à l'app (message « stroke ») qui l'enregistre ; le trait en cours est montré en aperçu.
+  var paint = { on: false, mode: 'land', size: 22 };
+  var paintBtn = document.getElementById('zpaint'), paintBar = document.getElementById('paintbar'), mapEl = document.getElementById('map');
+  var paintPreview = L.layerGroup().addTo(map);
+  try {
+    var saved = JSON.parse(localStorage.getItem('dreammap-paint') || 'null');
+    if (saved) {
+      paint.mode = saved.mode || 'land';
+      paint.size = saved.size || 22;
+    }
+  } catch (_) {}
+  function savePaint() {
+    try {
+      localStorage.setItem('dreammap-paint', JSON.stringify({ mode: paint.mode, size: paint.size }));
+    } catch (_) {}
+  }
+  function showPaint() {
+    paintBtn.setAttribute('aria-pressed', String(paint.on));
+    paintBar.classList.toggle('on', paint.on);
+    mapEl.classList.toggle('painting', paint.on);
+    if (paint.on) map.dragging.disable();
+    else map.dragging.enable();
+    [].forEach.call(paintBar.querySelectorAll('[data-mode]'), function (b) {
+      var on = b.getAttribute('data-mode') === paint.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    document.getElementById('psize').value = paint.size;
+  }
+  paintBtn.onclick = function () {
+    paint.on = !paint.on;
+    showPaint();
+  };
+  [].forEach.call(paintBar.querySelectorAll('[data-mode]'), function (b) {
+    b.onclick = function () {
+      paint.mode = b.getAttribute('data-mode');
+      savePaint();
+      showPaint();
+    };
+  });
+  document.getElementById('psize').oninput = function (e) {
+    paint.size = +e.target.value;
+    savePaint();
+  };
+  document.getElementById('pundo').onclick = function () {
+    send({ type: 'strokeUndo' });
+  };
+  document.getElementById('pdone').onclick = function () {
+    paint.on = false;
+    showPaint();
+  };
+  L.DomEvent.disableClickPropagation(paintBar);
+  L.DomEvent.disableScrollPropagation(paintBar);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && paint.on) {
+      paint.on = false;
+      showPaint();
+    }
+  });
+  var PAINT_COLORS = { land: 'rgba(160,130,210,0.55)', water: 'rgba(8,6,24,0.75)', erase: 'rgba(232,196,143,0.35)' };
+  var stroke = null, pointers = {};
+  function strokePoint(e) {
+    var r = mapEl.getBoundingClientRect();
+    return map.containerPointToLatLng([e.clientX - r.left, e.clientY - r.top]);
+  }
+  mapEl.addEventListener('pointerdown', function (e) {
+    pointers[e.pointerId] = true;
+    if (!paint.on || e.button > 0) return;
+    if (Object.keys(pointers).length > 1) {
+      // deux doigts : on zoome, on ne peint pas
+      stroke = null;
+      paintPreview.clearLayers();
+      return;
+    }
+    var ll = strokePoint(e);
+    stroke = { pts: [ll], last: map.latLngToContainerPoint(ll) };
+    stroke.line = L.polyline([ll], { color: PAINT_COLORS[paint.mode], weight: paint.size * 2, lineCap: 'round', lineJoin: 'round', interactive: false, dashArray: paint.mode === 'erase' ? '2 10' : null }).addTo(paintPreview);
+    stroke.dot = L.circleMarker(ll, { radius: paint.size, stroke: false, fillColor: PAINT_COLORS[paint.mode], fillOpacity: 1, interactive: false }).addTo(paintPreview);
+    e.preventDefault();
+  }, true);
+  mapEl.addEventListener('pointermove', function (e) {
+    if (!stroke || !paint.on) return;
+    var ll = strokePoint(e), cp = map.latLngToContainerPoint(ll);
+    if (cp.distanceTo(stroke.last) < Math.max(3, paint.size * 0.3)) return;
+    stroke.last = cp;
+    stroke.pts.push(ll);
+    stroke.line.setLatLngs(stroke.pts);
+  }, true);
+  function endStroke(e) {
+    delete pointers[e.pointerId];
+    if (!stroke || !paint.on) return;
+    var st = stroke;
+    stroke = null;
+    var lat = st.pts[0].lat, mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (256 * Math.pow(2, map.getZoom()));
+    send({
+      type: 'stroke',
+      mode: paint.mode,
+      radius: paint.size * mpp,
+      points: st.pts.map(function (q) { return [+q.lat.toFixed(6), +q.lng.toFixed(6)]; }),
+    });
+  }
+  mapEl.addEventListener('pointerup', endStroke, true);
+  mapEl.addEventListener('pointercancel', endStroke, true);
+  showPaint();
+  paint.on = false;
+  showPaint();
 
   // ------------------------------------------------------------ Barre de zoom (haut = plus près)
   // Pendant qu'on la fait glisser, on ne refait pas les regroupements ni les continents (la toile s'étire) :
@@ -867,7 +983,7 @@
         minZoom: 0,
         maxZoom: 20,
       }).setView([46, 2], 3);
-      miniCont = window.createContinents({ map: mini, L: L, iconPx: iconPx, hash: hash, mini: true, getMarkers: function () { return markers; } });
+      miniCont = window.createContinents({ map: mini, L: L, iconPx: iconPx, hash: hash, mini: true, getMarkers: function () { return markers; }, getStrokes: function () { return strokes; } });
       miniDots = L.layerGroup().addTo(mini);
       miniRect = L.rectangle(map.getBounds(), { color: '#e8c48f', weight: 1.5, fillColor: '#e8c48f', fillOpacity: 0.1, interactive: false }).addTo(mini);
       L.DomEvent.disableClickPropagation(miniEl);

@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **10**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **11**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -92,6 +92,10 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 - v10 : `places.terrain` + 'shore' (rivage) et `places.shoreDir` (degrés, 0 = nord ; absent/null = côté le plus
   proche de l'eau). `places.river` (lieu Eau = rivière) : `fromId` (source, sinon ce lieu), `toId` (embouchure,
   sinon l'eau la plus proche), `points` ([lat, lon][], cours dessiné à la main). (v0.12.0)
+- v11 : nouvelle collection `strokes` (`MapStroke`) = coups de pinceau sur la carte : `mode` ('land' | 'water' |
+  'erase'), `points` ([lat, lon][]), `radius` (mètres). `places.size` peut avoir des demi-pas (1,5 ; 2,5…) :
+  `placeSizeMeters` / `placeSizeLabel` (src/data/types.ts) interpolent (moyenne géométrique ; « Moyen à grand »).
+  (v0.13.0)
 
 ## Architecture
 
@@ -218,6 +222,16 @@ site/                     page de présentation (GitHub Pages) + politique de co
   en fondu entre 20 et 30 px ; un lieu qui entre / sort d'un regroupement s'efface / apparaît en fondu
   (`hideMarker` / `showMarker`, classes `leaving` / `entering`) ; continents : deux toiles en fondu enchaîné
   (`sheets`, `reveal`), redessinées 70 ms après le dernier mouvement.
+- **Pinceau** (v0.13.0, icône dessinée `pinceau` de la personne, au-dessus de + / − dans `#controls`) : ouvre
+  `#paintbar` vers la gauche (Terre, Eau, Gomme, taille 6-70 px, Annuler, Terminé ; outil et taille retenus dans
+  localStorage). En mode pinceau la carte ne glisse plus (zoom molette / deux doigts possible), les lieux ne
+  réagissent plus ; trait en aperçu puis message `stroke` → l'app enregistre (collection `strokes`) ; « Annuler »
+  = message `strokeUndo` → suppression du dernier coup. Moteur : `applyStrokes` (continents.js), **ce qu'on peint
+  gagne toujours**, coups appliqués dans l'ordre (terre = 0,95 + bruit, eau = -0,35, gomme = carte automatique),
+  coups consécutifs du même outil dessinés ensemble dans une petite image floutée (bord doux). Vaut aussi pour la
+  mini-carte. Les rivières automatiques ne tiennent pas compte du pinceau.
+- **Taille d'un lieu** (v0.13.0) : curseur à 13 crans (`SizePicker`, PlaceEditor) de Minuscule à Gigantesque.
+- **Icônes à dessiner** : liste tenue dans docs/ICONES-A-DESSINER.md (envoyée à la personne).
 - **Barre de zoom** (v0.12.0, sous + / − / tout voir, `#zslide`) : haut = plus près ; pendant qu'on la glisse,
   ni regroupements ni continents (la toile s'étire, événement `zoom`), tout est refait au lâcher.
 - **Mini-carte** (PC seulement, largeur ≥ 700 px, `#mini` en bas à droite) : 2e carte Leaflet avec le même moteur
@@ -550,6 +564,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.
 - [x] v0.12.2 : échelle réaliste des terres et des lacs.
 - [x] v0.12.1 : zoom fluide.
 - [x] v0.12.0 : vraies côtes, rivage, rivières (format v10), barre de zoom, mini-carte PC, lacs corrigés.

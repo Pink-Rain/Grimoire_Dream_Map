@@ -10,6 +10,11 @@
   var T = 0.5; // niveau de la côte
   var GEN = 0.8; // place de la terre autour de chaque lieu (réglage choisi par la personne : 80)
   var SIZE_METERS = [40, 200, 1000, 5000, 25000, 120000, 600000];
+  /** Taille réelle (m), y compris entre deux tailles (même calcul que placeSizeMeters, src/data/types.ts). */
+  function sizeM(level) {
+    var l = Math.max(1, Math.min(7, +level || 3)), lo = SIZE_METERS[Math.floor(l) - 1], hi = SIZE_METERS[Math.ceil(l) - 1], t = l - Math.floor(l);
+    return Math.exp(Math.log(lo) * (1 - t) + Math.log(hi) * t);
+  }
 
   // ---------------------------------------------------------------- Petits outils
   function h2(x, y) {
@@ -161,7 +166,7 @@
     // ---------------------------------------------------------------- Le champ de terre
     function radiusPx(p, zoom, lat) {
       var mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (256 * Math.pow(2, zoom));
-      var geo = (0.7 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(p.size) - 1))]) / mpp;
+      var geo = (0.7 * sizeM(p.size)) / mpp;
       // Échelle réaliste (demande de la personne, comme Google Maps) : la terre et les lacs ont leur vraie taille, ils
       // rétrécissent et disparaissent quand on dézoome. (La mini-carte garde un minimum pour rester lisible.)
       return GEN * (o.mini ? Math.max(geo, 0.5 * o.iconPx(p.size, zoom)) : geo);
@@ -322,7 +327,65 @@
           if (own > f[k]) f[k] = own;
         });
       });
+      applyStrokes(f, gw, gh, cell, topLeft, zoom, nz);
       return { f: f, gw: gw, gh: gh, cell: cell, abs: abs };
+    }
+
+    // ---------------------------------------------------------------- Coups de pinceau
+    // Ce qu'on peint gagne toujours : chaque coup (terre, eau, gomme) remplace la carte sous le pinceau, dans l'ordre
+    // où ils ont été faits. La gomme rend la carte automatique. Les coups qui se suivent avec le même outil sont
+    // dessinés ensemble dans une petite image (rapide).
+    function applyStrokes(f, gw, gh, cell, topLeft, zoom, nz) {
+      var list = (o.getStrokes && o.getStrokes()) || [];
+      if (!list.length) return;
+      var nw = map.layerPointToLatLng(topLeft), se = map.layerPointToLatLng(topLeft.add([gw * cell, gh * cell]));
+      var runs = [];
+      list.forEach(function (st) {
+        if (!st.points || !st.points.length) return;
+        var pad = (st.radius / 111000) * 3;
+        var lats = st.points.map(function (q) { return q[0]; }), lons = st.points.map(function (q) { return q[1]; });
+        if (Math.min.apply(null, lats) - pad > nw.lat || Math.max.apply(null, lats) + pad < se.lat) return;
+        if (Math.min.apply(null, lons) - pad * 1.5 > se.lng || Math.max.apply(null, lons) + pad * 1.5 < nw.lng) return;
+        var last = runs[runs.length - 1];
+        if (last && last.mode === st.mode) last.list.push(st);
+        else runs.push({ mode: st.mode, list: [st] });
+      });
+      if (!runs.length) return;
+      // La gomme rend la carte automatique : on la garde de côté avant les coups de pinceau.
+      var autoF = runs.some(function (r) { return r.mode === 'erase'; }) ? f.slice() : null;
+      runs.forEach(function (run) {
+        var cv = layer(gw, gh), g = cv.getContext('2d'), maxR = 0;
+        g.strokeStyle = g.fillStyle = '#fff';
+        g.lineCap = g.lineJoin = 'round';
+        run.list.forEach(function (st) {
+          var mpp = (40075016.686 * Math.cos((st.points[0][0] * Math.PI) / 180)) / (256 * Math.pow(2, zoom));
+          var rr = st.radius / mpp / cell;
+          maxR = Math.max(maxR, rr);
+          var pts = st.points.map(function (q) { var lp = map.latLngToLayerPoint(q); return [(lp.x - topLeft.x) / cell, (lp.y - topLeft.y) / cell]; });
+          g.beginPath();
+          if (pts.length === 1) {
+            g.arc(pts[0][0], pts[0][1], rr, 0, Math.PI * 2);
+            g.fill();
+          } else {
+            g.lineWidth = rr * 2;
+            g.moveTo(pts[0][0], pts[0][1]);
+            for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+            g.stroke();
+          }
+        });
+        // Bord doux, pour que la côte peinte reste dessinée à la main.
+        var soft = layer(gw, gh), sg = soft.getContext('2d');
+        sg.filter = 'blur(' + Math.max(0.6, Math.min(6, maxR * 0.3)) + 'px)';
+        sg.drawImage(cv, 0, 0);
+        var a = sg.getImageData(0, 0, gw, gh).data;
+        for (var k = 0; k < f.length; k++) {
+          var w = a[k * 4 + 3] / 255;
+          if (w <= 0.003) continue;
+          if (run.mode === 'land') f[k] = f[k] * (1 - w) + (0.95 + nz(k) * 0.6) * w;
+          else if (run.mode === 'water') f[k] = f[k] * (1 - w) + -0.35 * w;
+          else if (autoF) f[k] = f[k] * (1 - w) + autoF[k] * w;
+        }
+      });
     }
 
     // Lignes de niveau (carrés marchants) : la côte et les lignes d'eau.
@@ -469,7 +532,7 @@
         var rd = rv.p.river, latlngs;
         if (rd.points && rd.points.length >= 2) latlngs = rd.points.map(function (q) { return L.latLng(q[0], q[1]); });
         else latlngs = autoCourse(rv, rd, geo, byId);
-        if (latlngs && latlngs.length >= 2) list.push({ id: rv.p.id, lat: rv.p.lat, widthM: 0.06 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(rv.p.size) - 1))], latlngs: latlngs });
+        if (latlngs && latlngs.length >= 2) list.push({ id: rv.p.id, lat: rv.p.lat, widthM: 0.06 * sizeM(rv.p.size), latlngs: latlngs });
       });
       riverCache = { sig: sig, list: list };
       return list;

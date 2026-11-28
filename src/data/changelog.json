@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.0",
+    "date": "2026-11-28",
+    "changes": [
+      "Nouveau pinceau sur la carte (bouton au-dessus du +) : peins de la terre, creuse de l’eau, gomme tes coups de pinceau, choisis la taille. Ce que tu peins gagne toujours, même sur les vraies côtes.",
+      "La taille d’un lieu se règle maintenant avec un curseur, avec des tailles entre deux (« Moyen à grand »…)."
+    ]
+  },
+  {
     "version": "0.12.2",
     "date": "2026-11-28",
     "changes": [

@@ -18,7 +18,7 @@ export function DreamMap(props: DreamMapProps) {
 
   const pushState = useCallback(() => {
     const p = propsRef.current;
-    post({ type: 'state', places: p.places, selectedId: p.selectedId, view: getViewToRestore(p.places.length), route: p.route ?? null, drawing: !!p.drawing, areas: p.areas ?? [] });
+    post({ type: 'state', places: p.places, selectedId: p.selectedId, view: getViewToRestore(p.places.length), route: p.route ?? null, drawing: !!p.drawing, areas: p.areas ?? [], strokes: p.strokes ?? [] });
   }, [post]);
 
   const onMessage = useCallback(
@@ -37,6 +37,8 @@ export function DreamMap(props: DreamMapProps) {
       } else if (msg.type === 'select') p.onSelect(msg.id ?? null);
       else if (msg.type === 'move') p.onMove(msg.id, msg.lat, msg.lon);
       else if (msg.type === 'tap') p.onTap?.(msg.lat, msg.lon);
+      else if (msg.type === 'stroke') p.onStroke?.({ mode: msg.mode, points: msg.points, radius: msg.radius });
+      else if (msg.type === 'strokeUndo') p.onStrokeUndo?.();
       else if (msg.type === 'area') p.onArea?.({ kind: msg.kind, placeId: msg.placeId, autoName: msg.autoName, name: msg.name, areaId: msg.areaId ?? null });
       else if (msg.type === 'view') setLastMapView({ lat: msg.lat, lon: msg.lon, zoom: msg.zoom }, propsRef.current.places.length);
     },
@@ -45,7 +47,7 @@ export function DreamMap(props: DreamMapProps) {
 
   useEffect(() => {
     if (ready.current) pushState();
-  }, [props.places, props.selectedId, props.route, props.drawing, props.areas, pushState]);
+  }, [props.places, props.selectedId, props.route, props.drawing, props.areas, props.strokes, pushState]);
 
   useEffect(() => {
     if (ready.current && props.focus) post({ type: 'focus', id: props.focus.id });

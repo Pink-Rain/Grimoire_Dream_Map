@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -119,7 +119,7 @@ export interface Place extends BaseRecord {
   real: boolean;
   /** Dessin (nom d'icône game-icons, ex. « wood-cabin »). */
   icon: string;
-  /** Taille de 1 (minuscule) à 7 (immense) : voir PLACE_SIZES. */
+  /** Taille de 1 (minuscule) à 7 (immense) : voir PLACE_SIZES. (v11) Aussi des demi-pas : 1,5 ; 2,5… */
   size: number;
   /** Position. Réel : vraies coordonnées. Imaginaire : position choisie sur la carte. */
   lat?: number;
@@ -208,9 +208,21 @@ export interface Sleep extends BaseRecord {
   wakeEmotions?: string[];
 }
 
+/**
+ * (v11) Coup de pinceau sur la carte : peindre de la terre, creuser de l'eau, ou gommer les coups de pinceau d'avant.
+ * Ce qu'on peint gagne toujours sur la carte automatique ; les coups s'appliquent dans l'ordre où ils ont été faits.
+ */
+export interface MapStroke extends BaseRecord {
+  mode: 'land' | 'water' | 'erase';
+  /** Le trait : [lat, lon]… */
+  points: [number, number][];
+  /** Rayon du pinceau, en mètres. */
+  radius: number;
+}
+
 /** Noms des collections. On peut en ajouter, jamais en renommer. */
-export type CollectionName = 'dreams' | 'people' | 'places' | 'sleeps' | 'areas';
-export const COLLECTIONS: CollectionName[] = ['dreams', 'people', 'places', 'sleeps', 'areas'];
+export type CollectionName = 'dreams' | 'people' | 'places' | 'sleeps' | 'areas' | 'strokes';
+export const COLLECTIONS: CollectionName[] = ['dreams', 'people', 'places', 'sleeps', 'areas', 'strokes'];
 
 /**
  * Un « morceau » (shard) d'une collection = un fichier.
@@ -233,6 +245,25 @@ export interface ExportBundle {
   schemaVersion: number;
   exportedAt: string;
   shards: ShardDoc[];
+}
+
+/**
+ * Nom d'une taille, y compris entre deux (« Moyen à grand » pour 3,5).
+ */
+export function placeSizeLabel(level: number): string {
+  const lo = PLACE_SIZES.find((p) => p.level === Math.floor(level));
+  const hi = PLACE_SIZES.find((p) => p.level === Math.ceil(level));
+  if (!lo || !hi) return '';
+  return lo === hi ? lo.label : `${lo.label} à ${hi.label.toLowerCase()}`;
+}
+
+/** Taille réelle (mètres) d'une taille, y compris entre deux (moyenne géométrique). */
+export function placeSizeMeters(level: number): number {
+  const l = Math.max(1, Math.min(7, level));
+  const lo = PLACE_SIZES[Math.floor(l) - 1], hi = PLACE_SIZES[Math.ceil(l) - 1];
+  const t = l - Math.floor(l);
+  if (t === 0) return lo.meters;
+  return Math.exp(Math.log(lo.meters) * (1 - t) + Math.log(hi.meters) * t);
 }
 
 /** Tailles des lieux : taille réelle approximative (mètres) qui fixe la taille du dessin selon le zoom. */
