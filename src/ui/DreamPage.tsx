@@ -98,7 +98,7 @@ export function DreamPage(props: {
           <MediaSection value={media} onChange={(m) => commit({ media: m })} readOnly />
         </View>
       )}
-      {quick && <Button label="Compléter ce rêve" image="completer" variant="primary" onPress={() => (commit({ kind: 'full' }), props.onEdit())} testID="make-full" />}
+      {quick && <Button label="Compléter ce rêve" image="completer" variant="primary" onPress={() => (commit({ kind: 'full', completedAt: new Date().toISOString() }), props.onEdit())} testID="make-full" />}
     </>
   );
 

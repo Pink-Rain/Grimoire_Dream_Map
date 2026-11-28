@@ -80,6 +80,8 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 - v6 : `places.route.points` ([lat, lon][]) = trajet d'un véhicule dessiné à la main (bouton « Dessiner le trajet »
   de la fiche) ; sans points, la ligne droite entre `fromId` et `toId`. Position : `pointOnPath` (n'importe où sur
   la longueur du trajet, tirée au hasard à chaque ouverture de la carte).
+- v7 : `dreams.completedAt` (ISO) = moment où une note rapide a été complétée (« Compléter ce rêve », page de
+  lecture et formulaire). Sert aux statistiques « notes rapides complétées » et au délai moyen. (Prêt, pas encore publié.)
 
 ## Architecture
 

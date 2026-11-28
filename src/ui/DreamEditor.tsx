@@ -150,7 +150,7 @@ export function DreamEditor(props: {
               style={{ minHeight: 110 }}
               testID="dream-text"
             />
-            <Button label="Compléter ce rêve" image="completer" variant="primary" onPress={() => commit({ kind: 'full' })} testID="make-full" />
+            <Button label="Compléter ce rêve" image="completer" variant="primary" onPress={() => commit({ kind: 'full', completedAt: new Date().toISOString() })} testID="make-full" />
           </>
         ) : (
           <>
