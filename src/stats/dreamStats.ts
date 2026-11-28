@@ -45,6 +45,8 @@ export interface SDream {
   words: number;
   createdAt: string;
   completedAt: string | null;
+  /** Sommeil (nuit ou sieste) lié au rêve. */
+  sleepId: string | null;
 }
 
 const uniq = (a: string[]) => [...new Set(a.filter((x) => typeof x === 'string' && x.trim() !== ''))];
@@ -85,6 +87,7 @@ export function prepareDreams(list: Dream[]): SDream[] {
         words: countWords(d.text),
         createdAt: d.createdAt,
         completedAt: typeof d.completedAt === 'string' ? d.completedAt : null,
+        sleepId: typeof d.sleepId === 'string' && d.sleepId ? d.sleepId : null,
       };
     })
     .sort((a, b) => (a.date === b.date ? a.createdAt.localeCompare(b.createdAt) : a.date.localeCompare(b.date)));
