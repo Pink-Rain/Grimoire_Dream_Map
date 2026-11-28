@@ -175,10 +175,11 @@ site/                     page de présentation (GitHub Pages) + politique de co
   https://claude.ai/artifact/7tzkrdn7rfUfekrQh5DY4i). Code : `scripts/map/continents.js` (assemblé avant runtime.js),
   une toile dans le volet Leaflet `continents` (z 350, sous les dessins), redessinée à chaque `moveend` (et pendant
   qu'on glisse un lieu) sur l'écran + 20 % de marge ; pendant un zoom, la toile est étirée (`zoomanim`).
-  Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × max(1,6 × taille réelle
-  `SIZE_METERS`, 1,6 × taille du dessin à l'écran) ; île = fossé (part retranchée de la terre, pas une quantité),
-  chenal entre îles ; eau = creux ; quand on dézoome et qu'une île / eau est presque sur un lieu voisin, le fossé
-  s'efface (`room`). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
+  Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × max(0,7 × taille réelle
+  `SIZE_METERS`, 1,6 × taille du dessin à l'écran) (0,7 depuis v0.11.1 : la terre était trop large en gros zoom) ;
+  terre plafonnée à 1,3 (côtes régulières même avec beaucoup de lieux) ; île = fossé (part retranchée de la terre),
+  chenal entre îles ; quand on dézoome et qu'une île est presque sur un lieu voisin (distance < rayon de l'île),
+  le fossé s'efface (`room`) ; un lieu Eau creuse toujours (un lac dans une ville). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
   Taches d'aquarelle des lieux dessinées dans la toile (filtre `#wc` appliqué une fois par tache et par taille,
   `stainCache`) et coupées à la côte ; celles des véhicules restent dans leur marqueur. Taches de la terre =
   dégradés doux dessinés en 1/4 puis agrandis (un flou coûtait 2 s). ~0,1 s par dessin en navigateur sans carte
@@ -187,6 +188,14 @@ site/                     page de présentation (GitHub Pages) + politique de co
   couvrent le moins de dessins (`place`). Un regroupement de lieux imaginaires sans parent prend le nom de sa
   terre (`landNames`, utilisé par `declutter`). Toucher un nom → message `area` → fiche « Nom de cette terre / eau »
   (MapScreen, DetailSheet). Fiche d'un lieu (réel ou imaginaire) : « TERRE OU EAU » (Terre · Île · Eau).
+  Un lac fait de plusieurs eaux (îlots) : un seul nom, sur la plus grande, pas répété s'il est déjà sous le dessin
+  du lieu Eau. Un lieu imaginaire sans parent qui touche un regroupement le rejoint sans changer son nom
+  (`absorbingNode`).
+- **Barre de zoom** (v0.11.1, sous + / − / tout voir, `#zslide`) : haut = plus près ; pendant qu'on la glisse,
+  ni regroupements ni continents (la toile s'étire, événement `zoom`), tout est refait au lâcher.
+- **Mini-carte** (PC seulement, largeur ≥ 700 px, `#mini` en bas à droite) : 2e carte Leaflet avec le même moteur
+  des continents en mode `mini` (terre + côte), points des lieux, cadre de la vue ; appuyer / glisser dedans
+  déplace la carte (comme le navigateur de Krita).
   Décisions de la personne :
   - **La terre n'existe que là où elle a rêvé** : chaque lieu dégage une flaque de terre (rayon selon sa taille,
     réglage « terre » = **0,80**, « plutôt serré mais pas trop »), deux flaques proches se soudent ; deux lieux
