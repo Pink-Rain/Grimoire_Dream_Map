@@ -59,6 +59,12 @@
     var stainCache = {};
     var pending = false;
 
+    var drawnZoom = null;
+    // Zoom sans animation (barre de zoom, pincement) : la toile suit en s'étirant, en attendant d'être redessinée.
+    map.on('zoom', function () {
+      if (!drawnBounds || drawnZoom === null) return;
+      L.DomUtil.setTransform(canvas, map.latLngToLayerPoint(drawnBounds.getNorthWest()), map.getZoomScale(map.getZoom(), drawnZoom));
+    });
     map.on('zoomanim', function (e) {
       if (!drawnBounds) return;
       var scale = map.getZoomScale(e.zoom);
@@ -78,8 +84,8 @@
     // ---------------------------------------------------------------- Le champ de terre
     function radiusPx(p, zoom, lat) {
       var mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (256 * Math.pow(2, zoom));
-      var geo = (1.6 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(p.size) - 1))]) / mpp;
-      return GEN * Math.max(geo, 1.6 * o.iconPx(p.size, zoom));
+      var geo = (0.7 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(p.size) - 1))]) / mpp;
+      return GEN * Math.max(geo, (o.mini ? 0.5 : 1.6) * o.iconPx(p.size, zoom));
     }
     function collect(zoom) {
       var out = [], ms = o.getMarkers();
@@ -124,11 +130,13 @@
         var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
         return t * t * (3 - 2 * t);
       }
+      // (comparé au rayon de l'île elle-même : en gros zoom, une ville voisine a un rayon immense à l'écran, et la
+      // comparer à ce rayon empêchait l'île de se détacher.)
       function room(it, others) {
         var best = 1;
         others.forEach(function (o2) {
           if (o2 === it) return;
-          best = Math.min(best, smooth(0.5, 1.2, it.lp.distanceTo(o2.lp) / ((it.r + o2.r) / 2)));
+          best = Math.min(best, smooth(0.5, 1.2, it.lp.distanceTo(o2.lp) / it.r));
         });
         return best;
       }
@@ -140,15 +148,16 @@
           it.isleRoom = isles.map(function (o2) { return o2 === it ? 0 : smooth(0.5, 1.2, it.lp.distanceTo(o2.lp) / ((it.r + o2.r) / 2)); });
           if (sc > 0) each(it, 3.5, function (k, d2) { moatC[k] += sc * Math.exp(-d2 / m2); });
         } else {
-          var w2 = r2 * 0.95 * 0.95, sw = room(it, lands);
-          if (sw > 0) each(it, 2.6, function (k, d2) { wet[k] += sw * Math.exp(-d2 / w2); });
+          // Un lieu « Eau » creuse toujours, même tout près d'un autre lieu (un lac dans une ville).
+          var w2 = r2 * 0.95 * 0.95;
+          each(it, 2.6, function (k, d2) { wet[k] += Math.exp(-d2 / w2); });
         }
       });
       var f = new Float32Array(n);
       // Le fossé d'une île et le creux d'une eau retranchent une part de la terre (pas une quantité fixe) : même une terre
       // faite de beaucoup de lieux s'ouvre autour d'une île ou d'un lac.
       for (var k = 0; k < n; k++) {
-        f[k] = cont[k] > 0.02 ? cont[k] * (1 - Math.min(1, 1.2 * moatC[k])) * (1 - Math.min(1, 1.3 * wet[k])) + nz(k) : -1;
+        f[k] = cont[k] > 0.02 ? Math.min(cont[k], 1.3) * (1 - Math.min(1, 1.2 * moatC[k])) * (1 - Math.min(1, 1.3 * wet[k])) + nz(k) : -1;
       }
       // Chaque île : sa flaque, moins un chenal vers les autres îles (deux îles voisines ne se soudent pas).
       isles.forEach(function (it, i) {
@@ -282,7 +291,7 @@
       var pad = 0.2, W = Math.round(size.x * (1 + 2 * pad)), H = Math.round(size.y * (1 + 2 * pad));
       var topLeft = map.containerPointToLayerPoint([-size.x * pad, -size.y * pad]).round();
       var dpr = Math.min(2, window.devicePixelRatio || 1);
-      var cell = size.x < 640 ? 6 : 5;
+      var cell = o.mini ? 3 : size.x < 640 ? 6 : 5;
       var items = collect(zoom);
       var F = computeField(items, topLeft, W, H, cell, zoom);
       var mask = landMask(F);
@@ -295,6 +304,7 @@
       canvas.style.height = H + 'px';
       L.DomUtil.setPosition(canvas, topLeft);
       drawnBounds = L.latLngBounds(map.layerPointToLatLng(topLeft), map.layerPointToLatLng(topLeft.add([W, H])));
+      drawnZoom = zoom;
       var g = canvas.getContext('2d');
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
@@ -328,6 +338,17 @@
         t.restore();
       }
 
+      if (o.mini) {
+        // Mini-carte : la terre et sa côte, rien d'autre.
+        fillMask(g, 'rgba(100,80,140,0.75)', 0.6);
+        g.save();
+        g.strokeStyle = 'rgba(232,196,143,0.85)';
+        g.lineWidth = 0.9;
+        strokeSegs(g, contour(F, T));
+        g.restore();
+        labels = [];
+        return;
+      }
       // 1. Mer étoilée (les étoiles ne se posent pas sur la terre).
       var STAR = 46, abs = F.abs;
       g.save();
@@ -558,12 +579,23 @@
         var auto = landName(comp, items, comps);
         out.push({ kind: 'land', text: ov ? ov.name : auto, autoName: auto, area: ov, placeId: mostDreamed(comp.map(function (it) { return it.p; })).id, x: m.x, y: m.y, n: m.n * F.cell * F.cell, spots: spots(F, m.cells, 2) });
       });
-      // Lacs et mers fermées (visibles en entier).
+      // Lacs et mers fermées (visibles en entier). Un lac peut être fait de plusieurs eaux (séparées par des îlots) :
+      // toutes celles creusées par le même lieu « Eau » portent son nom, écrit une seule fois.
+      var waterItems = items.filter(function (it) { return it.terrain === 'water'; });
+      var lakes = [];
       regions(F, false).forEach(function (w) {
         if (w.border || w.n < 25) return;
-        var inside = items.filter(function (it) { var q = local(it); return it.terrain === 'water' && w.set.has(cellOf(F, q.x, q.y)); });
-        var named = inside.filter(function (it) { return WATER_WORDS.test(it.p.name); })[0], auto;
-        if (named) auto = named.p.name;
+        var near = waterItems.filter(function (it) {
+          var q = local(it), reach = it.r * 1.1;
+          if (w.set.has(cellOf(F, q.x, q.y))) return true;
+          for (var c = 0; c < w.cells.length; c += 2) {
+            var k = w.cells[c], x = (k % F.gw) * F.cell, y = Math.floor(k / F.gw) * F.cell;
+            if ((x - q.x) * (x - q.x) + (y - q.y) * (y - q.y) < reach * reach) return true;
+          }
+          return false;
+        });
+        var named = mostDreamed(near.filter(function (it) { return WATER_WORDS.test(it.p.name); }).map(function (it) { return it.p; })), auto;
+        if (named) auto = named.name;
         else {
           var reach = Math.sqrt(w.n) * F.cell;
           var shore = items.filter(function (it) { var q = local(it); return it.terrain !== 'water' && Math.hypot(q.x - w.x, q.y - w.y) < reach + it.r * 1.5; });
@@ -572,7 +604,14 @@
           auto = (w.n * F.cell * F.cell > 22000 ? 'Mer ' : 'Lac ') + deName(t.name, !!t.real);
         }
         var ov = override('water', function (a) { return a.autoName === auto; });
-        out.push({ kind: 'lake', text: ov ? ov.name : auto, autoName: auto, area: ov, x: w.x, y: w.y, spots: ring(w.x, w.y, 45) });
+        lakes.push({ kind: 'lake', text: ov ? ov.name : auto, autoName: auto, area: ov, x: w.x, y: w.y, n: w.n, spots: ring(w.x, w.y, 45) });
+      });
+      // Un seul nom par lac (sur sa plus grande eau), et pas s'il est déjà écrit sous le dessin du lieu « Eau ».
+      var shownNames = items.filter(function (it) { return !it.c.hidden && map.hasLayer(it.c.marker); }).map(function (it) { return it.p.name; });
+      lakes.sort(function (a, b) { return b.n - a.n; }).forEach(function (l) {
+        if (out.some(function (o2) { return o2.kind === 'lake' && o2.text === l.text; })) return;
+        if (shownNames.indexOf(l.text) >= 0) return;
+        out.push(l);
       });
       // Archipels : des îles proches les unes des autres, d'après la plus grande.
       archipelagos(items).forEach(function (a) {

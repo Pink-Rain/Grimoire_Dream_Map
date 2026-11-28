@@ -140,7 +140,9 @@
     hash: hash,
     getMarkers: function () { return markers; },
   });
-  map.on('moveend', continents.refresh);
+  map.on('moveend', function () {
+    if (!sliding) continents.refresh();
+  });
   map.on('resize', continents.refresh);
 
   function stainSvg(place) {
@@ -295,6 +297,20 @@
     names.sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); });
     return names.length <= 2 ? names.join(' · ') : names.slice(0, 2).join(', ') + ' +' + (names.length - 2);
   }
+  function hasNode(groups, key) {
+    for (var i = 0; i < (groups || []).length; i++) if (groups[i].key === key) return true;
+    return false;
+  }
+  /** Lieux imaginaires sans parent (« Terres rêvées ») : ils se rangent dans le regroupement qu'ils touchent. */
+  function isOrphan(item) {
+    return item.path.length > 0 && item.path[0].key === 'dreamlands' && item.path.length <= 2 && item.members.length === 1;
+  }
+  function absorbingNode(orphan, other) {
+    if (!isOrphan(orphan) || isOrphan(other)) return null;
+    if (other.node) return other.node;
+    var p = other.path;
+    return p.length ? p[p.length - 1] : null;
+  }
   function uniqNames(list) {
     return list.filter(function (v, i) { return v && list.indexOf(v) === i; });
   }
@@ -312,7 +328,9 @@
     // Ascendance du regroupement : celle de sa zone (on ne peut plus descendre plus bas).
     var path = single ? lead.place.groups || [] : [];
     if (!single && node) {
-      var g = lead.place.groups || [];
+      var holder = lead;
+      if (!hasNode(lead.place.groups, node.key)) for (var h = 0; h < members.length; h++) if (hasNode(members[h].place.groups, node.key)) holder = members[h];
+      var g = holder.place.groups || [];
       for (var i = 0; i < g.length; i++) {
         path.push(g[i]);
         if (g[i].key === node.key) break;
@@ -350,7 +368,10 @@
         for (var j = i + 1; j < items.length; j++) {
           if (!overlaps(items[i], items[j])) continue;
           var node = commonNode(items[i].path, items[j].path);
-          var rank = node ? node.rank : -1;
+          // Un lieu imaginaire sans parent qui touche un autre regroupement le rejoint (sans changer son nom).
+          if (!node) node = absorbingNode(items[i], items[j]) || absorbingNode(items[j], items[i]);
+          var rank = node ? (node.key === 'dreamlands' ? 0 : node.rank) : -1;
+          if (node && node !== commonNode(items[i].path, items[j].path)) rank = -0.5;
           if (!best || rank > best.rank) best = { i: i, j: j, node: node, rank: rank };
         }
       }
@@ -438,7 +459,9 @@
     map.flyTo(b.getCenter(), target, { duration: 0.7 });
     return true;
   }
-  map.on('zoomend', declutter);
+  map.on('zoomend', function () {
+    if (!sliding) declutter();
+  });
 
   // ------------------------------------------------------------ Véhicules qui voyagent
   // Lents et contemplatifs : un véhicule avance sur son trajet d'après l'heure réelle (le monde continue de vivre
@@ -626,6 +649,7 @@
     continents.setAreas(s.areas);
     declutter();
     continents.refresh();
+    setTimeout(setupMini, 0);
     if (firstState) {
       firstState = false;
       if (s.view && places.length) {
@@ -692,6 +716,136 @@
   document.getElementById('zfit').onclick = function () {
     fitAll(true);
   };
+
+  // ------------------------------------------------------------ Barre de zoom (haut = plus près)
+  // Pendant qu'on la fait glisser, on ne refait pas les regroupements ni les continents (la toile s'étire) :
+  // c'est fait une fois, au lâcher.
+  var sliding = false;
+  var zs = document.getElementById('zslide'), zth = document.getElementById('zthumb'), zRaf = 0, zWanted = null;
+  function zRange() {
+    return map.getMaxZoom() - map.getMinZoom();
+  }
+  function showZoom() {
+    var h = zs.clientHeight - 16;
+    zth.style.top = 8 + (1 - (map.getZoom() - map.getMinZoom()) / zRange()) * h + 'px';
+    zs.setAttribute('aria-valuenow', map.getZoom().toFixed(1));
+  }
+  function zoomFromPointer(e) {
+    var r = zs.getBoundingClientRect();
+    var f = 1 - Math.max(0, Math.min(1, (e.clientY - r.top - 8) / (r.height - 16)));
+    return map.getMinZoom() + f * zRange();
+  }
+  function wantZoom(z) {
+    zWanted = z;
+    if (zRaf) return;
+    zRaf = requestAnimationFrame(function () {
+      zRaf = 0;
+      map.setZoom(zWanted, { animate: false });
+    });
+  }
+  function endSlide() {
+    if (!sliding) return;
+    sliding = false;
+    zs.classList.remove('on');
+    setTimeout(function () {
+      declutter();
+      continents.refresh();
+    }, 30);
+  }
+  zs.addEventListener('pointerdown', function (e) {
+    sliding = true;
+    zs.classList.add('on');
+    try {
+      zs.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    wantZoom(zoomFromPointer(e));
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  zs.addEventListener('pointermove', function (e) {
+    if (sliding) wantZoom(zoomFromPointer(e));
+  });
+  zs.addEventListener('pointerup', endSlide);
+  zs.addEventListener('pointercancel', endSlide);
+  zs.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') map.setZoom(map.getZoom() + 0.5);
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') map.setZoom(map.getZoom() - 0.5);
+    else return;
+    e.preventDefault();
+  });
+  L.DomEvent.disableClickPropagation(zs);
+  map.on('zoom zoomend', showZoom);
+  showZoom();
+
+  // ------------------------------------------------------------ Mini-carte (PC)
+  // Vue d'ensemble de tous les lieux (terres comprises), avec le cadre de ce qu'on voit ; appuyer ou glisser
+  // dedans déplace la carte, comme le navigateur de Krita.
+  var miniEl = document.getElementById('mini');
+  var mini = null, miniCont = null, miniRect = null, miniDots = null, miniDrag = false;
+  function updateMiniRect() {
+    if (mini && miniRect) miniRect.setBounds(map.getBounds());
+  }
+  function miniGo(e) {
+    var r = miniEl.getBoundingClientRect();
+    map.panTo(mini.containerPointToLatLng([e.clientX - r.left, e.clientY - r.top]), { animate: false });
+  }
+  function setupMini() {
+    var pts = [];
+    for (var id in markers) if (markers[id].place.kind === 'place') pts.push(markers[id].marker.getLatLng());
+    var want = window.innerWidth >= 700 && pts.length > 0;
+    miniEl.classList.toggle('on', want);
+    if (!want) return;
+    if (!mini) {
+      mini = L.map(miniEl, {
+        crs: L.CRS.EPSG3857,
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+        touchZoom: false,
+        zoomSnap: 0,
+        minZoom: 0,
+        maxZoom: 20,
+      }).setView([46, 2], 3);
+      miniCont = window.createContinents({ map: mini, L: L, iconPx: iconPx, hash: hash, mini: true, getMarkers: function () { return markers; } });
+      miniDots = L.layerGroup().addTo(mini);
+      miniRect = L.rectangle(map.getBounds(), { color: '#e8c48f', weight: 1.5, fillColor: '#e8c48f', fillOpacity: 0.1, interactive: false }).addTo(mini);
+      L.DomEvent.disableClickPropagation(miniEl);
+      L.DomEvent.disableScrollPropagation(miniEl);
+      miniEl.addEventListener('pointerdown', function (e) {
+        miniDrag = true;
+        try {
+          miniEl.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        miniGo(e);
+        e.preventDefault();
+      });
+      miniEl.addEventListener('pointermove', function (e) {
+        if (miniDrag) miniGo(e);
+      });
+      miniEl.addEventListener('pointerup', function () {
+        miniDrag = false;
+      });
+      miniEl.addEventListener('pointercancel', function () {
+        miniDrag = false;
+      });
+      map.on('move', updateMiniRect);
+    }
+    mini.invalidateSize();
+    mini.fitBounds(L.latLngBounds(pts).pad(0.35), { animate: false, maxZoom: 13 });
+    miniDots.clearLayers();
+    pts.forEach(function (ll) {
+      L.circleMarker(ll, { radius: 2.2, stroke: false, fillColor: '#fff3dc', fillOpacity: 0.95, interactive: false }).addTo(miniDots);
+    });
+    miniCont.refresh();
+    updateMiniRect();
+  }
+  window.addEventListener('resize', function () {
+    if (places.length) setupMini();
+  });
 
   window.__dreamMap = { map: map, markers: markers, continents: continents }; // pour les tests
   drawGrid();
