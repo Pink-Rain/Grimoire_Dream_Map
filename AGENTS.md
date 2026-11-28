@@ -210,6 +210,12 @@ site/                     page de présentation (GitHub Pages) + politique de co
   ni source / embouchure) ; Chaikin + méandres (`hash(id)`). Dessinée creusée dans la terre (destination-out) avec
   deux berges d'or, largeur 0,06 × taille réelle (2,2 à 22 px), plus fine à la source. Cours à la main : fiche →
   pinceau (comme le trajet d'un véhicule), « Revenir au cours automatique ». Partie en pleine mer : invisible.
+- **Zoom fluide** (demande de la personne : « comme Google Maps, rien ne surgit ni ne disparaît d'un coup ») :
+  zoom continu (`zoomSnap: 0`, molette par petits pas), animation 0,3 s plus douce ; pendant un zoom les dessins
+  grandissent / rétrécissent avec la carte (`iconScale` : `zoomanim` animé, `zoom` direct) ; les noms apparaissent
+  en fondu entre 20 et 30 px ; un lieu qui entre / sort d'un regroupement s'efface / apparaît en fondu
+  (`hideMarker` / `showMarker`, classes `leaving` / `entering`) ; continents : deux toiles en fondu enchaîné
+  (`sheets`, `reveal`), redessinées 70 ms après le dernier mouvement.
 - **Barre de zoom** (v0.12.0, sous + / − / tout voir, `#zslide`) : haut = plus près ; pendant qu'on la glisse,
   ni regroupements ni continents (la toile s'étire, événement `zoom`), tout est refait au lâcher.
 - **Mini-carte** (PC seulement, largeur ≥ 700 px, `#mini` en bas à droite) : 2e carte Leaflet avec le même moteur

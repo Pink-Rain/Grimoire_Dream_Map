@@ -65,9 +65,11 @@
     attributionControl: false,
     minZoom: 2,
     maxZoom: 20,
-    zoomSnap: 0.25,
+    // Zoom continu (comme Google Maps) : la molette et le pincement avancent par petits pas.
+    zoomSnap: 0,
     zoomDelta: 0.75,
-    wheelPxPerZoomLevel: 110,
+    wheelPxPerZoomLevel: 130,
+    wheelDebounceTime: 25,
     maxBounds: [[-85, -200], [85, 200]],
     maxBoundsViscosity: 0.8,
     worldCopyJump: false,
@@ -173,7 +175,10 @@
     var px = iconPx(place.size, map.getZoom(), place.lat);
     var count = group ? group.count : 1;
     if (count > 1) px = Math.max(px, 30); // un regroupement reste lisible même tout petit
-    var showLabel = px >= 28 || place.id === selectedId || count > 1;
+    // Le nom apparaît en fondu entre 20 et 30 px (rien ne surgit d'un coup).
+    var always = place.id === selectedId || count > 1;
+    var showLabel = always || px >= 20;
+    var lblAlpha = always ? 1 : Math.max(0, Math.min(1, (px - 20) / 10));
     var fontPx = Math.max(12, Math.min(22, Math.round(px * 0.2)));
     var label = count > 1 ? group.label : place.name;
     var cls = 'pl' + (place.id === selectedId ? ' sel' : '') + (place.kind === 'vehicle' ? ' veh' : '') + (place.real ? ' real' : ' dream') + (place.draggable ? ' drag' : '') + (count > 1 ? ' grp' : '') + (markers[place.id] && markers[place.id].back ? ' back' : '');
@@ -183,8 +188,9 @@
       (place.kind === 'vehicle' ? '<div class="stainWrap">' + stainSvg(place) + '</div>' : '') +
       '<svg class="ico" viewBox="0 0 512 512" role="img" aria-label="' + esc(place.name) + '">' + place.icon + '</svg>' +
       (count > 1 ? badge(px, count) : '') +
-      (showLabel ? '<div class="lbl' + (count > 1 && group.area ? ' area' : '') + '" style="font-size:' + fontPx + 'px">' + esc(label) + '</div>' : '') +
+      (showLabel ? '<div class="lbl' + (count > 1 && group.area ? ' area' : '') + '" style="font-size:' + fontPx + 'px;opacity:' + lblAlpha.toFixed(2) + '">' + esc(label) + '</div>' : '') +
       '</div>';
+    if (markers[place.id]) markers[place.id].iconZoom = map.getZoom();
     return L.divIcon({ className: 'plWrap', html: html, iconSize: [px, px], iconAnchor: [px / 2, px / 2] });
   }
 
@@ -199,6 +205,57 @@
     if (place.id === selectedId) z += 10000000;
     return z;
   }
+
+  // ------------------------------------------------------------ Apparitions et disparitions en douceur
+  function showMarker(m) {
+    if (m.leaveTimer) {
+      clearTimeout(m.leaveTimer);
+      m.leaveTimer = null;
+      var el0 = m.marker.getElement();
+      if (el0) el0.classList.remove('leaving');
+    }
+    if (map.hasLayer(m.marker)) return;
+    m.marker.addTo(map);
+    var el = m.marker.getElement();
+    if (el) {
+      el.classList.add('entering');
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          el.classList.remove('entering');
+        });
+      });
+    }
+  }
+  function hideMarker(m) {
+    if (!map.hasLayer(m.marker) || m.leaveTimer) return;
+    var el = m.marker.getElement();
+    if (el) el.classList.add('leaving');
+    m.leaveTimer = setTimeout(function () {
+      m.leaveTimer = null;
+      var e2 = m.marker.getElement();
+      if (e2) e2.classList.remove('leaving');
+      if (m.hidden) map.removeLayer(m.marker);
+    }, 300);
+  }
+  // Pendant un zoom, les dessins grandissent ou rétrécissent avec la carte au lieu de sauter à la fin.
+  function iconScale(m, zoom, animate) {
+    var el = m.marker.getElement(), pl = el && el.firstChild;
+    if (!pl || !m.iconZoom) return;
+    var base = iconPx(m.place.size, m.iconZoom), to = iconPx(m.place.size, zoom);
+    if (m.group && m.group.count > 1) {
+      base = Math.max(base, 30);
+      to = Math.max(to, 30);
+    }
+    pl.style.transition = animate ? 'transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1)' : 'none';
+    pl.style.transform = 'scale(' + (to / base).toFixed(4) + ')';
+  }
+  map.on('zoomanim', function (e) {
+    for (var id in markers) iconScale(markers[id], e.zoom, true);
+  });
+  map.on('zoom', function () {
+    if (map._animatingZoom) return;
+    for (var id in markers) iconScale(markers[id], map.getZoom(), false);
+  });
 
   function upsert(place) {
     var cur = markers[place.id];
@@ -252,7 +309,7 @@
   // au hasard (sauf si la zone EST un lieu : « Cité de verre ×3 »). Les véhicules rejoignent le regroupement
   // qu'ils touchent.
   function footprint(px, label) {
-    if (px < 28 || !label) return { w: px, h: px };
+    if (px < 24 || !label) return { w: px, h: px };
     // Le nom s'écrit sous le dessin : il prend de la place en largeur.
     var fontPx = Math.max(12, Math.min(22, Math.round(px * 0.2)));
     return { w: Math.max(px, Math.min(260, label.length * fontPx * 0.56 + 12)), h: px + fontPx + 8 };
@@ -394,7 +451,7 @@
         var lead = m === gr.lead;
         m.group = null;
         m.hidden = !lead;
-        if (!lead && map.hasLayer(m.marker)) map.removeLayer(m.marker);
+        if (!lead) hideMarker(m);
       }
     }
     for (var v = 0; v < vehicles.length; v++) {
@@ -432,8 +489,8 @@
       }
       if (host) host.vehicles.push(vc);
       vc.hidden = !!host;
-      if (host && map.hasLayer(vc.marker)) map.removeLayer(vc.marker);
-      else if (!host && !map.hasLayer(vc.marker)) vc.marker.addTo(map);
+      if (host) hideMarker(vc);
+      else showMarker(vc);
     }
     for (var n = 0; n < lastItems.length; n++) {
       var gr = lastItems[n];
@@ -442,8 +499,8 @@
       gr.shown = count;
       var info = { count: count, area: count > 1 && (!gr.node || gr.node.area), label: gr.label, members: gr.members.concat(gr.vehicles) };
       gr.lead.group = info;
-      if (!map.hasLayer(gr.lead.marker)) gr.lead.marker.addTo(map);
       gr.lead.marker.setIcon(iconFor(gr.lead.place, info));
+      showMarker(gr.lead);
       gr.lead.marker.setZIndexOffset(zOffset(gr.lead.place));
     }
   }
