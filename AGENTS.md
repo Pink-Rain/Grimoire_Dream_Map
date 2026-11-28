@@ -178,8 +178,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
   https://claude.ai/artifact/7tzkrdn7rfUfekrQh5DY4i). Code : `scripts/map/continents.js` (assemblé avant runtime.js),
   une toile dans le volet Leaflet `continents` (z 350, sous les dessins), redessinée à chaque `moveend` (et pendant
   qu'on glisse un lieu) sur l'écran + 20 % de marge ; pendant un zoom, la toile est étirée (`zoomanim`).
-  Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × max(0,7 × taille réelle
-  `SIZE_METERS`, 1,6 × taille du dessin à l'écran) (0,7 depuis v0.11.1 : la terre était trop large en gros zoom) ;
+  Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × 0,7 × taille réelle
+  `SIZE_METERS` : **échelle réaliste** (v0.12.2, demande de la personne : comme Google Maps, terres et lacs rétrécissent
+  et disparaissent au dézoom ; plus de taille minimale à l'écran, sauf sur la mini-carte) ; bruit des côtes atténué
+  pour les petites terres (`calm`) ; tache d'un lieu dont la terre est plus petite que la tache : pas coupée ;
   terre plafonnée à 1,3 (côtes régulières même avec beaucoup de lieux) ; île = fossé (part retranchée de la terre),
   chenal entre îles ; quand on dézoome et qu'une île est presque sur un lieu voisin (distance < rayon de l'île),
   le fossé s'efface (`room`) ; un lieu Eau creuse toujours (un lac dans une ville). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
@@ -548,6 +550,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [x] v0.12.2 : échelle réaliste des terres et des lacs.
 - [x] v0.12.1 : zoom fluide.
 - [x] v0.12.0 : vraies côtes, rivage, rivières (format v10), barre de zoom, mini-carte PC, lacs corrigés.
 - [x] v0.11.0 : continents / îles / mers (format v9), noms automatiques et renommage, regroupements refaits

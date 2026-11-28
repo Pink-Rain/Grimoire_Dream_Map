@@ -162,7 +162,9 @@
     function radiusPx(p, zoom, lat) {
       var mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (256 * Math.pow(2, zoom));
       var geo = (0.7 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(p.size) - 1))]) / mpp;
-      return GEN * Math.max(geo, (o.mini ? 0.5 : 1.6) * o.iconPx(p.size, zoom));
+      // Échelle réaliste (demande de la personne, comme Google Maps) : la terre et les lacs ont leur vraie taille, ils
+      // rétrécissent et disparaissent quand on dézoome. (La mini-carte garde un minimum pour rester lisible.)
+      return GEN * (o.mini ? Math.max(geo, 0.5 * o.iconPx(p.size, zoom)) : geo);
     }
     function collect(zoom) {
       var out = [], ms = o.getMarkers();
@@ -213,6 +215,8 @@
       }
       var cont = new Float32Array(n), moatC = new Float32Array(n), wet = new Float32Array(n);
       var noise = new Float32Array(n).fill(NaN);
+      // Les petites terres (à l'écran) ont des côtes moins tourmentées, sinon elles s'émietteraient.
+      var calm = new Float32Array(n);
       var abs = topLeft.add(map.getPixelOrigin());
       function nz(k) {
         if (isNaN(noise[k])) {
@@ -253,7 +257,14 @@
       }
       items.forEach(function (it) {
         var r2 = it.r * it.r;
-        if (it.terrain === 'land' || it.terrain === 'shore') each(it, 2.6, function (k, d2) { cont[k] += Math.exp(-d2 / r2) * clipW(it, k); });
+        if (it.terrain === 'land' || it.terrain === 'shore') {
+          var big = Math.min(1, it.r / 70);
+          each(it, 2.6, function (k, d2) {
+            var g0 = Math.exp(-d2 / r2) * clipW(it, k);
+            cont[k] += g0;
+            calm[k] += g0 * big;
+          });
+        }
         else if (it.terrain === 'island') {
           var m2 = r2 * 1.35 * 1.35, sc = room(it, lands);
           it.isleRoom = isles.map(function (o2) { return o2 === it ? 0 : smooth(0.5, 1.2, it.lp.distanceTo(o2.lp) / ((it.r + o2.r) / 2)); });
@@ -295,7 +306,7 @@
       // Le fossé d'une île et le creux d'une eau retranchent une part de la terre (pas une quantité fixe) : même une terre
       // faite de beaucoup de lieux s'ouvre autour d'une île ou d'un lac.
       for (var k = 0; k < n; k++) {
-        f[k] = cont[k] > 0.02 ? Math.min(cont[k], 1.3) * (1 - Math.min(1, 1.2 * moatC[k])) * (1 - Math.min(1, 1.3 * wet[k])) + nz(k) : -1;
+        f[k] = cont[k] > 0.02 ? Math.min(cont[k], 1.3) * (1 - Math.min(1, 1.2 * moatC[k])) * (1 - Math.min(1, 1.3 * wet[k])) + nz(k) * Math.max(0.15, calm[k] / cont[k]) : -1;
       }
       // Chaque île : sa flaque, moins un chenal vers les autres îles (deux îles voisines ne se soudent pas).
       isles.forEach(function (it, i) {
@@ -752,17 +763,18 @@
       g.drawImage(tints, 0, 0, tw * TS, th * TS);
       g.restore();
       // 5. Taches d'aquarelle des lieux : sur la terre pour un lieu Terre / Île, sur l'eau pour un lieu Eau.
-      var landSt = layer(PW, PH), waterSt = layer(PW, PH), any = [false, false];
-      [landSt, waterSt].forEach(function (cv) { cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); });
+      // (taches des lieux dont la terre est plus petite que la tache, au dézoom : pas coupées, sinon elles disparaîtraient)
+      var landSt = layer(PW, PH), waterSt = layer(PW, PH), freeSt = layer(PW, PH), any = [false, false, false];
+      [landSt, waterSt, freeSt].forEach(function (cv) { cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); });
       items.forEach(function (it) {
         if (it.c.hidden || !map.hasLayer(it.c.marker)) return;
         var px = o.iconPx(it.p.size, zoom);
         if (it.c.group && it.c.group.count > 1) px = Math.max(px, 30);
         var img = stainImage(it.p, px, dpr);
         var x = it.lp.x - topLeft.x - 2 * px - img.margin, y = it.lp.y - topLeft.y - 1.9 * px - img.margin;
-        var wet = it.terrain === 'water';
-        (wet ? waterSt : landSt).getContext('2d').drawImage(img.cv, x, y, img.S + img.margin * 2, img.S + img.margin * 2);
-        any[wet ? 1 : 0] = true;
+        var wet = it.terrain === 'water', target = it.r < px * 1.5 ? freeSt : wet ? waterSt : landSt;
+        target.getContext('2d').drawImage(img.cv, x, y, img.S + img.margin * 2, img.S + img.margin * 2);
+        any[target === freeSt ? 2 : wet ? 1 : 0] = true;
       });
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -775,6 +787,7 @@
         clipTo(waterSt, false);
         g.drawImage(waterSt, 0, 0);
       }
+      if (any[2]) g.drawImage(freeSt, 0, 0);
       g.restore();
       // 5b. Rivières : creusées dans la terre, bordées d'un trait d'or.
       var rl = rivers();

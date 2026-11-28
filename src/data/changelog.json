@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.2",
+    "date": "2026-11-28",
+    "changes": [
+      "La carte est à l’échelle réelle : les terres et les lacs ont leur vraie taille. Quand tu dézoomes, ils rétrécissent et les petits disparaissent, comme sur Google Maps. Les dessins des lieux restent visibles."
+    ]
+  },
+  {
     "version": "0.12.1",
     "date": "2026-11-28",
     "changes": [
