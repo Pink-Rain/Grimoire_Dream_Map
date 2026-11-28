@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **1**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **7**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -69,7 +69,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   `dreamTypes` (ids), `emotions` (ids) — listes dans src/ui/theme.ts ; les mots libres sont stockés tels quels.
   Nouvelle collection `sleeps` (sommeil, **indépendante des rêves**) : `date` (jour du coucher), `bedTime`,
   `asleepTime`, `wakeTime`, `upTime` (« HH:MM »), `interruptions` [{id, from, to}]. Calculs dans
-  src/data/sleep.ts (passage de minuit, siestes 9 h-19 h, rangement au jour du réveil).
+  src/data/sleep.ts (passage de minuit, siestes 11 h-19 h, rangement au jour du réveil).
   **Ne jamais changer les `id` des listes** (WEATHERS, EMOTIONS…) : ce sont eux qui sont enregistrés.
 - v4 : `dreams` + `moodEmoji` (emoji choisi ; `mood` va désormais de 0 à 5, grille MOOD_GRID), `genres`
   (étiquettes), `sleepId` (lien vers le sommeil ; le lien inverse se calcule). `sleeps` + `quality`, `energy`
@@ -80,6 +80,8 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 - v6 : `places.route.points` ([lat, lon][]) = trajet d'un véhicule dessiné à la main (bouton « Dessiner le trajet »
   de la fiche) ; sans points, la ligne droite entre `fromId` et `toId`. Position : `pointOnPath` (n'importe où sur
   la longueur du trajet, tirée au hasard à chaque ouverture de la carte).
+- v7 : `dreams.completedAt` (ISO) = moment où une note rapide a été complétée (« Compléter ce rêve », page de
+  lecture et formulaire). Sert aux statistiques « notes rapides complétées » et au délai moyen. (v0.10.0)
 
 ## Architecture
 
@@ -216,7 +218,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
 
 - 4 endroits : Carte, Journal (voir ci-dessus), Sommeil (tracker façon bullet journal, src/ui/SleepTracker.tsx :
   une ligne par jour de midi à midi, barres calculées par `trackerSegments` dans src/data/sleep.ts),
-  Statistiques (page prête, vide : `StatsScreen`).
+  Statistiques (src/ui/stats/StatsScreen.tsx, voir « Statistiques » ci-dessous).
 - Téléphone : barre du bas Carte · Journal · [+] · Sommeil · Statistiques ; le + ouvre `AddMenu`
   (note rapide, rêve, sommeil). PC : onglets en haut + boutons Sommeil / Note rapide / Nouveau rêve.
 - Formulaire du rêve : **pas de phrases d'aide** (demande de la personne), sections compactes, ordre : récit,
@@ -233,7 +235,103 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Médias (`src/platform/media*.ts`) : Android → fichiers dans `Paths.document/dreammap-media` (exclu de la
   sauvegarde auto Android par `plugins/withBackupRules.js`, sinon les 25 Mo seraient dépassés) ; web/PC → IndexedDB
   `grimoire-dream-map-media`. **Les fichiers médias ne sont pas encore synchronisés** (seules les infos le sont).
-- Statistiques et transcription voix → texte : plus tard (décision de la personne).
+- Transcription voix → texte : plus tard (décision de la personne).
+
+## Statistiques (v0.10.0)
+
+- Calculs sans interface dans src/stats/ : `periods.ts` (30 jours = un mois du calendrier, 6 mois, 1 an = année
+  civile, Tout ; ‹ › ; période d'avant ; libellés) et `dreamStats.ts` (préparation des rêves `prepareDreams`,
+  chiffres clés, par jour / mois / trimestre, croisements) et `sleepStats.ts` (sommeil : `prepareSleeps`, nuits /
+  siestes, horloge, croisements, effet des facteurs). Tests : `dreamStats.test.ts`, `sleepStats.test.ts`.
+- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes — Rêves et
+  Sommeil et Croisées sont remplis, Lieux et Personnes disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
+  rêves / sommeils concernés quand on touche une barre / case / ligne / anneau → ouvre la page du rêve ou du
+  sommeil). Modules : src/ui/stats/DreamModules.tsx et SleepModules.tsx, dessins réutilisables :
+  src/ui/stats/charts.tsx, briques : src/ui/stats/kit.tsx, mosaïque : src/ui/stats/Mosaic.tsx.
+- Décisions de la personne (maquette « Statistiques » v3, version A, puis son tri module par module) :
+  - **Jamais de croisement avec lieux ni personnes** (ce sera dans leurs onglets). Une paire n'est proposée qu'une
+    fois (dans le module le plus haut).
+  - Rêves notés : colonnes par jour (30 j), calendrier thermique + barres par mois (6 mois, 1 an), frise des
+    années (Tout) ; colorer par complet/note, humeur, lucidité.
+  - Humeur : barres + visages (30 j), calendrier d'humeur (6 mois), année en pixels (1 an), mandala des années +
+    courbe (Tout). Croisements (vue « moyenne » : rond = moyenne, trait = moitié des rêves) : émotions, météo,
+    moment, lucidité, clarté, atmosphère, couleurs, genre, ambiance, type, étiquettes, jour, longueur.
+  - Lucidité : matrice lucidité × clarté (30 j, colorer par nombre/humeur), escalier = niveau max par mois (6 mois,
+    1 an) ou par trimestre (Tout). Croiser : clarté → matrice, jour → matrice jours × niveaux, émotions, météo,
+    moment, atmosphère, genre, type, longueur → moyenne.
+  - Émotions : radar superposé des **10 émotions les plus notées**, sur toutes les périodes (plein = période,
+    pointillé = période d'avant ; Tout = première année). Croiser : météo, moment, couleurs, jour → bulles en
+    matrice (taille = nombre, couleur = écart à l'habitude, rond vide = moins souvent ; colorer par écart / humeur
+    / lucidité) ; genre, ambiance, type, étiquettes → catégories parallèles (rubans).
+  - Couleurs : taches d'aquarelle (ranger par fréquence / humeur), pas de croisement.
+  - Étiquettes : nuage sur toutes les périodes ; seul croisement × lucidité = constellation (taille de l'étoile =
+    lucidité moyenne, traits = étiquettes notées dans les mêmes rêves).
+  - Météo et moment : barres + cartes des moments ; croiser moment → tableau croisé coloré, jour → bulles.
+  - Récits : longueur des récits + notes rapides complétées (`completedAt`, format v7) ; croiser jour → moyenne.
+  - Types de rêve, Genre/ambiance/atmosphère, Lieux et personnes, Médias, Quand tu notes : sans croisement.
+- Ordre Rêves : chiffres clés, Rêves notés, Humeur, Quand tu notes tes rêves (pleine largeur), puis la mosaïque.
+- **Mise en page PC = mosaïque** (les deux onglets) : deux colonnes indépendantes, chaque module garde sa hauteur
+  (pas étiré à la hauteur du voisin) ; chaque module va dans la colonne la plus courte. La répartition n'est
+  recalculée qu'au changement d'onglet / période / largeur (ouvrir un croisement ne fait pas sauter les modules
+  d'une colonne à l'autre) ; les modules sont en position absolue dans un même parent, donc jamais démontés.
+  Téléphone : une colonne (la mise en page téléphone détaillée viendra plus tard).
+
+### Onglet Sommeil
+
+- Données : vrais sommeils (supprimés exclus, `summarizeSleep`), période selon la date du coucher. **Sieste =
+  coucher entre 11 h et 19 h** (`isNap`, src/data/sleep.ts) ; les stats de nuits excluent les siestes, le module
+  Siestes n'utilise qu'elles. Semaine = nuits du dimanche au jeudi soir ; week-end = vendredi et samedi soir.
+- Ordre : chiffres clés, Tes nuits, Facteurs de la veille (pleine largeur), puis la mosaïque : Durée, Qualité et
+  énergie, Humeur au réveil, Émotions au réveil, Endormissement et réveils, Régularité, Où tu dors, Siestes.
+- Chiffres clés : durée moyenne, qualité, énergie au réveil, coucher moyen (+ régularité ± min), réveils par nuit,
+  siestes ; ▲▼ vs la période d'avant.
+- Tes nuits : horloge de 24 h (minuit en haut), un anneau par nuit (30 j) / semaine (6 m, 1 an) / mois (Tout),
+  centre = le plus ancien. Sombre = au lit éveillé·e, clair = endormi·e. Colorer par sommeil / qualité / énergie /
+  humeur (moyenne de l'anneau sur les longues périodes). Surligner les nuits avec un facteur ou « Hôtel / voyage » :
+  30 j = les autres grisées ; longues périodes = seules ces nuits, une par anneau. Phrase dorée sous les boutons.
+- Durée : barres + moyenne + bande 7-9 h (30 j), points + tendance (6 m, 1 an), collines par année (Tout).
+  Croiser jour (cycle par jour de la semaine), énergie, émotions (moyenne).
+- Qualité et énergie : barres à icônes (30 j), calendrier thermique (6 m), année en pixels (1 an) avec bascule
+  qualité / énergie, deux courbes (Tout). Croiser énergie (matrice 5×5, colorer par nombre / humeur), durée
+  (quadrants 7 h × qualité 3), jour, émotions (moyenne).
+- Humeur au réveil : comme l'Humeur des rêves. Croiser qualité, énergie, durée, lieu, jour, émotions (moyenne).
+- Émotions au réveil (radar top 10, barres si < 3), Endormissement et réveils (histogramme à 3 boutons),
+  Régularité (haltères semaine / week-end) : sans croisement.
+- Où tu dors : une courbe par lieu (≥ 3 nuits), par semaine / mois / trimestre, énergie / qualité / durée.
+- Siestes : nombre, durée, heure habituelle, horloge de 24 h, barres par mois (trimestre pour Tout) ; croiser
+  « la nuit suivante » → haltères sans / après une sieste.
+- Facteurs de la veille : grille d'habitudes (30 j), classement + petite courbe par mois ; seul croisement « tous
+  les facteurs × toutes les mesures » = tableau de pastilles de Harvey (vert ▲ mieux, rose ▼ moins bien).
+- Dans chaque module, les croisements rangés ailleurs sont affichés grisés avec le nom du module où les trouver.
+  Jamais de croisement avec les lieux ou personnes des rêves, ni rêves ↔ sommeil ici (onglet Croisées).
+
+### Onglet Croisées (rêves × sommeil)
+
+- Calculs : `src/stats/crossStats.ts` (+ tests). **Lien rêve ↔ sommeil** : le `sleepId` du rêve ; à défaut (anciens
+  rêves), la seule nuit (hors sieste) qui finit le jour du rêve. Rêve lié à un sommeil supprimé : ignoré.
+  Rêves de sieste = rêves liés à une sieste. Écran : `src/ui/stats/CrossModules.tsx`.
+- **Délai réveil → note** = heure de création du rêve (note rapide ou rêve complet) − heure de réveil du sommeil
+  (date du coucher + `wakeTime`, heure locale) ; notes prises plus de 30 min avant le réveil noté : ignorées.
+  « Rêve complet » = `completedAt` (v7), sinon l'heure de création d'un rêve complet ; une note rapide jamais
+  complétée n'a pas d'heure « complet » (le module le dit tant qu'aucun `completedAt` n'existe).
+- Ordre : **récap « Rêves et sommeil, en bref »** (6 chiffres sur **une seule ligne** sur PC, 2 par ligne au
+  téléphone ; ▲▼ vs la période d'avant) puis la mosaïque : jour par jour, nuits avec ou sans rêve, du réveil à
+  la note, lucides et réveils, lucidité selon le sommeil, humeur rêve × réveil, énergie selon le rêve, humeur du
+  rêve selon la nuit, siestes.
+- Choix de la personne (maquette « Croisées ») :
+  - Jour par jour = **calendrier en cercle** (un rayon par jour en 30 j et 1 an, par semaine en 6 mois, par mois
+    en Tout ; anneau extérieur = qualité de la nuit, pétale intérieur = humeur du rêve, longueur = clarté).
+  - Nuits avec ou sans rêve = **phases de lune** (une lune par cas, pleine = toutes les nuits avec un rêve),
+    selon réveils / durée / qualité / heure du lever / facteurs (8 plus fréquents).
+  - Du réveil à la note = **courbe de répartition** sur toutes les périodes (première note et rêve complet).
+  - Lucides et réveils = **arbre de fréquences** sur 100 nuits.
+  - Lucidité selon le sommeil = **barres divergentes** (facteurs, durée, heure du lever, sieste ou nuit).
+  - Humeur du rêve × humeur au réveil = **flux** (Sankey). Énergie selon le rêve = **tableau** (humeur,
+    lucidité, clarté). Humeur du rêve selon la nuit = **crêtes** (qualité, durée, réveils, facteurs) ; remplace
+    « cauchemars et mauvais rêves ». Siestes = **radar** (longueur, lucidité, humeur, clarté : sieste · nuit).
+  - Supprimé : atmosphère / genre / rêves récurrents selon la veille.
+- Petits groupes (« peu de nuits » / « peu de rêves ») grisés et exclus des phrases ; phrases de repli quand
+  l'écart est trop faible. Toucher → liste des nuits ou des rêves → page de lecture.
 
 ## Synchro Google Drive
 
@@ -350,7 +448,10 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.7.0 : tracker de sommeil, lien rêves ↔ sommeil, qualité/énergie, formulaire compact, 4 onglets + menu +.
 - [x] v0.9.1 : recherche de lieux sur téléphone (User-Agent), trajets dessinés (format v6), boutons icône seule,
   bouton « glisser ». Première mise à jour légère PC (coque inchangée : dreamMapShell 1).
-- [ ] Statistiques : en réflexion avec la personne (Rêves, Sommeil, Croisées, Lieux, Personnes ; atlas de graphes).
+- [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
+  sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
+  Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
 - [ ] Mises à jour « éclair » Android (EAS Update) — la personne le veut à terme.
@@ -372,7 +473,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.8.0 : icônes zip n° 4, 4 moments, horloge (src/ui/TimePicker.tsx), réveils ±5 min auto
   (`completeInterruption`), facteurs / lieu / humeur au réveil, regroupement des lieux au dézoom.
 - [ ] Synchro des fichiers médias (notes vocales, images…) dans le Drive.
-- [ ] Statistiques (simples et croisées). Transcription voix → texte (facultative).
+- [ ] Transcription voix → texte (facultative).
 - [ ] Synchro Google Drive (appDataFolder) : PC (.exe → client OAuth « Application de bureau », redirection
   locale 127.0.0.1 + PKCE, ouverture du navigateur système) ; web (Google Identity Services, client « Web ») ;
   Android (client « Android » + empreinte SHA-1 de la clé de signature).

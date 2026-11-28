@@ -223,18 +223,6 @@ function Legend(props: { kind: 'sleep' | 'awake'; label: string }) {
 }
 
 /** Page Statistiques : prête, en attente de contenu. */
-export function StatsScreen() {
-  return (
-    <View style={[styles.fill, { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }]} testID="stats-screen">
-      <AppIcon name="logo-grand" size={110} />
-      <Title size={26}>Statistiques</Title>
-      <Txt muted style={{ textAlign: 'center', maxWidth: 420 }}>
-        Bientôt ici : tes nuits, tes rêves, tes lieux et tes émotions en chiffres et en graphiques.
-      </Txt>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   head: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },

@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -75,6 +75,9 @@ export interface Dream extends BaseRecord {
   genres?: string[];
   /** Sommeil (nuit ou sieste) pendant lequel ce rêve a eu lieu. */
   sleepId?: string | null;
+  // --- v7 ---
+  /** Moment où une note rapide a été complétée (« Compléter ce rêve »), ISO 8601. Sert aux statistiques. */
+  completedAt?: string | null;
 }
 
 export type DreamKind = 'quick' | 'full';

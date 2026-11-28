@@ -59,7 +59,7 @@ export interface SleepSummary {
   inBed: number | null;
   /** Jours ajoutés à la date du coucher pour obtenir le jour du réveil. */
   wakeDayOffset: number;
-  /** Sieste : coucher entre 9 h et 19 h. */
+  /** Sieste : coucher entre 11 h et 19 h (avant 11 h, c'est encore la fin de la nuit). */
   isNap: boolean;
 }
 
@@ -110,7 +110,7 @@ export function summarizeSleep(s: Pick<Sleep, 'bedTime' | 'asleepTime' | 'wakeTi
     getUp,
     inBed,
     wakeDayOffset: Math.floor(anchor / 1440),
-    isNap: bedMod !== null && bedMod >= 9 * 60 && bedMod < 19 * 60,
+    isNap: bedMod !== null && bedMod >= 11 * 60 && bedMod < 19 * 60,
   };
 }
 

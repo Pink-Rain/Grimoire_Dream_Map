@@ -27,6 +27,13 @@ describe('sommeil', () => {
     expect(s.interruptions[0].from).toBe(25 * 60);
   });
 
+  it('une sieste commence entre 11 h et 19 h', () => {
+    expect(summarizeSleep({ bedTime: '10:30', wakeTime: '11:00' }).isNap).toBe(false);
+    expect(summarizeSleep({ bedTime: '11:00', wakeTime: '11:40' }).isNap).toBe(true);
+    expect(summarizeSleep({ bedTime: '18:50', wakeTime: '19:20' }).isNap).toBe(true);
+    expect(summarizeSleep({ bedTime: '19:00', wakeTime: '19:30' }).isNap).toBe(false);
+  });
+
   it('une sieste dans l’après-midi', () => {
     const s = summarizeSleep({ bedTime: '14:00', asleepTime: '14:10', wakeTime: '14:50' });
     expect(s.sleep).toBe(40);
