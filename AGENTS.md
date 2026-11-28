@@ -81,7 +81,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   de la fiche) ; sans points, la ligne droite entre `fromId` et `toId`. Position : `pointOnPath` (n'importe où sur
   la longueur du trajet, tirée au hasard à chaque ouverture de la carte).
 - v7 : `dreams.completedAt` (ISO) = moment où une note rapide a été complétée (« Compléter ce rêve », page de
-  lecture et formulaire). Sert aux statistiques « notes rapides complétées » et au délai moyen. (Prêt, pas encore publié.)
+  lecture et formulaire). Sert aux statistiques « notes rapides complétées » et au délai moyen. (v0.10.0)
 
 ## Architecture
 
@@ -237,7 +237,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   `grimoire-dream-map-media`. **Les fichiers médias ne sont pas encore synchronisés** (seules les infos le sont).
 - Transcription voix → texte : plus tard (décision de la personne).
 
-## Statistiques (prêt, pas encore publié)
+## Statistiques (v0.10.0)
 
 - Calculs sans interface dans src/stats/ : `periods.ts` (30 jours = un mois du calendrier, 6 mois, 1 an = année
   civile, Tout ; ‹ › ; période d'avant ; libellés) et `dreamStats.ts` (préparation des rêves `prepareDreams`,
@@ -448,13 +448,9 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.7.0 : tracker de sommeil, lien rêves ↔ sommeil, qualité/énergie, formulaire compact, 4 onglets + menu +.
 - [x] v0.9.1 : recherche de lieux sur téléphone (User-Agent), trajets dessinés (format v6), boutons icône seule,
   bouton « glisser ». Première mise à jour légère PC (coque inchangée : dreamMapShell 1).
-- [ ] **Prêt, pas encore publié (à mettre dans la prochaine version + changelog)** : supprimer un lieu seulement s'il
-  n'est dans aucun rêve ni sur le trajet d'un véhicule (`src/data/placeUsage.ts`, bouton dans la fiche du lieu
-  sur la carte et dans « Modifier le lieu », sinon explication).
-  + **Statistiques › Rêves** (voir la section « Statistiques ») et format v7 (`dreams.completedAt`).
-  + **Statistiques › Sommeil**, mise en page **mosaïque** sur PC pour les deux onglets, nouvel ordre des modules,
-  sieste = coucher entre 11 h et 19 h.
-  + **Statistiques › Croisées** (rêves × sommeil, voir « Onglet Croisées »).
+- [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
+  sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
+  Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.

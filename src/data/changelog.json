@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.10.0",
+    "date": "2026-11-28",
+    "changes": [
+      "Nouvelles Statistiques, en trois onglets : Rêves, Sommeil et Croisées (ce qui relie tes nuits et tes rêves). Choisis 30 jours, 6 mois, 1 an ou Tout : les graphiques changent de forme selon la période.",
+      "Chaque module a une petite phrase qui résume ce qu’il montre. Beaucoup se croisent avec autre chose (« selon… », « croiser avec… »), et toucher un graphique ouvre la liste des rêves ou des nuits concernés.",
+      "Croisées : un récap en haut, ta nuit et ton rêve jour par jour dans un calendrier en cercle, les nuits où tu te souviens de tes rêves, le temps entre le réveil et la note, les rêves lucides après un réveil, l’humeur du rêve et celle du réveil, et les rêves de sieste.",
+      "Sur PC, les modules sont rangés en mosaïque : chacun garde sa taille.",
+      "Une sieste, c’est maintenant un coucher entre 11 h et 19 h.",
+      "Un lieu ne peut être supprimé que s’il ne sert à aucun rêve ni au trajet d’un véhicule. Sinon, la fiche explique pourquoi."
+    ]
+  },
+  {
     "version": "0.9.1",
     "date": "2026-11-28",
     "changes": [
