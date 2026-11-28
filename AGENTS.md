@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **1**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **7**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -218,7 +218,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
 
 - 4 endroits : Carte, Journal (voir ci-dessus), Sommeil (tracker façon bullet journal, src/ui/SleepTracker.tsx :
   une ligne par jour de midi à midi, barres calculées par `trackerSegments` dans src/data/sleep.ts),
-  Statistiques (page prête, vide : `StatsScreen`).
+  Statistiques (src/ui/stats/StatsScreen.tsx, voir « Statistiques » ci-dessous).
 - Téléphone : barre du bas Carte · Journal · [+] · Sommeil · Statistiques ; le + ouvre `AddMenu`
   (note rapide, rêve, sommeil). PC : onglets en haut + boutons Sommeil / Note rapide / Nouveau rêve.
 - Formulaire du rêve : **pas de phrases d'aide** (demande de la personne), sections compactes, ordre : récit,
@@ -235,7 +235,40 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Médias (`src/platform/media*.ts`) : Android → fichiers dans `Paths.document/dreammap-media` (exclu de la
   sauvegarde auto Android par `plugins/withBackupRules.js`, sinon les 25 Mo seraient dépassés) ; web/PC → IndexedDB
   `grimoire-dream-map-media`. **Les fichiers médias ne sont pas encore synchronisés** (seules les infos le sont).
-- Statistiques et transcription voix → texte : plus tard (décision de la personne).
+- Transcription voix → texte : plus tard (décision de la personne).
+
+## Statistiques (prêt, pas encore publié)
+
+- Calculs sans interface dans src/stats/ : `periods.ts` (30 jours = un mois du calendrier, 6 mois, 1 an = année
+  civile, Tout ; ‹ › ; période d'avant ; libellés) et `dreamStats.ts` (préparation des rêves `prepareDreams`,
+  chiffres clés, par jour / mois / trimestre, croisements). Tests : `dreamStats.test.ts`.
+- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes — seuls les
+  Rêves sont remplis, les autres disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
+  rêves concernés quand on touche une barre / case / ligne → ouvre la page du rêve). Modules :
+  src/ui/stats/DreamModules.tsx, dessins réutilisables : src/ui/stats/charts.tsx, briques : src/ui/stats/kit.tsx.
+- Décisions de la personne (maquette « Statistiques » v3, version A, puis son tri module par module) :
+  - **Jamais de croisement avec lieux ni personnes** (ce sera dans leurs onglets). Une paire n'est proposée qu'une
+    fois (dans le module le plus haut).
+  - Rêves notés : colonnes par jour (30 j), calendrier thermique + barres par mois (6 mois, 1 an), frise des
+    années (Tout) ; colorer par complet/note, humeur, lucidité.
+  - Humeur : barres + visages (30 j), calendrier d'humeur (6 mois), année en pixels (1 an), mandala des années +
+    courbe (Tout). Croisements (vue « moyenne » : rond = moyenne, trait = moitié des rêves) : émotions, météo,
+    moment, lucidité, clarté, atmosphère, couleurs, genre, ambiance, type, étiquettes, jour, longueur.
+  - Lucidité : matrice lucidité × clarté (30 j, colorer par nombre/humeur), escalier = niveau max par mois (6 mois,
+    1 an) ou par trimestre (Tout). Croiser : clarté → matrice, jour → matrice jours × niveaux, émotions, météo,
+    moment, atmosphère, genre, type, longueur → moyenne.
+  - Émotions : radar superposé des **10 émotions les plus notées**, sur toutes les périodes (plein = période,
+    pointillé = période d'avant ; Tout = première année). Croiser : météo, moment, couleurs, jour → bulles en
+    matrice (taille = nombre, couleur = écart à l'habitude, rond vide = moins souvent ; colorer par écart / humeur
+    / lucidité) ; genre, ambiance, type, étiquettes → catégories parallèles (rubans).
+  - Couleurs : taches d'aquarelle (ranger par fréquence / humeur), pas de croisement.
+  - Étiquettes : nuage sur toutes les périodes ; seul croisement × lucidité = constellation (taille de l'étoile =
+    lucidité moyenne, traits = étiquettes notées dans les mêmes rêves).
+  - Météo et moment : barres + cartes des moments ; croiser moment → tableau croisé coloré, jour → bulles.
+  - Récits : longueur des récits + notes rapides complétées (`completedAt`, format v7) ; croiser jour → moyenne.
+  - Types de rêve, Genre/ambiance/atmosphère, Lieux et personnes, Médias, Quand tu notes : sans croisement.
+- PC : grille en 2 colonnes (Rêves notés, Humeur, Quand tu notes en pleine largeur). Téléphone : une colonne
+  (la mise en page téléphone détaillée viendra plus tard).
 
 ## Synchro Google Drive
 
@@ -355,7 +388,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [ ] **Prêt, pas encore publié (à mettre dans la prochaine version + changelog)** : supprimer un lieu seulement s'il
   n'est dans aucun rêve ni sur le trajet d'un véhicule (`src/data/placeUsage.ts`, bouton dans la fiche du lieu
   sur la carte et dans « Modifier le lieu », sinon explication).
-- [ ] Statistiques : en réflexion avec la personne (Rêves, Sommeil, Croisées, Lieux, Personnes ; atlas de graphes).
+  + **Statistiques › Rêves** (voir la section « Statistiques ») et format v7 (`dreams.completedAt`).
+- [ ] Statistiques Sommeil, Croisées, Lieux, Personnes : maquettes en cours avec la personne.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
 - [ ] Mises à jour « éclair » Android (EAS Update) — la personne le veut à terme.
@@ -377,7 +411,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.8.0 : icônes zip n° 4, 4 moments, horloge (src/ui/TimePicker.tsx), réveils ±5 min auto
   (`completeInterruption`), facteurs / lieu / humeur au réveil, regroupement des lieux au dézoom.
 - [ ] Synchro des fichiers médias (notes vocales, images…) dans le Drive.
-- [ ] Statistiques (simples et croisées). Transcription voix → texte (facultative).
+- [ ] Transcription voix → texte (facultative).
 - [ ] Synchro Google Drive (appDataFolder) : PC (.exe → client OAuth « Application de bureau », redirection
   locale 127.0.0.1 + PKCE, ouverture du navigateur système) ; web (Google Identity Services, client « Web ») ;
   Android (client « Android » + empreinte SHA-1 de la clé de signature).

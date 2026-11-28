@@ -22,7 +22,8 @@ import { SleepPage } from './ui/SleepPage';
 import { MapScreen } from './ui/MapScreen';
 import { SettingsScreen } from './ui/SettingsScreen';
 import { SleepEditor } from './ui/SleepEditor';
-import { SleepTracker, StatsScreen } from './ui/SleepTracker';
+import { SleepTracker } from './ui/SleepTracker';
+import { StatsScreen } from './ui/stats/StatsScreen';
 import { AppIcon, type AppIconName } from './ui/AppIcon';
 import { colors, fonts } from './ui/theme';
 import { TopBar } from './ui/TopBar';
@@ -259,7 +260,7 @@ function Main() {
     ) : tab === 'sleep' ? (
       <SleepTracker phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenSleep={openSleep} onNewSleep={newSleep} />
     ) : (
-      <StatsScreen />
+      <StatsScreen phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenDream={openDream} />
     );
 
   let body;

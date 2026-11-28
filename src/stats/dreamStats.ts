@@ -681,10 +681,13 @@ export function tagConstellation(dreams: SDream[], max = 12): Constellation {
   const stars = top.map((t, i) => {
     const ds = dreams.filter((d) => d.tags.includes(t.label));
     const lucs = ds.filter((d) => d.lucidity !== null).map((d) => d.lucidity!);
-    // Placement en spirale (angle d'or) : les plus fréquentes au centre.
-    const a = i * 2.39996;
-    const r = n <= 1 ? 0 : 8 + 34 * Math.sqrt(i / (n - 1));
-    return { label: t.label, n: t.n, avgLucidity: lucs.length ? lucs.reduce((p, q) => p + q, 0) / lucs.length : null, x: 50 + r * Math.cos(a), y: 50 + r * Math.sin(a) * 0.86, ids: t.ids };
+    // La plus fréquente au centre, puis un anneau de 5, puis le reste sur un anneau extérieur.
+    const ring = i === 0 ? 0 : i <= 5 ? 1 : 2;
+    const inRing = ring === 1 ? Math.min(5, n - 1) : Math.max(1, n - 6);
+    const k = ring === 1 ? i - 1 : i - 6;
+    const a = ring === 0 ? 0 : (k / inRing) * 2 * Math.PI + (ring === 2 ? Math.PI / inRing : 0) - Math.PI / 2;
+    const r = ring === 0 ? 0 : ring === 1 ? 22 : 40;
+    return { label: t.label, n: t.n, avgLucidity: lucs.length ? lucs.reduce((p, q) => p + q, 0) / lucs.length : null, x: 50 + r * Math.cos(a), y: 48 + r * Math.sin(a) * 0.95, ids: t.ids };
   });
   const links: { a: number; b: number; n: number }[] = [];
   for (let i = 0; i < n; i++)
