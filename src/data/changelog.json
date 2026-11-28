@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.12.0",
+    "date": "2026-11-28",
+    "changes": [
+      "Les vrais lieux suivent la vraie côte : Marseille a toujours la mer au bon endroit. Mais si tu poses des lieux dans cette mer, ta terre peut la refermer en lac ou en rivière.",
+      "Nouveau choix « Rivage » dans la fiche d’un lieu : la terre d’un côté, l’eau de l’autre. Choisis le côté de l’eau, ou laisse la carte prendre le côté le plus proche de l’eau.",
+      "Rivières : dans la fiche d’un lieu « Eau », choisis « Rivière ». Elle se dessine toute seule jusqu’à l’eau la plus proche (ou entre deux lieux de ton choix), contourne les lieux qui ne sont pas des rivages, et serpente. Tu peux aussi dessiner son cours à la main.",
+      "Une barre de zoom sous les boutons + et − : glisse-la vite ou doucement.",
+      "Sur PC, une mini-carte en bas à droite montre tout ton monde : clique ou glisse dedans pour te déplacer.",
+      "Un lac se creuse maintenant même collé à une ville, et son nom n’est écrit qu’une fois. La terre autour des vrais lieux est moins large."
+    ]
+  },
+  {
     "version": "0.11.0",
     "date": "2026-11-28",
     "changes": [

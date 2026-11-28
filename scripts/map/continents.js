@@ -47,6 +47,63 @@
     return list.slice().sort(function (a, b) { return (b.dreams || 0) - (a.dreams || 0) || b.size - a.size || (a.name < b.name ? -1 : 1); })[0];
   }
 
+  // ---------------------------------------------------------------- Vraies côtes (scripts/map/build-coast.mjs)
+  var coastRings = null;
+  function coast() {
+    if (coastRings) return coastRings;
+    coastRings = [];
+    var b64 = window.COAST_B64;
+    if (!b64) return coastRings;
+    var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    var dv = new DataView(u8.buffer), off = 0;
+    while (off + 12 <= n) {
+      var cnt = dv.getInt32(off, true), x = dv.getInt32(off + 4, true), y = dv.getInt32(off + 8, true);
+      off += 12;
+      var pts = new Float64Array(cnt * 2), minX = x, maxX = x, minY = y, maxY = y;
+      pts[0] = x / 1000;
+      pts[1] = y / 1000;
+      for (var k = 1; k < cnt; k++) {
+        var b = dv.getInt8(off);
+        if (b === -128) {
+          x += dv.getInt16(off + 1, true);
+          y += dv.getInt16(off + 3, true);
+          off += 5;
+        } else {
+          x += b;
+          y += dv.getInt8(off + 1);
+          off += 2;
+        }
+        pts[k * 2] = x / 1000;
+        pts[k * 2 + 1] = y / 1000;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      coastRings.push({ pts: pts, minX: minX / 1000, maxX: maxX / 1000, minY: minY / 1000, maxY: maxY / 1000 });
+    }
+    return coastRings;
+  }
+  /** Ce point (vrai lieu) est-il sur la vraie terre ? */
+  var pipCache = {};
+  function realLandAt(lat, lon) {
+    var key = lat.toFixed(4) + ',' + lon.toFixed(4);
+    if (key in pipCache) return pipCache[key];
+    var inside = false;
+    coast().forEach(function (r) {
+      if (lon < r.minX || lon > r.maxX || lat < r.minY || lat > r.maxY) return;
+      var p = r.pts, n = p.length / 2;
+      for (var i = 0, j = n - 1; i < n; j = i++) {
+        var yi = p[i * 2 + 1], yj = p[j * 2 + 1];
+        if (yi > lat !== yj > lat && lon < ((p[j * 2] - p[i * 2]) * (lat - yi)) / (yj - yi) + p[i * 2]) inside = !inside;
+      }
+    });
+    if (Object.keys(pipCache).length > 5000) pipCache = {};
+    pipCache[key] = inside;
+    return inside;
+  }
+
   window.createContinents = function (o) {
     var map = o.map, L = o.L;
     var pane = map.createPane('continents');
@@ -59,6 +116,12 @@
     var stainCache = {};
     var pending = false;
 
+    var drawnZoom = null;
+    // Zoom sans animation (barre de zoom, pincement) : la toile suit en s'étirant, en attendant d'être redessinée.
+    map.on('zoom', function () {
+      if (!drawnBounds || drawnZoom === null) return;
+      L.DomUtil.setTransform(canvas, map.latLngToLayerPoint(drawnBounds.getNorthWest()), map.getZoomScale(map.getZoom(), drawnZoom));
+    });
     map.on('zoomanim', function (e) {
       if (!drawnBounds) return;
       var scale = map.getZoomScale(e.zoom);
@@ -78,8 +141,8 @@
     // ---------------------------------------------------------------- Le champ de terre
     function radiusPx(p, zoom, lat) {
       var mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (256 * Math.pow(2, zoom));
-      var geo = (1.6 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(p.size) - 1))]) / mpp;
-      return GEN * Math.max(geo, 1.6 * o.iconPx(p.size, zoom));
+      var geo = (0.7 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(p.size) - 1))]) / mpp;
+      return GEN * Math.max(geo, (o.mini ? 0.5 : 1.6) * o.iconPx(p.size, zoom));
     }
     function collect(zoom) {
       var out = [], ms = o.getMarkers();
@@ -88,12 +151,46 @@
         if (c.place.kind !== 'place') continue;
         var ll = c.marker.getLatLng();
         var lp = map.latLngToLayerPoint(ll);
-        out.push({ c: c, p: c.place, terrain: c.place.terrain || 'land', lp: lp, r: radiusPx(c.place, zoom, ll.lat) });
+        var terrain = c.place.terrain || 'land';
+        var clip = !!c.place.real && terrain !== 'water' && !o.noCoast && realLandAt(ll.lat, ll.lng);
+        out.push({ c: c, p: c.place, terrain: terrain, lp: lp, ll: ll, clip: clip, r: radiusPx(c.place, zoom, ll.lat) });
       }
+      return out;
+    }
+    // Vraie terre sur la grille (0 = mer, 1 = terre), seulement s'il y a de vrais lieux.
+    function realGrid(items, topLeft, gw, gh, cell, zoom) {
+      if (!items.some(function (it) { return it.clip; })) return null;
+      var rings = coast();
+      if (!rings.length) return null;
+      var origin = map.getPixelOrigin(), scale = 256 * Math.pow(2, zoom);
+      var x0 = origin.x + topLeft.x, y0 = origin.y + topLeft.y;
+      var nw = map.layerPointToLatLng(topLeft), se = map.layerPointToLatLng(topLeft.add([gw * cell, gh * cell]));
+      var cv = layer(gw, gh), g = cv.getContext('2d');
+      g.fillStyle = '#fff';
+      g.filter = 'blur(1.2px)'; // côte adoucie : le tracé du monde est approximatif à l'échelle d'une ville
+      g.beginPath();
+      rings.forEach(function (r) {
+        if (r.maxX < nw.lng || r.minX > se.lng || r.maxY < se.lat || r.minY > nw.lat) return;
+        var p = r.pts, n = p.length / 2;
+        for (var i = 0; i < n; i++) {
+          var lon = p[i * 2], s = Math.max(-0.9999, Math.min(0.9999, Math.sin((p[i * 2 + 1] * Math.PI) / 180)));
+          var px = (((lon + 180) / 360) * scale - x0) / cell, py = ((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale - y0) / cell;
+          if (i) g.lineTo(px, py);
+          else g.moveTo(px, py);
+        }
+        g.closePath();
+      });
+      g.fill('evenodd');
+      var data = g.getImageData(0, 0, gw, gh).data, out = new Float32Array(gw * gh);
+      for (var k = 0; k < out.length; k++) out[k] = data[k * 4 + 3] / 255;
       return out;
     }
     function computeField(items, topLeft, W, H, cell, zoom) {
       var gw = Math.ceil(W / cell) + 1, gh = Math.ceil(H / cell) + 1, n = gw * gh;
+      var real = realGrid(items, topLeft, gw, gh, cell, zoom);
+      function clipW(it, k) {
+        return it.clip && real ? real[k] : 1;
+      }
       var cont = new Float32Array(n), moatC = new Float32Array(n), wet = new Float32Array(n);
       var noise = new Float32Array(n).fill(NaN);
       var abs = topLeft.add(map.getPixelOrigin());
@@ -118,37 +215,67 @@
       }
       // Quand on dézoome, une île ou une eau peut se retrouver presque sur un lieu voisin : on ne creuse alors plus
       // (sinon tout disparaîtrait), on laisse les flaques se confondre.
-      var lands = items.filter(function (it) { return it.terrain === 'land'; });
+      var lands = items.filter(function (it) { return it.terrain === 'land' || it.terrain === 'shore'; });
       var isles = items.filter(function (it) { return it.terrain === 'island'; });
       function smooth(a, b, x) {
         var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
         return t * t * (3 - 2 * t);
       }
+      // (comparé au rayon de l'île elle-même : en gros zoom, une ville voisine a un rayon immense à l'écran, et la
+      // comparer à ce rayon empêchait l'île de se détacher.)
       function room(it, others) {
         var best = 1;
         others.forEach(function (o2) {
           if (o2 === it) return;
-          best = Math.min(best, smooth(0.5, 1.2, it.lp.distanceTo(o2.lp) / ((it.r + o2.r) / 2)));
+          best = Math.min(best, smooth(0.5, 1.2, it.lp.distanceTo(o2.lp) / it.r));
         });
         return best;
       }
       items.forEach(function (it) {
         var r2 = it.r * it.r;
-        if (it.terrain === 'land') each(it, 2.6, function (k, d2) { cont[k] += Math.exp(-d2 / r2); });
+        if (it.terrain === 'land' || it.terrain === 'shore') each(it, 2.6, function (k, d2) { cont[k] += Math.exp(-d2 / r2) * clipW(it, k); });
         else if (it.terrain === 'island') {
           var m2 = r2 * 1.35 * 1.35, sc = room(it, lands);
           it.isleRoom = isles.map(function (o2) { return o2 === it ? 0 : smooth(0.5, 1.2, it.lp.distanceTo(o2.lp) / ((it.r + o2.r) / 2)); });
           if (sc > 0) each(it, 3.5, function (k, d2) { moatC[k] += sc * Math.exp(-d2 / m2); });
-        } else {
-          var w2 = r2 * 0.95 * 0.95, sw = room(it, lands);
-          if (sw > 0) each(it, 2.6, function (k, d2) { wet[k] += sw * Math.exp(-d2 / w2); });
+        } else if (!it.p.river) {
+          // Un lieu « Eau » creuse toujours, même tout près d'un autre lieu (un lac dans une ville). (Une rivière est
+          // dessinée à part.)
+          var w2 = r2 * 0.95 * 0.95;
+          each(it, 2.6, function (k, d2) { wet[k] += Math.exp(-d2 / w2); });
         }
+      });
+      // Rivage : l'eau d'un côté du lieu (celui choisi, sinon celui où il y a le moins de terre).
+      items.forEach(function (it) {
+        if (it.terrain !== 'shore') return;
+        var v;
+        if (typeof it.p.shoreDir === 'number') {
+          var a = (it.p.shoreDir * Math.PI) / 180;
+          v = { x: Math.sin(a), y: -Math.cos(a) };
+        } else {
+          var best = Infinity;
+          for (var q = 0; q < 16; q++) {
+            var ang = (q / 16) * Math.PI * 2, dir = { x: Math.sin(ang), y: -Math.cos(ang) };
+            var sx = it.lp.x + dir.x * it.r * 1.3, sy = it.lp.y + dir.y * it.r * 1.3, val = 0;
+            var gi = Math.round((sx - topLeft.x) / cell), gj = Math.round((sy - topLeft.y) / cell);
+            if (gi >= 0 && gj >= 0 && gi < gw && gj < gh) val = cont[gj * gw + gi] - wet[gj * gw + gi];
+            else lands.forEach(function (o2) { val += Math.exp(-(Math.pow(sx - o2.lp.x, 2) + Math.pow(sy - o2.lp.y, 2)) / (o2.r * o2.r)); });
+            if (val < best - 1e-6) {
+              best = val;
+              v = dir;
+            }
+          }
+        }
+        it.shoreVec = v;
+        var c = { lp: L.point(it.lp.x + v.x * it.r * 1.05, it.lp.y + v.y * it.r * 1.05), r: it.r };
+        var s2 = it.r * it.r * 0.64;
+        each(c, 2.4, function (k, d2) { wet[k] += Math.exp(-d2 / s2); });
       });
       var f = new Float32Array(n);
       // Le fossé d'une île et le creux d'une eau retranchent une part de la terre (pas une quantité fixe) : même une terre
       // faite de beaucoup de lieux s'ouvre autour d'une île ou d'un lac.
       for (var k = 0; k < n; k++) {
-        f[k] = cont[k] > 0.02 ? cont[k] * (1 - Math.min(1, 1.2 * moatC[k])) * (1 - Math.min(1, 1.3 * wet[k])) + nz(k) : -1;
+        f[k] = cont[k] > 0.02 ? Math.min(cont[k], 1.3) * (1 - Math.min(1, 1.2 * moatC[k])) * (1 - Math.min(1, 1.3 * wet[k])) + nz(k) : -1;
       }
       // Chaque île : sa flaque, moins un chenal vers les autres îles (deux îles voisines ne se soudent pas).
       isles.forEach(function (it, i) {
@@ -160,7 +287,7 @@
             var b = isles[j], dx = x - (b.lp.x - topLeft.x), dy = y - (b.lp.y - topLeft.y);
             moat += it.isleRoom[j] * Math.exp(-(dx * dx + dy * dy) / (b.r * b.r));
           }
-          var own = Math.exp(-d2 / o2) + nz(k) - 1.3 * moat;
+          var own = Math.exp(-d2 / o2) * clipW(it, k) + nz(k) - 1.3 * moat;
           if (own > f[k]) f[k] = own;
         });
       });
@@ -218,6 +345,197 @@
       cv.width = w;
       cv.height = h;
       return cv;
+    }
+
+
+    // ---------------------------------------------------------------- Rivières
+    // Sans tracé à la main, une rivière se dessine seule : de sa source (un lieu choisi, sinon le lieu Rivière) en
+    // passant par le lieu Rivière, jusqu'à son embouchure (un lieu choisi, sinon l'eau la plus proche). Elle contourne
+    // les lieux qui ne sont pas des rivages, puis serpente. Calculée en mètres (Mercator), donc la même à tous les zooms ;
+    // refaite seulement quand un lieu change.
+    var EARTH = 6378137, riverCache = { sig: null, list: [] };
+    function proj(lat, lon) {
+      var s = Math.max(-0.9999, Math.min(0.9999, Math.sin((lat * Math.PI) / 180)));
+      return { x: (EARTH * lon * Math.PI) / 180, y: (EARTH * Math.log((1 + s) / (1 - s))) / 2 };
+    }
+    function unproj(x, y) {
+      return L.latLng(((2 * Math.atan(Math.exp(y / EARTH)) - Math.PI / 2) * 180) / Math.PI, ((x / EARTH) * 180) / Math.PI);
+    }
+    // Rayon de la terre d'un lieu en mètres (Mercator), tel qu'il est dessiné à ce zoom : la rivière suit la terre
+    // qu'on voit (au dézoom, la terre s'élargit autour des dessins).
+    function geoR(p, zoom) {
+      var cos = Math.cos((p.lat * Math.PI) / 180), mpp = (40075016.686 * cos) / (256 * Math.pow(2, zoom));
+      return (radiusPx(p, zoom, p.lat) * mpp) / cos;
+    }
+    // Vraie terre autour d'un point, dessinée une fois dans une petite image (bien plus rapide que de tester chaque point).
+    function realRaster(cx, cy, half) {
+      var N = 256, cv = layer(N, N), g = cv.getContext('2d'), sw = unproj(cx - half, cy - half), ne = unproj(cx + half, cy + half);
+      g.fillStyle = '#fff';
+      g.beginPath();
+      coast().forEach(function (r) {
+        if (r.maxX < sw.lng || r.minX > ne.lng || r.maxY < sw.lat || r.minY > ne.lat) return;
+        var p = r.pts, n = p.length / 2;
+        for (var i = 0; i < n; i++) {
+          var q = proj(p[i * 2 + 1], p[i * 2]), px = ((q.x - (cx - half)) / (2 * half)) * N, py = ((cy + half - q.y) / (2 * half)) * N;
+          if (i) g.lineTo(px, py);
+          else g.moveTo(px, py);
+        }
+        g.closePath();
+      });
+      g.fill('evenodd');
+      var data = g.getImageData(0, 0, N, N).data;
+      return function (x, y) {
+        var i = Math.floor(((x - (cx - half)) / (2 * half)) * N), j = Math.floor(((cy + half - y) / (2 * half)) * N);
+        if (i < 0 || j < 0 || i >= N || j >= N) return 1;
+        return data[(j * N + i) * 4 + 3] / 255;
+      };
+    }
+    function segDist(P, A, B) {
+      var dx = B.x - A.x, dy = B.y - A.y, l2 = dx * dx + dy * dy || 1;
+      var t = Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / l2));
+      return { d: Math.hypot(P.x - (A.x + t * dx), P.y - (A.y + t * dy)), t: t };
+    }
+    function resample(pts, n) {
+      var cum = [0];
+      for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+      var L0 = cum[cum.length - 1], out = [], j = 1;
+      for (var k = 0; k <= n; k++) {
+        var s = (L0 * k) / n;
+        while (j < pts.length - 1 && cum[j] < s) j++;
+        var a = pts[j - 1], b = pts[j], seg = cum[j] - cum[j - 1] || 1, t = (s - cum[j - 1]) / seg;
+        out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      }
+      return { pts: out, length: L0 };
+    }
+    function chaikin(pts, iters) {
+      for (var it = 0; it < iters; it++) {
+        var out = [pts[0]];
+        for (var i = 0; i < pts.length - 1; i++) {
+          var a = pts[i], b = pts[i + 1];
+          out.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 }, { x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
+        }
+        out.push(pts[pts.length - 1]);
+        pts = out;
+      }
+      return pts;
+    }
+    function rivers() {
+      var ms = o.getMarkers(), all = [];
+      for (var id in ms) if (ms[id].place.kind === 'place') all.push(ms[id].place);
+      var sig = all.map(function (p) { return [p.id, p.lat, p.lon, p.size, p.terrain || '', p.shoreDir, JSON.stringify(p.river || '')].join('|'); }).join(';');
+      var zi = Math.round(map.getZoom());
+      sig += '@' + zi;
+      if (sig === riverCache.sig) return riverCache.list;
+      var geo = all.map(function (p) {
+        var t = p.terrain || 'land';
+        return { p: p, terrain: t, P: proj(p.lat, p.lon), R: geoR(p, zi), clip: !!p.real && t !== 'water' && realLandAt(p.lat, p.lon) };
+      });
+      var byId = {};
+      geo.forEach(function (g) { byId[g.p.id] = g; });
+      var list = [];
+      geo.forEach(function (rv) {
+        if (rv.terrain !== 'water' || !rv.p.river) return;
+        var rd = rv.p.river, latlngs;
+        if (rd.points && rd.points.length >= 2) latlngs = rd.points.map(function (q) { return L.latLng(q[0], q[1]); });
+        else latlngs = autoCourse(rv, rd, geo, byId);
+        if (latlngs && latlngs.length >= 2) list.push({ id: rv.p.id, lat: rv.p.lat, widthM: 0.06 * SIZE_METERS[Math.max(0, Math.min(6, Math.round(rv.p.size) - 1))], latlngs: latlngs });
+      });
+      riverCache = { sig: sig, list: list };
+      return list;
+    }
+    function autoCourse(rv, rd, geo, byId) {
+      var from = rd.fromId && byId[rd.fromId], to = rd.toId && byId[rd.toId];
+      var S = from ? from.P : rv.P;
+      var pts = [S];
+      if (from) pts.push(rv.P);
+      var lands = geo.filter(function (g) { return g.terrain === 'land' || g.terrain === 'shore' || g.terrain === 'island'; });
+      var lakes = geo.filter(function (g) { return g.terrain === 'water' && !g.p.river; });
+      var start = pts[pts.length - 1];
+      var maxR = rv.R;
+      lands.forEach(function (g) {
+        if (Math.hypot(g.P.x - start.x, g.P.y - start.y) < 3 * g.R) maxR = Math.max(maxR, g.R);
+      });
+      var E, dir;
+      if (to) {
+        E = to.P;
+      } else {
+        // L'eau la plus proche : un lac, ou le premier endroit sans terre dans l'une des 24 directions.
+        var step = 0.12 * maxR, half = step * 82, raster = lands.some(function (g) { return g.clip; }) ? realRaster(start.x, start.y, half) : null;
+        var landAt = function (x, y) {
+          var v = 0, w = 0;
+          lands.forEach(function (g) {
+            var d2 = Math.pow(x - g.P.x, 2) + Math.pow(y - g.P.y, 2);
+            if (d2 > 9 * g.R * g.R) return;
+            v += Math.exp(-d2 / (g.R * g.R)) * (g.clip && raster ? raster(x, y) : 1);
+          });
+          lakes.forEach(function (g) {
+            w += Math.exp(-(Math.pow(x - g.P.x, 2) + Math.pow(y - g.P.y, 2)) / Math.pow(0.95 * g.R, 2));
+          });
+          return Math.min(v, 1.3) * (1 - Math.min(1, 1.3 * w));
+        };
+        if (landAt(start.x, start.y) < T) return null; // déjà dans l'eau : rien à dessiner
+        var bestD = Infinity;
+        lakes.forEach(function (g) {
+          var d = Math.hypot(g.P.x - start.x, g.P.y - start.y) - 0.9 * g.R;
+          if (d < bestD) {
+            bestD = d;
+            E = g.P;
+            dir = null;
+          }
+        });
+        for (var q = 0; q < 24; q++) {
+          var a = (q / 24) * Math.PI * 2, dx = Math.sin(a), dy = Math.cos(a);
+          for (var k = 1; k <= 80 && k * step < bestD; k++) {
+            if (landAt(start.x + dx * k * step, start.y + dy * k * step) < T) {
+              bestD = k * step;
+              E = { x: start.x + dx * k * step, y: start.y + dy * k * step };
+              dir = { x: dx, y: dy };
+              break;
+            }
+          }
+        }
+        if (!E) return null;
+        // On prolonge dans l'eau : quand on dézoome, la terre s'élargit, la rivière doit toujours atteindre la mer.
+        if (dir) E = { x: E.x + dir.x * maxR * 2, y: E.y + dir.y * maxR * 2 };
+      }
+      pts.push(E);
+      // Contourner les lieux qui ne sont pas des rivages (sauf la source, l'embouchure et la rivière elle-même).
+      var skip = [rv.p.id, rd.fromId, rd.toId];
+      var obs = geo.filter(function (g) {
+        if (skip.indexOf(g.p.id) >= 0 || (g.terrain !== 'land' && g.terrain !== 'island')) return false;
+        var c = 0.55 * g.R;
+        return Math.hypot(g.P.x - S.x, g.P.y - S.y) > c && Math.hypot(g.P.x - E.x, g.P.y - E.y) > c;
+      });
+      for (var pass = 0; pass < 4; pass++) {
+        var out = [pts[0]], changed = false;
+        for (var i = 1; i < pts.length; i++) {
+          var A = out[out.length - 1], B = pts[i];
+          var hits = obs
+            .map(function (g) { var sd = segDist(g.P, A, B); return { g: g, d: sd.d, t: sd.t }; })
+            .filter(function (h) { return h.d < 0.55 * h.g.R && h.t > 0 && h.t < 1; })
+            .sort(function (x, y) { return x.t - y.t; });
+          hits.forEach(function (h) {
+            var vx = B.x - A.x, vy = B.y - A.y, len = Math.hypot(vx, vy) || 1, nx = -vy / len, ny = vx / len;
+            var side = (vx * (h.g.P.y - A.y) - vy * (h.g.P.x - A.x)) > 0 ? 1 : -1;
+            out.push({ x: h.g.P.x - nx * side * 0.55 * h.g.R * 1.4, y: h.g.P.y - ny * side * 0.55 * h.g.R * 1.4 });
+            changed = true;
+          });
+          out.push(B);
+        }
+        pts = out;
+        if (!changed) break;
+      }
+      // Serpenter : quelques méandres, nuls aux deux bouts.
+      var rs = resample(chaikin(pts, 2), 90), Lg = rs.length, seed = o.hash(rv.p.id) % 1000;
+      var amp = Math.min(0.05 * Lg, 0.6 * maxR), lambda = Math.max(Lg / 4, 1);
+      var res = rs.pts.map(function (q, idx, arr) {
+        if (idx === 0 || idx === arr.length - 1) return q;
+        var a = arr[idx - 1], b = arr[idx + 1], tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1;
+        var s0 = (idx / (arr.length - 1)) * Lg, env = Math.sin((Math.PI * s0) / Lg);
+        var off = amp * env * (0.7 * Math.sin((2 * Math.PI * s0) / lambda + seed) + 0.3 * Math.sin((2 * Math.PI * s0) / (lambda * 0.43) + seed * 1.7));
+        return { x: q.x - (ty / tl) * off, y: q.y + (tx / tl) * off };
+      });
+      return chaikin(res, 1).map(function (q) { return unproj(q.x, q.y); });
     }
 
     // ---------------------------------------------------------------- Taches d'aquarelle (comme stainSvg de runtime.js)
@@ -282,7 +600,7 @@
       var pad = 0.2, W = Math.round(size.x * (1 + 2 * pad)), H = Math.round(size.y * (1 + 2 * pad));
       var topLeft = map.containerPointToLayerPoint([-size.x * pad, -size.y * pad]).round();
       var dpr = Math.min(2, window.devicePixelRatio || 1);
-      var cell = size.x < 640 ? 6 : 5;
+      var cell = o.mini ? 3 : size.x < 640 ? 6 : 5;
       var items = collect(zoom);
       var F = computeField(items, topLeft, W, H, cell, zoom);
       var mask = landMask(F);
@@ -295,6 +613,7 @@
       canvas.style.height = H + 'px';
       L.DomUtil.setPosition(canvas, topLeft);
       drawnBounds = L.latLngBounds(map.layerPointToLatLng(topLeft), map.layerPointToLatLng(topLeft.add([W, H])));
+      drawnZoom = zoom;
       var g = canvas.getContext('2d');
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
@@ -328,6 +647,17 @@
         t.restore();
       }
 
+      if (o.mini) {
+        // Mini-carte : la terre et sa côte, rien d'autre.
+        fillMask(g, 'rgba(100,80,140,0.75)', 0.6);
+        g.save();
+        g.strokeStyle = 'rgba(232,196,143,0.85)';
+        g.lineWidth = 0.9;
+        strokeSegs(g, contour(F, T));
+        g.restore();
+        labels = [];
+        return;
+      }
       // 1. Mer étoilée (les étoiles ne se posent pas sur la terre).
       var STAR = 46, abs = F.abs;
       g.save();
@@ -423,6 +753,49 @@
         g.drawImage(waterSt, 0, 0);
       }
       g.restore();
+      // 5b. Rivières : creusées dans la terre, bordées d'un trait d'or.
+      var rl = rivers();
+      if (rl.length) {
+        var carve = layer(PW, PH), cg = carve.getContext('2d'), banks = layer(PW, PH), bk = banks.getContext('2d');
+        [cg, bk].forEach(function (c) {
+          c.setTransform(dpr, 0, 0, dpr, 0, 0);
+          c.lineCap = c.lineJoin = 'round';
+        });
+        rl.forEach(function (rv) {
+          var pts = rv.latlngs.map(function (ll) { return map.latLngToLayerPoint(ll).subtract(topLeft); });
+          var mpp = (40075016.686 * Math.cos((rv.lat * Math.PI) / 180)) / (256 * Math.pow(2, zoom));
+          var w = Math.max(2.2, Math.min(22, rv.widthM / mpp));
+          for (var i = 1; i < pts.length; i++) {
+            var wi = w * (0.4 + (0.6 * i) / (pts.length - 1));
+            bk.strokeStyle = 'rgba(232,196,143,0.85)';
+            bk.lineWidth = wi + 2.4;
+            bk.beginPath();
+            bk.moveTo(pts[i - 1].x, pts[i - 1].y);
+            bk.lineTo(pts[i].x, pts[i].y);
+            bk.stroke();
+            cg.strokeStyle = '#000';
+            cg.lineWidth = wi;
+            cg.beginPath();
+            cg.moveTo(pts[i - 1].x, pts[i - 1].y);
+            cg.lineTo(pts[i].x, pts[i].y);
+            cg.stroke();
+          }
+        });
+        bk.save();
+        bk.setTransform(1, 0, 0, 1, 0, 0);
+        bk.globalCompositeOperation = 'destination-out';
+        bk.drawImage(carve, 0, 0);
+        bk.restore();
+        clipTo(banks, true);
+        clipTo(carve, true);
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'destination-out';
+        g.drawImage(carve, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+        g.drawImage(banks, 0, 0);
+        g.restore();
+      }
       // 6. La côte : un trait d'or fin.
       g.save();
       g.shadowColor = 'rgba(232,196,143,0.45)';
@@ -469,7 +842,7 @@
     // Terres de toute la carte (pas seulement de l'écran) : deux lieux Terre sont sur la même terre si leurs
     // flaques se soudent (de proche en proche).
     function components(items) {
-      var lands = items.filter(function (it) { return it.terrain === 'land'; });
+      var lands = items.filter(function (it) { return it.terrain === 'land' || it.terrain === 'shore'; });
       var parent = lands.map(function (_, i) { return i; });
       function find(i) { return parent[i] === i ? i : (parent[i] = find(parent[i])); }
       for (var i = 0; i < lands.length; i++) {
@@ -477,7 +850,16 @@
           var a = lands[i], b = lands[j], d = a.lp.distanceTo(b.lp);
           if (d > 2.6 * (a.r + b.r)) continue;
           var h = d / 2;
-          if (Math.exp(-(h * h) / (a.r * a.r)) + Math.exp(-(h * h) / (b.r * b.r)) > T + 0.05) parent[find(i)] = find(j);
+          if (Math.exp(-(h * h) / (a.r * a.r)) + Math.exp(-(h * h) / (b.r * b.r)) <= T + 0.05) continue;
+          // Un vrai lieu ne se soude pas par-dessus la vraie mer (sauf avec un lieu rêvé tout proche, qui la comble).
+          if (a.clip || b.clip) {
+            var mid = map.layerPointToLatLng(a.lp.add(b.lp).divideBy(2));
+            if (!realLandAt(mid.lat, mid.lng)) {
+              if (a.clip && b.clip) continue;
+              if (d > (a.clip ? b : a).r * 1.6) continue;
+            }
+          }
+          parent[find(i)] = find(j);
         }
       }
       var groups = {};
@@ -558,12 +940,23 @@
         var auto = landName(comp, items, comps);
         out.push({ kind: 'land', text: ov ? ov.name : auto, autoName: auto, area: ov, placeId: mostDreamed(comp.map(function (it) { return it.p; })).id, x: m.x, y: m.y, n: m.n * F.cell * F.cell, spots: spots(F, m.cells, 2) });
       });
-      // Lacs et mers fermées (visibles en entier).
+      // Lacs et mers fermées (visibles en entier). Un lac peut être fait de plusieurs eaux (séparées par des îlots) :
+      // toutes celles creusées par le même lieu « Eau » portent son nom, écrit une seule fois.
+      var waterItems = items.filter(function (it) { return it.terrain === 'water' && !it.p.river; });
+      var lakes = [];
       regions(F, false).forEach(function (w) {
         if (w.border || w.n < 25) return;
-        var inside = items.filter(function (it) { var q = local(it); return it.terrain === 'water' && w.set.has(cellOf(F, q.x, q.y)); });
-        var named = inside.filter(function (it) { return WATER_WORDS.test(it.p.name); })[0], auto;
-        if (named) auto = named.p.name;
+        var near = waterItems.filter(function (it) {
+          var q = local(it), reach = it.r * 1.1;
+          if (w.set.has(cellOf(F, q.x, q.y))) return true;
+          for (var c = 0; c < w.cells.length; c += 2) {
+            var k = w.cells[c], x = (k % F.gw) * F.cell, y = Math.floor(k / F.gw) * F.cell;
+            if ((x - q.x) * (x - q.x) + (y - q.y) * (y - q.y) < reach * reach) return true;
+          }
+          return false;
+        });
+        var named = mostDreamed(near.filter(function (it) { return WATER_WORDS.test(it.p.name); }).map(function (it) { return it.p; })), auto;
+        if (named) auto = named.name;
         else {
           var reach = Math.sqrt(w.n) * F.cell;
           var shore = items.filter(function (it) { var q = local(it); return it.terrain !== 'water' && Math.hypot(q.x - w.x, q.y - w.y) < reach + it.r * 1.5; });
@@ -572,7 +965,14 @@
           auto = (w.n * F.cell * F.cell > 22000 ? 'Mer ' : 'Lac ') + deName(t.name, !!t.real);
         }
         var ov = override('water', function (a) { return a.autoName === auto; });
-        out.push({ kind: 'lake', text: ov ? ov.name : auto, autoName: auto, area: ov, x: w.x, y: w.y, spots: ring(w.x, w.y, 45) });
+        lakes.push({ kind: 'lake', text: ov ? ov.name : auto, autoName: auto, area: ov, x: w.x, y: w.y, n: w.n, spots: ring(w.x, w.y, 45) });
+      });
+      // Un seul nom par lac (sur sa plus grande eau), et pas s'il est déjà écrit sous le dessin du lieu « Eau ».
+      var shownNames = items.filter(function (it) { return !it.c.hidden && map.hasLayer(it.c.marker); }).map(function (it) { return it.p.name; });
+      lakes.sort(function (a, b) { return b.n - a.n; }).forEach(function (l) {
+        if (out.some(function (o2) { return o2.kind === 'lake' && o2.text === l.text; })) return;
+        if (shownNames.indexOf(l.text) >= 0) return;
+        out.push(l);
       });
       // Archipels : des îles proches les unes des autres, d'après la plus grande.
       archipelagos(items).forEach(function (a) {
@@ -584,6 +984,15 @@
       if (sea && sea.n * F.cell * F.cell > (W * H) / 5 && items.length >= 3) {
         out.push({ kind: 'ocean', text: '', x: W / 2, y: H / 2, spots: spots(F, sea.cells, 4) });
       }
+      // Deux terres visibles avec le même nom (une terre coupée par l'écran ou par une rivière) : écrit une fois.
+      var seenLand = {};
+      out = out.filter(function (l) {
+        if (l.kind !== 'land') return true;
+        if (seenLand[l.text] && seenLand[l.text].n >= l.n) return false;
+        seenLand[l.text] = l;
+        return true;
+      });
+      out = out.filter(function (l) { return l.kind !== 'land' || seenLand[l.text] === l; });
       // Un regroupement de lieux qui porte déjà le nom de sa terre : pas besoin de l'écrire deux fois.
       var packNames = items.filter(function (it) { return !it.c.hidden && it.c.group && it.c.group.count > 1; }).map(function (it) { return it.c.group.label; });
       out = out.filter(function (l) { return l.kind === 'ocean' || packNames.indexOf(l.text) < 0; });

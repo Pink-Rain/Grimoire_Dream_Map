@@ -145,6 +145,65 @@ body {
   outline: 2px solid #d48f52;
   outline-offset: 2px;
 }
+/* Barre de zoom : glisser vite ou doucement (haut = plus près). */
+#zslide {
+  position: relative;
+  width: 44px;
+  height: 150px;
+  margin-top: 4px;
+  cursor: ns-resize;
+  touch-action: none;
+  outline: none;
+}
+#ztrack {
+  position: absolute;
+  left: 21px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, rgba(232, 196, 143, 0.75), rgba(184, 149, 92, 0.25));
+  box-shadow: 0 0 0 3px rgba(16, 14, 34, 0.55);
+}
+#zthumb {
+  position: absolute;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0c48f, #a8642f);
+  border: 1px solid #f6dcb2;
+  box-shadow: 0 1px 4px rgba(8, 6, 20, 0.8);
+  pointer-events: none;
+}
+#zslide:focus-visible #zthumb,
+#zslide.on #zthumb {
+  box-shadow: 0 0 0 3px rgba(212, 143, 82, 0.45), 0 1px 4px rgba(8, 6, 20, 0.8);
+}
+/* Mini-carte (PC) : vue d'ensemble ; glisser dedans pour se déplacer. */
+#mini {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 230px;
+  height: 160px;
+  z-index: 800;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 196, 143, 0.55);
+  box-shadow: 0 4px 18px rgba(4, 3, 12, 0.7);
+  overflow: hidden;
+  background: #110e25;
+  cursor: crosshair;
+  display: none;
+}
+#mini.on {
+  display: block;
+}
+#mini .leaflet-container,
+#mini.leaflet-container {
+  background: #110e25;
+}
 #compass {
   position: absolute;
   left: 14px;
@@ -203,6 +262,9 @@ body {
 }
 
 @media (max-width: 520px) {
+  #zslide {
+    height: 110px;
+  }
   #compass {
     width: 58px;
     height: 58px;

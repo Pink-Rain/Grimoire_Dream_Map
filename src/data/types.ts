@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -145,9 +145,18 @@ export interface Place extends BaseRecord {
    * ne se soude pas aux terres voisines), « water » = dans l'eau (creuse la terre : lac, mer intérieure).
    */
   terrain?: PlaceTerrain;
+  /** (v10) Rivage : côté de l'eau en degrés (0 = nord, 90 = est…) ; absent ou null = le côté le plus proche de l'eau. */
+  shoreDir?: number | null;
+  /**
+   * (v10) Un lieu « Eau » peut être une rivière. Sans tracé à la main, elle se dessine seule : de `fromId` (sinon de
+   * ce lieu) jusqu'à `toId` (sinon jusqu'à l'eau la plus proche), en contournant les lieux qui ne sont pas des rivages.
+   * `points` = cours dessiné à la main ([lat, lon]…).
+   */
+  river?: { fromId?: string | null; toId?: string | null; points?: [number, number][] };
 }
 
-export type PlaceTerrain = 'land' | 'island' | 'water';
+/** (v9) Terre, île, eau ; (v10) rivage = au bord de l'eau (terre d'un côté, eau de l'autre). */
+export type PlaceTerrain = 'land' | 'island' | 'water' | 'shore';
 
 /**
  * (v9) Nom donné à la main à une terre ou une étendue d'eau de la carte (sinon : nom automatique).

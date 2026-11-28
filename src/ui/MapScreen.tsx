@@ -105,7 +105,7 @@ export function MapScreen(props: {
           </Title>
           <Txt faint size={14}>
             {placeModeLabel(place)} · {PLACE_SIZES.find((s) => s.level === place.size)?.label}
-            {place.terrain === 'island' ? ' · Île' : place.terrain === 'water' ? ' · Dans l’eau' : ''}
+            {place.terrain === 'island' ? ' · Île' : place.terrain === 'shore' ? ' · Rivage' : place.terrain === 'water' ? (place.river ? ' · Rivière' : ' · Dans l’eau') : ''}
           </Txt>
         </View>
         <IconButton image="fermer" size={18} label="Fermer la fiche" onPress={() => setSelected(null)} testID="place-panel-close" />
@@ -139,7 +139,7 @@ export function MapScreen(props: {
         {draw?.id === place.id ? (
           <View style={{ gap: 8 }} testID="route-draw">
             <Txt size={14} style={{ color: colors.ochre }}>
-              Touche la carte pour poser les points du trajet ({draw.points.length} point{draw.points.length > 1 ? 's' : ''}).
+              Touche la carte pour poser les points {place.kind === 'vehicle' ? 'du trajet' : 'du cours'} ({draw.points.length} point{draw.points.length > 1 ? 's' : ''}).
             </Txt>
             <View style={styles.actions}>
               <Tool icon="arrow-undo-outline" label="Retirer le dernier point" onPress={() => setDraw({ ...draw, points: draw.points.slice(0, -1) })} testID="route-undo" />
@@ -151,8 +151,11 @@ export function MapScreen(props: {
                 label="Enregistrer"
                 image="enregistrer-encre"
                 onPress={() => {
-                  const route = place.route ?? { fromId: '', toId: '' };
-                  appStore.save('places', place.id, { route: { ...route, points: draw.points.length >= 2 ? draw.points : undefined } });
+                  const points = draw.points.length >= 2 ? draw.points : undefined;
+                  if (place.kind === 'vehicle') {
+                    const route = place.route ?? { fromId: '', toId: '' };
+                    appStore.save('places', place.id, { route: { ...route, points } });
+                  } else appStore.save('places', place.id, { river: { ...place.river, points } });
                   setDraw(null);
                 }}
                 testID="route-save"
@@ -170,6 +173,12 @@ export function MapScreen(props: {
             )}
             {place.kind === 'vehicle' && (
               <Tool icon="brush-outline" label="Dessiner le trajet" onPress={() => setDraw({ id: place.id, points: place.route?.points ?? [] })} testID="route-draw-start" />
+            )}
+            {place.terrain === 'water' && place.river && (
+              <Tool icon="brush-outline" label="Dessiner le cours de la rivière à la main" onPress={() => setDraw({ id: place.id, points: place.river?.points ?? [] })} testID="river-draw-start" />
+            )}
+            {place.terrain === 'water' && !!place.river?.points?.length && (
+              <Tool icon="sparkles-outline" label="Revenir au cours automatique" onPress={() => appStore.save('places', place.id, { river: { ...place.river, points: undefined } })} testID="river-auto" />
             )}
             {usage?.deletable && <Tool image="supprimer" label={place.kind === 'vehicle' ? 'Supprimer ce véhicule' : 'Supprimer ce lieu'} onPress={removePlace} testID="place-remove" />}
           </View>
