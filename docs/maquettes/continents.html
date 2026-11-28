@@ -117,8 +117,8 @@
   </div>
 
   <section class="plate" aria-labelledby="hE">
-    <div class="plate-head"><span class="letter">E</span><h2 id="hE">Trait d’or sur mer gravée</h2>
-      <p>La mer du D, en plus léger (lignes d’eau qui épousent le rivage, lignes de vent), et une terre à peine dorée bordée d’un trait d’or fin.</p></div>
+    <div class="plate-head"><span class="letter">E</span><h2 id="hE">Aquarelle sous les étoiles</h2>
+      <p>La mer étoilée du C avec les lignes d’eau du A, la terre d’aquarelle du D en plus léger, et la côte en trait d’or fin.</p></div>
     <div class="stage"><canvas id="cE" aria-label="Style E : constellation avec les lignes d’eau"></canvas><div class="layer stains" id="tE"></div><div class="layer stains" id="wE"></div><div class="layer" id="lE"></div></div>
   </section>
   <section class="plate" aria-labelledby="hD">
@@ -726,11 +726,12 @@
     fillMask(g, mask, 'rgba(150,120,210,0.25)', 9);
     landB(g, F, mask);
   }
-  function landB(g, F, mask) {
-    // Terre : lavis.
-    fillMask(g, mask, '#4b3a6c', 1.5);
+  function landB(g, F, mask, light) {
+    // Terre : lavis (plus transparent pour le style E).
+    fillMask(g, mask, light ? 'rgba(75,58,108,0.55)' : '#4b3a6c', 1.5);
     clipToLand(g, mask, function (t) {
       t.filter = 'blur(16px)';
+      t.globalAlpha = light ? 0.6 : 1;
       var tints = ['rgba(214,143,130,0.16)', 'rgba(240,190,150,0.12)', 'rgba(140,110,200,0.18)', 'rgba(212,143,82,0.12)'];
       for (var i = 0; i < 60; i++) {
         t.fillStyle = tints[i % tints.length];
@@ -739,6 +740,7 @@
         t.fill();
       }
     });
+    if (light) return;
     // Bord de la goutte qui fonce en séchant.
     g.save();
     g.filter = 'blur(1.4px)';
@@ -758,14 +760,12 @@
     seaC(g, F);
     landC(g, F, mask);
   }
-  // E : l'océan du D (fond de papier, lignes d'eau, lignes de vent) en plus léger ; terre à peine dorée,
-  // bordée d'un trait d'or fin.
+  // E : la mer étoilée du C avec les lignes d'eau du A ; la terre d'aquarelle du D en plus léger ;
+  // la côte, un trait d'or fin.
   function drawE(g, F, mask) {
-    g.fillStyle = '#17142f';
-    g.fillRect(0, 0, WORLD_W, WORLD_H);
-    paperNoise(g, 0.05);
-    waterLinesA(g, F, true);
-    fillMask(g, mask, 'rgba(232,196,143,0.06)', 0);
+    seaC(g, F);
+    waterLinesA(g, F);
+    landB(g, F, mask, true);
     g.save();
     g.shadowColor = 'rgba(232,196,143,0.45)';
     g.shadowBlur = 3;

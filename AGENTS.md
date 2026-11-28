@@ -175,8 +175,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
   - **Aucune devinette** : ni les véhicules (« les bateaux peuvent voler »), ni les dessins (un phare peut être en
     ville) ne décident terre / eau. Chaque lieu : **Terre** par défaut, **Île** ou **Eau** au choix sur sa fiche.
     Île = fossé de mer autour (deux îles voisines ne se soudent pas) ; Eau = creuse la terre (lac, mer intérieure).
-  - **Style E** : mer = celle du A en plus léger (fond papier, lignes d'eau cuivrées qui suivent la côte, lignes de
-    vent d'une rose), terre à peine dorée, **côte = trait d'or fin et élégant** (pas de pointillés).
+  - **Style E** : **mer étoilée** (celle du C : nuit + étoiles, pas d'étoiles sur la terre) avec les **lignes d'eau
+    du A** (lignes cuivrées qui suivent la côte + lignes de vent d'une rose) ; **terre = aquarelle du D/B en plus
+    léger** (lavis violet transparent + taches roses/pêche floues, sans bord foncé) ; **côte = trait d'or fin et
+    élégant** (pas de pointillés).
   - **Taches d'aquarelle coupées à la côte** : tache d'un lieu Terre/Île seulement sur la terre, d'un lieu Eau
     seulement sur l'eau.
   - **Noms automatiques géographiques** (surtout pas de noms poétiques tirés des émotions) : terre avec vrais lieux =
