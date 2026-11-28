@@ -1,7 +1,7 @@
 /** Les modules de l'onglet Statistiques › Sommeil (maquette « Sommeil », versions choisies par la personne). */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { MOOD_COLORS, MOOD_LEVEL_IMAGES } from '../../stats/dreamStats';
 import { MONTHS_LONG, WEEKDAYS_SHORT, ymd, eachDay, type DateRange, type PeriodKind } from '../../stats/periods';
 import {
@@ -168,7 +168,7 @@ export function NightsModule({ w }: W) {
   const S = Math.max(240, Math.min(w - (w >= 760 ? 280 : 0), 520));
   const half = S / 2;
   const r0 = S * 0.09;
-  const rMax = half - 26;
+  const rMax = half - 40;
   const step = (rMax - r0) / Math.max(1, rings.length);
   const sw = Math.max(1.2, step * 0.72);
   const pt = (r: number, m: number) => {
@@ -238,10 +238,10 @@ export function NightsModule({ w }: W) {
                 <Path key={c} d={d} fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" />
               ))}
               {[
-                ['0 h', 0, -half + 30],
-                ['6 h', half - 32, 4],
-                ['12 h', 0, half - 22],
-                ['18 h', -half + 32, 4],
+                ['0 h', 0, -half + 32],
+                ['6 h', half - 30, 4],
+                ['12 h', 0, half - 24],
+                ['18 h', -half + 30, 4],
               ].map(([l, x, y]) => (
                 <SvgText key={l as string} x={x as number} y={y as number} fontSize={13} fill={colors.muted} textAnchor="middle" fontFamily={fonts.body}>
                   {l as string}
@@ -279,12 +279,12 @@ function CyclePlot(props: { w: number; data: { values: number[]; mean: number | 
           const k = Math.max(1, d.values.length - 1);
           const pts = d.values.map((v, i) => `${(x0 + (i / k) * (x1 - x0)).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
           return (
-            <View key={wd}>
+            <G key={wd}>
               <Rect x={x0} y={8} width={x1 - x0} height={H - 16} fill="none" stroke={colors.borderSoft} />
               {props.band && <Rect x={x0} y={Y(props.band[1])} width={x1 - x0} height={Y(props.band[0]) - Y(props.band[1])} fill="rgba(127,199,168,0.10)" />}
               {d.values.length > 1 && <Polyline points={pts} fill="none" stroke={props.colors?.[wd] ?? '#ab9ae8'} strokeWidth={2} />}
               {d.mean !== null && <Line x1={x0} x2={x1} y1={Y(d.mean)} y2={Y(d.mean)} stroke={colors.text} strokeWidth={3} />}
-            </View>
+            </G>
           );
         })}
       </Svg>
@@ -874,6 +874,7 @@ export function RegularityModule(_: W) {
   const hi = 35 * 60;
   const ROWS = { coucher: ['Coucher', 'coucher'], milieu: ['Milieu de la nuit', 'sommeil'], lever: ['Lever', 'lever'] } as const;
   const has = r.rows.some((x) => x.week !== null && x.weekend !== null);
+  const labW = s.phone ? 112 : 150;
   return (
     <Card testID="mod-regularity">
       <ModuleHead title="Régularité des horaires" form="haltères semaine / week-end" />
@@ -881,16 +882,20 @@ export function RegularityModule(_: W) {
         <Empty>Il faut des nuits en semaine et le week-end pour comparer.</Empty>
       ) : (
         <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', paddingLeft: 140, paddingRight: 80 }}>
-            {[21, 23, 1, 3, 5, 7, 9, 11].map((h, i, a) => (
-              <Txt key={h} faint size={11} style={{ flex: i === a.length - 1 ? 0 : 1 }}>
-                {h} h
-              </Txt>
-            ))}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ width: labW }} />
+            <View style={{ flex: 1, height: 16 }}>
+              {(s.phone ? [21, 1, 5, 9] : [21, 23, 1, 3, 5, 7, 9, 11]).map((h) => (
+                <Txt key={h} faint size={11} style={{ position: 'absolute', left: `${(((h < 12 ? h + 24 : h) * 60 - lo) / (hi - lo)) * 100}%`, width: 40, marginLeft: -20, textAlign: 'center' }}>
+                  {h} h
+                </Txt>
+              ))}
+            </View>
+            <View style={{ width: 70 }} />
           </View>
           {r.rows.map((row) => (
             <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 130, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: labW, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <AppIcon name={ROWS[row.key][1] as AppIconName} size={24} />
                 <Txt size={15}>{ROWS[row.key][0]}</Txt>
               </View>
@@ -949,6 +954,7 @@ export function PlacesModule({ w }: W) {
     .filter((x): x is { y: number; text: string; color: string } => !!x)
     .sort((a, b) => a.y - b.y);
   for (let q = 1; q < ends.length; q++) if (ends[q].y - ends[q - 1].y < 16) ends[q].y = ends[q - 1].y + 16;
+  const nLab = s.phone ? 4 : 8;
   const ranked = [...lines].filter((l) => l.mean !== null).sort((a, b) => b.mean! - a.mean!);
   const what = m === 'duree' ? 'tu dors le plus longtemps' : m === 'qualite' ? 'tu dors le mieux' : 'tu te réveilles le plus en forme';
   return (
@@ -982,10 +988,10 @@ export function PlacesModule({ w }: W) {
                 pen = true;
               });
               return (
-                <View key={l.place}>
+                <G key={l.place}>
                   <Path d={d} fill="none" stroke={PLACE_COLORS[k]} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
                   <Path d={dots} fill={PLACE_COLORS[k]} />
-                </View>
+                </G>
               );
             })}
             {ends.map((e) => (
@@ -995,7 +1001,7 @@ export function PlacesModule({ w }: W) {
             ))}
           </Svg>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingLeft: 44, paddingRight: labW }}>
-            {bks.filter((_, i) => bks.length <= 8 || i % Math.ceil(bks.length / 8) === 0).map((b) => (
+            {bks.filter((_, i) => bks.length <= nLab || i % Math.ceil(bks.length / nLab) === 0).map((b) => (
               <Txt key={b.start} faint size={11}>
                 {b.label}
               </Txt>
@@ -1239,9 +1245,9 @@ export function FactorsModule({ w }: W) {
       <View style={{ gap: 3 }} testID="factors-grid">
         <View style={{ flexDirection: 'row', gap: 3, paddingLeft: 124 }}>
           {days.map((d) => (
-            <Text key={d} style={{ width: cell, fontSize: 10, color: colors.faint, textAlign: 'center' }}>
-              {ymd(d).d % 5 === 1 ? ymd(d).d : ''}
-            </Text>
+            <View key={d} style={{ width: cell, height: 13 }}>
+              <Text style={{ position: 'absolute', left: cell / 2 - 12, width: 24, fontSize: 10, color: colors.faint, textAlign: 'center' }}>{ymd(d).d % (cell >= 14 ? 5 : 10) === 1 ? ymd(d).d : ''}</Text>
+            </View>
           ))}
         </View>
         {ranking.map((f) => (

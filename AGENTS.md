@@ -241,11 +241,13 @@ site/                     page de présentation (GitHub Pages) + politique de co
 
 - Calculs sans interface dans src/stats/ : `periods.ts` (30 jours = un mois du calendrier, 6 mois, 1 an = année
   civile, Tout ; ‹ › ; période d'avant ; libellés) et `dreamStats.ts` (préparation des rêves `prepareDreams`,
-  chiffres clés, par jour / mois / trimestre, croisements). Tests : `dreamStats.test.ts`.
-- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes — seuls les
-  Rêves sont remplis, les autres disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
-  rêves concernés quand on touche une barre / case / ligne → ouvre la page du rêve). Modules :
-  src/ui/stats/DreamModules.tsx, dessins réutilisables : src/ui/stats/charts.tsx, briques : src/ui/stats/kit.tsx.
+  chiffres clés, par jour / mois / trimestre, croisements) et `sleepStats.ts` (sommeil : `prepareSleeps`, nuits /
+  siestes, horloge, croisements, effet des facteurs). Tests : `dreamStats.test.ts`, `sleepStats.test.ts`.
+- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes — Rêves et
+  Sommeil sont remplis, les autres disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
+  rêves / sommeils concernés quand on touche une barre / case / ligne / anneau → ouvre la page du rêve ou du
+  sommeil). Modules : src/ui/stats/DreamModules.tsx et SleepModules.tsx, dessins réutilisables :
+  src/ui/stats/charts.tsx, briques : src/ui/stats/kit.tsx, mosaïque : src/ui/stats/Mosaic.tsx.
 - Décisions de la personne (maquette « Statistiques » v3, version A, puis son tri module par module) :
   - **Jamais de croisement avec lieux ni personnes** (ce sera dans leurs onglets). Une paire n'est proposée qu'une
     fois (dans le module le plus haut).
@@ -267,8 +269,41 @@ site/                     page de présentation (GitHub Pages) + politique de co
   - Météo et moment : barres + cartes des moments ; croiser moment → tableau croisé coloré, jour → bulles.
   - Récits : longueur des récits + notes rapides complétées (`completedAt`, format v7) ; croiser jour → moyenne.
   - Types de rêve, Genre/ambiance/atmosphère, Lieux et personnes, Médias, Quand tu notes : sans croisement.
-- PC : grille en 2 colonnes (Rêves notés, Humeur, Quand tu notes en pleine largeur). Téléphone : une colonne
-  (la mise en page téléphone détaillée viendra plus tard).
+- Ordre Rêves : chiffres clés, Rêves notés, Humeur, Quand tu notes tes rêves (pleine largeur), puis la mosaïque.
+- **Mise en page PC = mosaïque** (les deux onglets) : deux colonnes indépendantes, chaque module garde sa hauteur
+  (pas étiré à la hauteur du voisin) ; chaque module va dans la colonne la plus courte. La répartition n'est
+  recalculée qu'au changement d'onglet / période / largeur (ouvrir un croisement ne fait pas sauter les modules
+  d'une colonne à l'autre) ; les modules sont en position absolue dans un même parent, donc jamais démontés.
+  Téléphone : une colonne (la mise en page téléphone détaillée viendra plus tard).
+
+### Onglet Sommeil
+
+- Données : vrais sommeils (supprimés exclus, `summarizeSleep`), période selon la date du coucher. **Sieste =
+  coucher entre 11 h et 19 h** (`isNap`, src/data/sleep.ts) ; les stats de nuits excluent les siestes, le module
+  Siestes n'utilise qu'elles. Semaine = nuits du dimanche au jeudi soir ; week-end = vendredi et samedi soir.
+- Ordre : chiffres clés, Tes nuits, Facteurs de la veille (pleine largeur), puis la mosaïque : Durée, Qualité et
+  énergie, Humeur au réveil, Émotions au réveil, Endormissement et réveils, Régularité, Où tu dors, Siestes.
+- Chiffres clés : durée moyenne, qualité, énergie au réveil, coucher moyen (+ régularité ± min), réveils par nuit,
+  siestes ; ▲▼ vs la période d'avant.
+- Tes nuits : horloge de 24 h (minuit en haut), un anneau par nuit (30 j) / semaine (6 m, 1 an) / mois (Tout),
+  centre = le plus ancien. Sombre = au lit éveillé·e, clair = endormi·e. Colorer par sommeil / qualité / énergie /
+  humeur (moyenne de l'anneau sur les longues périodes). Surligner les nuits avec un facteur ou « Hôtel / voyage » :
+  30 j = les autres grisées ; longues périodes = seules ces nuits, une par anneau. Phrase dorée sous les boutons.
+- Durée : barres + moyenne + bande 7-9 h (30 j), points + tendance (6 m, 1 an), collines par année (Tout).
+  Croiser jour (cycle par jour de la semaine), énergie, émotions (moyenne).
+- Qualité et énergie : barres à icônes (30 j), calendrier thermique (6 m), année en pixels (1 an) avec bascule
+  qualité / énergie, deux courbes (Tout). Croiser énergie (matrice 5×5, colorer par nombre / humeur), durée
+  (quadrants 7 h × qualité 3), jour, émotions (moyenne).
+- Humeur au réveil : comme l'Humeur des rêves. Croiser qualité, énergie, durée, lieu, jour, émotions (moyenne).
+- Émotions au réveil (radar top 10, barres si < 3), Endormissement et réveils (histogramme à 3 boutons),
+  Régularité (haltères semaine / week-end) : sans croisement.
+- Où tu dors : une courbe par lieu (≥ 3 nuits), par semaine / mois / trimestre, énergie / qualité / durée.
+- Siestes : nombre, durée, heure habituelle, horloge de 24 h, barres par mois (trimestre pour Tout) ; croiser
+  « la nuit suivante » → haltères sans / après une sieste.
+- Facteurs de la veille : grille d'habitudes (30 j), classement + petite courbe par mois ; seul croisement « tous
+  les facteurs × toutes les mesures » = tableau de pastilles de Harvey (vert ▲ mieux, rose ▼ moins bien).
+- Dans chaque module, les croisements rangés ailleurs sont affichés grisés avec le nom du module où les trouver.
+  Jamais de croisement avec les lieux ou personnes des rêves, ni rêves ↔ sommeil ici (onglet Croisées).
 
 ## Synchro Google Drive
 
@@ -389,7 +424,9 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   n'est dans aucun rêve ni sur le trajet d'un véhicule (`src/data/placeUsage.ts`, bouton dans la fiche du lieu
   sur la carte et dans « Modifier le lieu », sinon explication).
   + **Statistiques › Rêves** (voir la section « Statistiques ») et format v7 (`dreams.completedAt`).
-- [ ] Statistiques Sommeil, Croisées, Lieux, Personnes : maquettes en cours avec la personne.
+  + **Statistiques › Sommeil**, mise en page **mosaïque** sur PC pour les deux onglets, nouvel ordre des modules,
+  sieste = coucher entre 11 h et 19 h.
+- [ ] Statistiques Croisées, Lieux, Personnes : maquettes en cours avec la personne.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
 - [ ] Mises à jour « éclair » Android (EAS Update) — la personne le veut à terme.
