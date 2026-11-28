@@ -42,7 +42,7 @@ export function CatLabel(props: { cat: Cat; size?: number }) {
 // Calendrier thermique (semaines en colonnes, jours en lignes)
 // ---------------------------------------------------------------------------------------------
 
-export function ThermCalendar(props: { range: DateRange; today: string; days: Map<string, DayInfo>; colorOf: (d: DayInfo | undefined) => string; w: number; onDay: (d: DayInfo) => void; testID?: string }) {
+export function ThermCalendar<T extends { n: number } = DayInfo>(props: { range: DateRange; today: string; days: Map<string, T>; colorOf: (d: T | undefined) => string; w: number; onDay: (d: T) => void; testID?: string; unit?: string }) {
   const start = addDays(props.range.start, -weekday(props.range.start));
   const end = addDays(props.range.end, 6 - weekday(props.range.end));
   const weeks: string[][] = [];
@@ -87,7 +87,7 @@ export function ThermCalendar(props: { range: DateRange; today: string; days: Ma
                     key={day}
                     disabled={!info}
                     onPress={() => info && props.onDay(info)}
-                    accessibilityLabel={`${day}${info ? ` : ${info.n} rêve(s)` : ''}`}
+                    accessibilityLabel={`${day}${info ? ` : ${info.n} ${props.unit ?? 'rêve(s)'}` : ''}`}
                     style={[styles.cell, { width: cell, height: cell, backgroundColor: props.colorOf(info) }]}
                   />
                 );
@@ -101,7 +101,7 @@ export function ThermCalendar(props: { range: DateRange; today: string; days: Ma
 }
 
 /** L'année en pixels : 12 lignes (mois) × 31 colonnes (jours). */
-export function YearPixels(props: { year: number; today: string; days: Map<string, DayInfo>; colorOf: (d: DayInfo | undefined) => string; w: number; onDay: (d: DayInfo) => void }) {
+export function YearPixels<T extends { n: number } = DayInfo>(props: { year: number; today: string; days: Map<string, T>; colorOf: (d: T | undefined) => string; w: number; onDay: (d: T) => void }) {
   const labelW = 44;
   const gap = 3;
   const cell = Math.max(6, Math.min(26, Math.floor((props.w - labelW - gap * 30) / 31)));
@@ -207,8 +207,16 @@ export function MeanView(props: {
   label: (avg: number) => string;
   onRow: (r: MeanRow) => void;
   testID?: string;
+  /** Bas de l'échelle (0 par défaut). */
+  min?: number;
+  /** « rêve » / « rêves » par défaut ; « nuit » / « nuits » pour le sommeil. */
+  unit?: [string, string];
 }) {
   const labelW = 170;
+  const lo = props.min ?? 0;
+  const span = Math.max(1e-6, props.max - lo);
+  const pos = (v: number) => Math.max(0, Math.min(100, ((v - lo) / span) * 100));
+  const [one, many] = props.unit ?? ['rêve', 'rêves'];
   return (
     <View style={{ gap: 6 }} testID={props.testID}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -220,7 +228,7 @@ export function MeanView(props: {
             </View>
           ))}
         </View>
-        <Text style={[styles.tiny, { width: 110, paddingLeft: 12 }]}>moyenne · rêves</Text>
+        <Text style={[styles.tiny, { width: 110, paddingLeft: 12 }]}>moyenne · {many}</Text>
       </View>
       {props.rows.map((r) => (
         <Pressable key={r.cat.key} onPress={() => props.onRow(r)} style={({ hovered }: PressState) => [{ flexDirection: 'row', alignItems: 'center', borderRadius: 10 }, hovered && { backgroundColor: colors.surfaceHover }]} testID="mean-row">
@@ -229,21 +237,21 @@ export function MeanView(props: {
           </View>
           <View style={{ flex: 1, height: 38, marginHorizontal: 14, justifyContent: 'center' }}>
             <View style={{ height: 2, backgroundColor: colors.border }} />
-            <View style={{ position: 'absolute', height: 8, top: 15, borderRadius: 4, backgroundColor: 'rgba(212,143,82,0.45)', left: `${(r.q1 / props.max) * 100}%`, width: `${Math.max(1.5, ((r.q3 - r.q1) / props.max) * 100)}%` }} />
-            <View style={{ position: 'absolute', top: 9, marginLeft: -10, left: `${(r.avg / props.max) * 100}%`, width: 20, height: 20, borderRadius: 10, backgroundColor: props.color(r.avg), borderWidth: 2, borderColor: colors.text }} />
+            <View style={{ position: 'absolute', height: 8, top: 15, borderRadius: 4, backgroundColor: 'rgba(212,143,82,0.45)', left: `${pos(r.q1)}%`, width: `${Math.max(1.5, pos(r.q3) - pos(r.q1))}%` }} />
+            <View style={{ position: 'absolute', top: 9, marginLeft: -10, left: `${pos(r.avg)}%`, width: 20, height: 20, borderRadius: 10, backgroundColor: props.color(r.avg), borderWidth: 2, borderColor: colors.text }} />
           </View>
           <View style={{ width: 110, paddingLeft: 12 }}>
             <Txt weight="semi" size={14} numberOfLines={1}>
               {props.label(r.avg)}
             </Txt>
             <Txt faint size={12}>
-              {r.n} rêve{r.n > 1 ? 's' : ''}
+              {r.n} {r.n > 1 ? many : one}
             </Txt>
           </View>
         </Pressable>
       ))}
       <Txt faint size={13}>
-        Le rond = la moyenne ; le trait clair = où se trouve la moitié de ces rêves.
+        Le rond = la moyenne ; le trait clair = où se trouve la moitié de ces {many}.
       </Txt>
     </View>
   );

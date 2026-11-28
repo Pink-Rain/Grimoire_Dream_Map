@@ -1,6 +1,6 @@
 /**
  * Écran « Statistiques » : onglets (Rêves, Sommeil, Croisées, Lieux, Personnes), période (30 jours, 6 mois,
- * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules. Seul l'onglet Rêves est rempli pour
+ * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules (mosaïque sur PC). Rêves et Sommeil sont remplis pour
  * l'instant.
  */
 import { useMemo, useState } from 'react';
@@ -30,6 +30,23 @@ import {
   WeatherModule,
 } from './DreamModules';
 import { Ctx, fmt1, type StatsCtx } from './kit';
+import { Mosaic } from './Mosaic';
+import {
+  DurationModule,
+  FactorsModule,
+  NapsModule,
+  NightsModule,
+  OnsetModule,
+  PlacesModule,
+  QualityModule,
+  RegularityModule,
+  SleepCtx,
+  SleepKpis,
+  WakeEmotionsModule,
+  WakeMoodModule,
+  type SleepCtxT,
+} from './SleepModules';
+import { hm, prepareSleeps, sleepsIn, type SSleep } from '../../stats/sleepStats';
 import { MOOD_LEVEL_IMAGES } from '../../stats/dreamStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
@@ -47,7 +64,7 @@ const PERIODS: { value: PeriodKind; label: string }[] = [
   { value: 'all', label: 'Tout' },
 ];
 
-export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void }) {
+export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void }) {
   useStoreVersion();
   const today = localDateString();
   const [tab, setTab] = useState<StatsTab>('dreams');
@@ -55,16 +72,19 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
   const [anchor, setAnchor] = useState(today);
   const [phrases, setPhrases] = useState(true);
   const [width, setWidth] = useState(0);
-  const [sheet, setSheet] = useState<{ title: string; ids: string[] } | null>(null);
+  const [sheet, setSheet] = useState<{ title: string; ids: string[]; sleep?: boolean } | null>(null);
 
   const all = prepareDreams(appStore.list('dreams'));
-  const first = all[0]?.date ?? today;
+  const sleeps = prepareSleeps(appStore.list('sleeps'));
+  const allNights = sleeps.filter((x) => !x.nap);
+  const first = (tab === 'sleep' ? sleeps[0]?.date : all[0]?.date) ?? today;
   const range = periodRange(kind, anchor, first, today);
   const prev = previousRange(kind, range);
   const cur = inPeriod(all, range);
   // Pour « Tout », on compare à la première année.
   const prevDreams = prev ? inPeriod(all, prev) : inPeriod(all, { start: first, end: `${first.slice(0, 4)}-12-31` });
   const byId = useMemo(() => new Map(all.map((d) => [d.id, d])), [all]);
+  const sleepById = useMemo(() => new Map(sleeps.map((x) => [x.id, x])), [sleeps]);
 
   const ctx: StatsCtx = {
     kind,
@@ -82,12 +102,33 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
     phone: props.phone,
     open: (title, ids) => ids.length && setSheet({ title, ids }),
   };
-
+  const curSleeps = sleepsIn(sleeps, range);
+  const sctx: SleepCtxT = {
+    kind,
+    range,
+    prev,
+    prevName: previousName(kind, prev),
+    today,
+    first,
+    allNights,
+    nights: curSleeps.filter((x) => !x.nap),
+    naps: curSleeps.filter((x) => x.nap),
+    prevNights: prev ? sleepsIn(allNights, prev) : [],
+    phone: props.phone,
+    open: (title, ids) => {
+      if (ids.length) setSheet({ title, ids, sleep: true });
+    },
+  };
+  const layoutKey = `${tab}|${kind}|${range.start}|${Math.round(inner())}`;
   const pad = props.phone ? 12 : 24;
-  const inner = Math.min(width - pad * 2, 1280);
-  const twoCols = inner >= 1000;
-  const colW = twoCols ? (inner - 18) / 2 : inner;
+  const innerW = inner();
+  const twoCols = innerW >= 1000;
+  const colW = twoCols ? (innerW - 18) / 2 : innerW;
   const content = (cw: number) => cw - 38;
+
+  function inner() {
+    return Math.min(width - (props.phone ? 12 : 24) * 2, 1280);
+  }
 
   return (
     <View style={styles.fill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="stats-screen">
@@ -101,7 +142,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                 </Pressable>
               ))}
             </View>
-            {tab === 'dreams' && (
+            {(tab === 'dreams' || tab === 'sleep') && (
               <>
                 <View style={{ flex: 1 }} />
                 <View style={styles.seg}>
@@ -125,27 +166,56 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
             )}
           </View>
 
-          {tab !== 'dreams' ? (
+          {tab === 'sleep' ? (
+            width === 0 ? null : (
+              <Ctx.Provider value={ctx}>
+                <SleepCtx.Provider value={sctx}>
+                  <SleepKpis />
+                  <NightsModule w={content(innerW)} />
+                  <FactorsModule w={content(innerW)} />
+                  <Mosaic cols={twoCols ? 2 : 1} colW={colW} gap={18} layoutKey={layoutKey} testID="sleep-mosaic">
+                    {[DurationModule, QualityModule, WakeMoodModule, WakeEmotionsModule, OnsetModule, RegularityModule, PlacesModule, NapsModule].map((M, i) => (
+                      <M key={i} w={content(colW)} />
+                    ))}
+                  </Mosaic>
+                </SleepCtx.Provider>
+              </Ctx.Provider>
+            )
+          ) : tab !== 'dreams' ? (
             <Soon tab={tab} />
           ) : width === 0 ? null : (
             <Ctx.Provider value={ctx}>
               <Kpis all={all} cur={cur} prevTotals={prev ? totals(prevDreams) : null} />
-              <NotedModule w={content(inner)} />
-              <MoodModule w={content(inner)} />
-              <View style={{ flexDirection: twoCols ? 'row' : 'column', flexWrap: 'wrap', gap: 18 }}>
+              <NotedModule w={content(innerW)} />
+              <MoodModule w={content(innerW)} />
+              <RhythmModule w={content(innerW)} />
+              <Mosaic cols={twoCols ? 2 : 1} colW={colW} gap={18} layoutKey={layoutKey} testID="dreams-mosaic">
                 {[LucidityModule, EmotionsModule, ColorsModule, TagsModule, TypesModule, GenreModule, WeatherModule, PlacesPeopleModule, StoriesModule, MediaModule].map((M, i) => (
-                  <View key={i} style={{ width: colW }}>
-                    <M w={content(colW)} />
-                  </View>
+                  <M key={i} w={content(colW)} />
                 ))}
-              </View>
-              <RhythmModule w={content(inner)} />
+              </Mosaic>
             </Ctx.Provider>
           )}
         </View>
       </ScrollView>
-      <DetailSheet visible={!!sheet} title={sheet?.title ?? ''} phone={props.phone} onClose={() => setSheet(null)} testID="stats-dreams-sheet">
-        {(sheet?.ids ?? [])
+      <DetailSheet visible={!!sheet} title={sheet?.title ?? ''} phone={props.phone} onClose={() => setSheet(null)} testID={sheet?.sleep ? 'stats-sleeps-sheet' : 'stats-dreams-sheet'}>
+        {sheet?.sleep
+          ? sheet.ids
+              .map((id) => sleepById.get(id))
+              .filter((x): x is SSleep => !!x)
+              .sort((a, b) => b.date.localeCompare(a.date) || (b.bed ?? 0) - (a.bed ?? 0))
+              .map((x) => (
+                <SleepRow
+                  key={x.id}
+                  s={x}
+                  onPress={() => {
+                    setSheet(null);
+                    props.onOpenSleep(x.id);
+                  }}
+                />
+              ))
+          : null}
+        {(sheet?.sleep ? [] : (sheet?.ids ?? []))
           .map((id) => byId.get(id))
           .filter((d): d is SDream => !!d)
           .sort((a, b) => b.date.localeCompare(a.date))
@@ -289,6 +359,30 @@ function DreamRow(props: { d: SDream; onPress: () => void }) {
     </Pressable>
   );
 }
+
+function SleepRow(props: { s: SSleep; onPress: () => void }) {
+  const { s } = props;
+  const day = new Date(Date.parse(s.date + 'T12:00:00')).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return (
+    <Pressable onPress={props.onPress} accessibilityRole="button" testID="stats-sleep-row" style={({ hovered }: PressState) => [styles.dreamRow, hovered && { backgroundColor: colors.surfaceHover }]}>
+      <AppIcon name={s.nap ? 'meteo-soleil' : 'sommeil'} size={24} />
+      <View style={{ flex: 1 }}>
+        <Txt size={16} numberOfLines={1}>
+          {s.nap ? 'Sieste' : 'Nuit'} du {day}
+        </Txt>
+        <Txt faint size={13}>
+          {[s.bed !== null && s.up !== null ? `${clockText(s.bed)} → ${clockText(s.up)}` : null, s.sleep !== null ? `${hm(s.sleep)} de sommeil` : null].filter(Boolean).join(' · ')}
+        </Txt>
+      </View>
+      {s.quality !== null && <AppIcon name={`qualite-${s.quality}` as AppIconName} size={24} />}
+      {s.energy !== null && <AppIcon name={`energie-${s.energy}` as AppIconName} size={24} />}
+    </Pressable>
+  );
+}
+const clockText = (m: number) => {
+  const v = ((m % 1440) + 1440) % 1440;
+  return `${Math.floor(v / 60)} h ${String(v % 60).padStart(2, '0')}`;
+};
 
 function Soon(props: { tab: StatsTab }) {
   const what = { sleep: 'tes nuits', cross: 'les croisements entre rêves et sommeil', places: 'tes lieux', people: 'les personnes de tes rêves' }[props.tab as Exclude<StatsTab, 'dreams'>];

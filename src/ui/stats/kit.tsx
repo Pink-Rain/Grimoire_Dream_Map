@@ -58,7 +58,7 @@ export function ModuleHead(props: { title: string; form?: string; right?: ReactN
 }
 
 /** Petites pastilles de choix (croiser avec, colorer par, onglets). */
-export function Pills<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label?: string; testID?: string; strong?: boolean }) {
+export function Pills<T extends string>(props: { value: T; options: { value: T; label: string; disabled?: boolean }[]; onChange: (v: T) => void; label?: string; testID?: string; strong?: boolean }) {
   return (
     <View style={styles.pillRow}>
       {!!props.label && (
@@ -68,6 +68,12 @@ export function Pills<T extends string>(props: { value: T; options: { value: T; 
       )}
       {props.options.map((o) => {
         const on = o.value === props.value;
+        if (o.disabled)
+          return (
+            <View key={o.value} style={[styles.pill, styles.pillOff]} accessibilityState={{ disabled: true }} testID={props.testID ? `${props.testID}-${o.value}` : undefined}>
+              <Text style={[styles.pillText, { color: colors.faint }]}>{o.label}</Text>
+            </View>
+          );
         return (
           <Pressable
             key={o.value}
@@ -86,7 +92,7 @@ export function Pills<T extends string>(props: { value: T; options: { value: T; 
 }
 
 /** Choix « × croiser avec » : « rien » + les dimensions permises. */
-export function CrossPicker(props: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; testID: string }) {
+export function CrossPicker(props: { value: string; options: { value: string; label: string; disabled?: boolean }[]; onChange: (v: string) => void; testID: string }) {
   return <Pills label="× croiser avec" value={props.value} options={[{ value: 'none', label: 'rien' }, ...props.options]} onChange={props.onChange} testID={props.testID} strong />;
 }
 
@@ -149,6 +155,7 @@ const styles = StyleSheet.create({
   pillRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   pill: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   pillOn: { backgroundColor: colors.surfaceActive, borderColor: colors.surfaceActive },
+  pillOff: { borderStyle: 'dashed', backgroundColor: 'transparent' },
   pillStrong: { backgroundColor: colors.accent, borderColor: colors.accent },
   pillText: { color: colors.text, fontFamily: fonts.body, fontSize: 14 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, columnGap: 14 },

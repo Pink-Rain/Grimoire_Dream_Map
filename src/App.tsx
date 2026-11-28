@@ -260,7 +260,7 @@ function Main() {
     ) : tab === 'sleep' ? (
       <SleepTracker phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenSleep={openSleep} onNewSleep={newSleep} />
     ) : (
-      <StatsScreen phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenDream={openDream} />
+      <StatsScreen phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenDream={openDream} onOpenSleep={openSleep} />
     );
 
   let body;
