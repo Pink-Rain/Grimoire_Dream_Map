@@ -132,6 +132,16 @@
   var places = [];
   var selectedId = null;
   var firstState = true;
+  // Continents, îles et océans (scripts/map/continents.js) : dessinés sous les lieux.
+  var continents = window.createContinents({
+    map: map,
+    L: L,
+    iconPx: iconPx,
+    hash: hash,
+    getMarkers: function () { return markers; },
+  });
+  map.on('moveend', continents.refresh);
+  map.on('resize', continents.refresh);
 
   function stainSvg(place) {
     var cols = place.colors && place.colors.length ? place.colors.slice(0, 4) : null;
@@ -167,7 +177,8 @@
     var cls = 'pl' + (place.id === selectedId ? ' sel' : '') + (place.kind === 'vehicle' ? ' veh' : '') + (place.real ? ' real' : ' dream') + (place.draggable ? ' drag' : '') + (count > 1 ? ' grp' : '') + (markers[place.id] && markers[place.id].back ? ' back' : '');
     var html =
       '<div class="' + cls + '" style="width:' + px + 'px;height:' + px + 'px">' +
-      '<div class="stainWrap">' + stainSvg(place) + '</div>' +
+      // Les taches des lieux sont dessinées avec les continents (coupées à la côte) ; celles des véhicules, ici.
+      (place.kind === 'vehicle' ? '<div class="stainWrap">' + stainSvg(place) + '</div>' : '') +
       '<svg class="ico" viewBox="0 0 512 512" role="img" aria-label="' + esc(place.name) + '">' + place.icon + '</svg>' +
       (count > 1 ? badge(px, count) : '') +
       (showLabel ? '<div class="lbl' + (count > 1 && group.area ? ' area' : '') + '" style="font-size:' + fontPx + 'px">' + esc(label) + '</div>' : '') +
@@ -206,6 +217,7 @@
       m.on('dragstart', function () {
         m._dragging = true;
       });
+      m.on('drag', continents.refresh); // la terre suit le lieu qu'on fait glisser
       m.on('dragend', function () {
         m._dragging = false;
         var ll = m.getLatLng();
@@ -213,6 +225,7 @@
         markers[place.id].place.lon = ll.lng;
         send({ type: 'move', id: place.id, lat: ll.lat, lon: ll.lng });
         declutter();
+        continents.refresh();
       });
       m.addTo(map);
       markers[place.id] = { marker: m, place: place };
@@ -282,10 +295,18 @@
     names.sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); });
     return names.length <= 2 ? names.join(' · ') : names.slice(0, 2).join(', ') + ' +' + (names.length - 2);
   }
+  function uniqNames(list) {
+    return list.filter(function (v, i) { return v && list.indexOf(v) === i; });
+  }
   function makeItem(members, node, zoom) {
     var lead = pickLead(members, node);
     var single = members.length === 1;
     var label = single ? lead.place.name : node ? node.label : mixedLabel(members);
+    // Lieux imaginaires sans parent : le regroupement prend le nom de leur terre (Terres de la Cité de verre…).
+    if (!single && node && node.key === 'dreamlands' && landNames) {
+      var lns = uniqNames(members.map(function (m) { return landNames[m.place.id]; }));
+      if (lns.length === 1) label = lns[0];
+    }
     var px = iconPx(lead.place.size, zoom);
     if (!single) px = Math.max(px, 30);
     // Ascendance du regroupement : celle de sa zone (on ne peut plus descendre plus bas).
@@ -312,6 +333,7 @@
   }
   function declutter() {
     var zoom = map.getZoom();
+    landNames = continents.landNames();
     var items = [];
     var vehicles = [];
     var free = [];
@@ -366,6 +388,7 @@
   }
   var lastItems = [];
   var lastVehicles = [];
+  var landNames = null;
   /**
    * Les véhicules rejoignent le regroupement qu'ils touchent (sauf le véhicule choisi) et en ressortent en
    * continuant leur voyage. Appelé après chaque regroupement et pendant que les véhicules avancent.
@@ -600,7 +623,9 @@
       }
     }
     document.getElementById('empty').style.display = places.length ? 'none' : 'flex';
+    continents.setAreas(s.areas);
     declutter();
+    continents.refresh();
     if (firstState) {
       firstState = false;
       if (s.view && places.length) {
@@ -642,8 +667,11 @@
   }
 
   map.on('click', function (e) {
-    if (drawing) send({ type: 'tap', lat: e.latlng.lat, lon: e.latlng.lng });
-    else send({ type: 'select', id: null });
+    if (drawing) return send({ type: 'tap', lat: e.latlng.lat, lon: e.latlng.lng });
+    // Toucher le nom d'une terre ou d'une eau : pour le renommer.
+    var area = continents.labelAt(e.layerPoint);
+    if (area) return send({ type: 'area', kind: area.kind === 'land' ? 'land' : 'water', placeId: area.placeId, autoName: area.autoName, name: area.text, areaId: area.area ? area.area.id : null });
+    send({ type: 'select', id: null });
   });
   var viewTimer = null;
   map.on('moveend', function () {
@@ -665,7 +693,7 @@
     fitAll(true);
   };
 
-  window.__dreamMap = { map: map, markers: markers }; // pour les tests
+  window.__dreamMap = { map: map, markers: markers, continents: continents }; // pour les tests
   drawGrid();
   send({ type: 'ready' });
 })();

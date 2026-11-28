@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **8**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **9**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -85,6 +85,10 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 - v8 : `places.parentId` (id | null) = lieu dont celui-ci fait partie (« Fait partie de » dans le formulaire des
   lieux imaginaires). Absent = deviné (`effectiveParentId`, src/map/cluster.ts) : « dans X » → X, « au nord de X »
   → le parent de X. `null` = « aucun » choisi. Sert aux regroupements de la carte.
+- v9 : `places.terrain` ('land' par défaut si absent | 'island' | 'water') pour les continents. Nouvelle collection
+  `areas` (`MapArea`) = nom donné à la main à une terre (`kind: 'land'`, `placeId` = un lieu de cette terre : le nom
+  la suit) ou à une eau / un archipel (`kind: 'water'`, `autoName` = le nom automatique qu'il remplace), + `name`.
+  Supprimer l'élément = revenir au nom automatique. (v0.11.0)
 
 ## Architecture
 
@@ -167,8 +171,23 @@ site/                     page de présentation (GitHub Pages) + politique de co
   le véhicule choisi). Clic = zoom pour séparer.
 - Anciens vrais lieux sans `admin` : redemandés une fois en ligne (`src/map/adminRepair.ts`, Nominatim
   `reverse`, 1 par seconde, précision selon la taille du lieu), à l'ouverture de la carte.
-- **À venir : continents / îles / océans** (maquette validée : docs/maquettes/continents.html, style « E »,
-  https://claude.ai/artifact/7tzkrdn7rfUfekrQh5DY4i). Décidé avec la personne :
+- **Continents / îles / océans** (v0.11.0, maquette validée : docs/maquettes/continents.html, style « E »,
+  https://claude.ai/artifact/7tzkrdn7rfUfekrQh5DY4i). Code : `scripts/map/continents.js` (assemblé avant runtime.js),
+  une toile dans le volet Leaflet `continents` (z 350, sous les dessins), redessinée à chaque `moveend` (et pendant
+  qu'on glisse un lieu) sur l'écran + 20 % de marge ; pendant un zoom, la toile est étirée (`zoomanim`).
+  Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × max(1,6 × taille réelle
+  `SIZE_METERS`, 1,6 × taille du dessin à l'écran) ; île = fossé (part retranchée de la terre, pas une quantité),
+  chenal entre îles ; eau = creux ; quand on dézoome et qu'une île / eau est presque sur un lieu voisin, le fossé
+  s'efface (`room`). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
+  Taches d'aquarelle des lieux dessinées dans la toile (filtre `#wc` appliqué une fois par tache et par taille,
+  `stainCache`) et coupées à la côte ; celles des véhicules restent dans leur marqueur. Taches de la terre =
+  dégradés doux dessinés en 1/4 puis agrandis (un flou coûtait 2 s). ~0,1 s par dessin en navigateur sans carte
+  graphique. Noms : `names()` (terres visibles → terres de toute la carte par soudure de proche en proche,
+  `components`), lacs (eau fermée sur l'écran), archipels, mer (place du nom vs centre des lieux), placés là où ils
+  couvrent le moins de dessins (`place`). Un regroupement de lieux imaginaires sans parent prend le nom de sa
+  terre (`landNames`, utilisé par `declutter`). Toucher un nom → message `area` → fiche « Nom de cette terre / eau »
+  (MapScreen, DetailSheet). Fiche d'un lieu (réel ou imaginaire) : « TERRE OU EAU » (Terre · Île · Eau).
+  Décisions de la personne :
   - **La terre n'existe que là où elle a rêvé** : chaque lieu dégage une flaque de terre (rayon selon sa taille,
     réglage « terre » = **0,80**, « plutôt serré mais pas trop »), deux flaques proches se soudent ; deux lieux
     lointains restent séparés par la mer, même dans un même pays. Le monde grandit au fil des rêves.
@@ -495,9 +514,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
-- [x] Regroupements de la carte refaits (ascendance des lieux, format v8 `parentId`, véhicules dans les packs,
-  réparation des anciens lieux) + véhicules qui voyagent — pas encore publié (prochaine version).
-- [ ] Continents / îles / océans sur la carte.
+- [x] v0.11.0 : continents / îles / mers (format v9), noms automatiques et renommage, regroupements refaits
+  (format v8), véhicules qui voyagent. Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
 - [ ] Mises à jour « éclair » Android (EAS Update) — la personne le veut à terme.

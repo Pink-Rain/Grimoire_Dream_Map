@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { appStore, useStoreVersion } from '../data/appStore';
-import { PLACE_SIZES, type Place, type PlaceRelationDir } from '../data/types';
+import { PLACE_SIZES, type Place, type PlaceRelationDir, type PlaceTerrain } from '../data/types';
 import { DEFAULT_CENTER, defaultImaginaryPosition, relativePosition, suggestedIcon, suggestedSize } from '../map/geometry';
 import { placeUsage } from '../data/placeUsage';
 import { effectiveParentId, placeAncestry } from '../map/cluster';
@@ -128,6 +128,7 @@ export function PlaceEditor(props: {
   // « Fait partie de » : deviné depuis la position (« dans X », « au nord de X ») tant qu'on n'y touche pas.
   const [parentId, setParentId] = useState<string | null>(null);
   const [parentTouched, setParentTouched] = useState(false);
+  const [terrain, setTerrain] = useState<PlaceTerrain>('land');
 
   // (Ré)initialise le formulaire à l'ouverture.
   useEffect(() => {
@@ -151,6 +152,7 @@ export function PlaceEditor(props: {
     setShowIcons(false);
     setParentId(p?.parentId ?? null);
     setParentTouched(p?.parentId !== undefined);
+    setTerrain(p?.terrain ?? 'land');
   }, [props.visible, props.placeId]);
 
   const getPlace = (pid: string) => appStore.get('places', pid);
@@ -212,7 +214,7 @@ export function PlaceEditor(props: {
   function save() {
     if (!canSave) return;
     const id = existing?.id ?? appStore.newId();
-    const base = { name: name.trim(), icon, size };
+    const base = { name: name.trim(), icon, size, ...(mode !== 'vehicle' && (terrain !== 'land' || existing?.terrain) ? { terrain } : {}) };
     if (mode === 'real' && geo) {
       appStore.save('places', id, { ...base, kind: 'place', real: true, lat: geo.lat, lon: geo.lon, address: geo.address, ...(geo.admin ? { admin: geo.admin } : {}) });
     } else if (mode === 'vehicle') {
@@ -430,6 +432,21 @@ export function PlaceEditor(props: {
                   <Label>TAILLE SUR LA CARTE</Label>
                   <SizePicker value={size} onChange={setSize} />
                 </View>
+                {mode !== 'vehicle' && (
+                  <View style={styles.block}>
+                    <Label>TERRE OU EAU</Label>
+                    <Segmented
+                      value={terrain}
+                      onChange={setTerrain}
+                      options={[
+                        { value: 'land', label: 'Terre' },
+                        { value: 'island', label: 'Île' },
+                        { value: 'water', label: 'Eau' },
+                      ]}
+                      testID="terrain"
+                    />
+                  </View>
+                )}
               </>
             )}
           </ScrollView>

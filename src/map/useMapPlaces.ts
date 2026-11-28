@@ -19,6 +19,13 @@ export interface MapPlace {
   draggable: boolean;
   /** Zones dont le lieu fait partie (pays → … → lui-même), pour les regroupements au dézoom. Vide pour un véhicule. */
   groups: AreaNode[];
+  /** Continents : terre (par défaut), île, ou dans l'eau. */
+  terrain: 'land' | 'island' | 'water';
+  /** Nombre de rêves faits ici (le lieu le plus rêvé donne son nom aux terres imaginaires). */
+  dreams: number;
+  /** Vrais lieux : région et pays (pour nommer les terres : « Terres d'Occitanie »). */
+  region?: string;
+  country?: string;
   /** Véhicule : son trajet ([lat, lon]…) ; la carte le fait voyager dessus, d'après l'heure. */
   path?: [number, number][];
 }
@@ -33,8 +40,10 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
   return useMemo(() => {
     const dreams = appStore.list('dreams').sort((a, b) => b.dreamDate.localeCompare(a.dreamDate));
     const colorsByPlace = new Map<string, string[]>();
+    const dreamCount = new Map<string, number>();
     for (const d of dreams) {
       for (const pid of d.placeIds ?? []) {
+        dreamCount.set(pid, (dreamCount.get(pid) ?? 0) + 1);
         const list = colorsByPlace.get(pid) ?? [];
         for (const c of d.colors ?? []) if (!list.includes(c) && list.length < 4) list.push(c);
         colorsByPlace.set(pid, list);
@@ -45,7 +54,10 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
     const byId = new Map(all.map((p) => [p.id, p]));
     const get = (id: string) => byId.get(id);
     const out: MapPlace[] = [];
-    const toMap = (p: Place, lat: number, lon: number): MapPlace => ({
+    const toMap = (p: Place, lat: number, lon: number): MapPlace => {
+      const groups = p.kind === 'place' ? placeAncestry(p, get) : [];
+      const zone = (level: string) => (p.real ? groups.find((n) => n.key.startsWith(level + ':'))?.label : undefined);
+      return {
       id: p.id,
       name: p.name,
       lat,
@@ -58,8 +70,13 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
       colors: colorsByPlace.get(p.id) ?? [],
       // On ne peut déplacer un lieu imaginaire qu'après avoir touché son bouton « glisser » (évite les erreurs).
       draggable: p.kind === 'place' && !p.real && p.id === dragId,
-      groups: p.kind === 'place' ? placeAncestry(p, get) : [],
-    });
+      groups,
+      terrain: p.terrain ?? 'land',
+      dreams: dreamCount.get(p.id) ?? 0,
+      region: zone('state'),
+      country: zone('country'),
+    };
+    };
     for (const p of all) {
       if (onlyIds && !onlyIds.has(p.id)) continue;
       if (p.kind === 'vehicle') {
