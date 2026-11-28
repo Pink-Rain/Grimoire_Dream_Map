@@ -3,7 +3,7 @@
  * Les positions sont en latitude/longitude, même pour les lieux imaginaires : ça permet de mélanger
  * vrais lieux (coordonnées réelles, fixes) et lieux rêvés (posés où on veut) sur la même carte.
  */
-import { PLACE_SIZES, type Place, type PlaceRelationDir } from '../data/types';
+import { PLACE_SIZES, placeSizeMeters, type Place, type PlaceRelationDir } from '../data/types';
 
 const EARTH_MPP_Z0 = 156543.03392; // mètres par pixel au zoom 0, à l'équateur (tuiles de 256 px)
 const M_PER_DEG_LAT = 111_320;
@@ -12,8 +12,7 @@ export const MIN_ICON_PX = 16;
 export const MAX_ICON_PX = 180;
 
 export function sizeMeters(level: number): number {
-  const s = PLACE_SIZES.find((p) => p.level === Math.round(level)) ?? PLACE_SIZES[2];
-  return s.meters;
+  return placeSizeMeters(Number.isFinite(level) ? level : 3);
 }
 
 export function metersPerPixel(zoom: number, lat: number): number {

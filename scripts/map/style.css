@@ -158,6 +158,81 @@ body {
   outline: 2px solid #d48f52;
   outline-offset: 2px;
 }
+/* Pinceau : petit menu qui s'ouvre vers la gauche des boutons. */
+#zpaint[aria-pressed='true'] {
+  background: rgba(212, 143, 82, 0.35);
+  border-color: #f0c48f;
+}
+#paintbar {
+  position: absolute;
+  right: 66px;
+  top: 12px;
+  z-index: 801;
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 90px);
+  padding: 5px 8px;
+  border-radius: 22px;
+  border: 1px solid rgba(184, 149, 92, 0.55);
+  background: rgba(16, 14, 34, 0.92);
+  box-shadow: 0 4px 14px rgba(4, 3, 12, 0.6);
+  font-family: 'IM Fell English', Georgia, serif;
+}
+#paintbar.on {
+  display: flex;
+}
+#paintbar button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 17px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #e8dcc4;
+  font: 15px 'IM Fell English', Georgia, serif;
+  cursor: pointer;
+}
+#paintbar button svg,
+#paintbar button img {
+  width: 20px;
+  height: 20px;
+  color: #e8c48f;
+}
+#paintbar button:hover {
+  background: rgba(45, 39, 86, 0.95);
+}
+#paintbar button.on {
+  border-color: #d48f52;
+  background: rgba(212, 143, 82, 0.22);
+}
+#paintbar button.done {
+  background: rgba(212, 143, 82, 0.9);
+  color: #1a1530;
+}
+#paintbar button:focus-visible {
+  outline: 2px solid #d48f52;
+}
+#paintbar .psize {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #e8c48f;
+  font-size: 12px;
+}
+#paintbar input[type='range'] {
+  width: 90px;
+  accent-color: #d48f52;
+}
+#map.painting {
+  cursor: crosshair;
+}
+#map.painting .leaflet-marker-pane {
+  pointer-events: none;
+}
 /* Barre de zoom : glisser vite ou doucement (haut = plus près). */
 #zslide {
   position: relative;

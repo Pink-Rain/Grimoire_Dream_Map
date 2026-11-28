@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { appStore, useStoreVersion } from '../data/appStore';
-import { PLACE_SIZES, type Place, type PlaceRelationDir, type PlaceTerrain } from '../data/types';
+import { placeSizeLabel, type Place, type PlaceRelationDir, type PlaceTerrain } from '../data/types';
 import { DEFAULT_CENTER, defaultImaginaryPosition, relativePosition, suggestedIcon, suggestedSize } from '../map/geometry';
 import { placeUsage } from '../data/placeUsage';
 import { effectiveParentId, placeAncestry } from '../map/cluster';
@@ -79,26 +79,57 @@ export function PlaceChooser(props: { value: string | null; onChange: (id: strin
   );
 }
 
+const SIZE_STEPS = Array.from({ length: 13 }, (_, i) => 1 + i / 2);
+
+/** Taille d'un lieu : curseur de 1 (minuscule) à 7 (gigantesque), avec les entre-deux (1,5 ; 2,5…). */
 export function SizePicker(props: { value: number; onChange: (v: number) => void }) {
+  const [w, setW] = useState(0);
+  const value = Math.max(1, Math.min(7, Math.round(props.value * 2) / 2));
+  const frac = (value - 1) / 6;
+  const pick = (x: number) => {
+    if (!w) return;
+    const v = 1 + Math.round(Math.max(0, Math.min(1, x / w)) * 12) / 2;
+    if (v !== value) props.onChange(v);
+  };
   return (
-    <View style={styles.sizes} accessibilityRole="radiogroup" accessibilityLabel="Taille">
-      {PLACE_SIZES.map((s) => {
-        const on = s.level === props.value;
-        return (
-          <Pressable
-            key={s.level}
-            onPress={() => props.onChange(s.level)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            accessibilityLabel={s.label}
-            testID={`size-${s.level}`}
-            style={({ hovered }: PressState) => [styles.size, on && styles.sizeOn, hovered && !on && { backgroundColor: colors.surfaceHover }]}
-          >
-            <View style={[styles.sizeDot, { width: 6 + s.level * 4, height: 6 + s.level * 4, borderRadius: 20 }, on && { backgroundColor: colors.ochre }]} />
-            <Text style={[styles.sizeLabel, on && { color: colors.text }]}>{s.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={{ gap: 6 }}>
+      <Txt weight="semi" testID="size-label">
+        {placeSizeLabel(value)}
+      </Txt>
+      <View
+        style={styles.sizeTrack}
+        onLayout={(e) => setW(e.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
+        onResponderMove={(e) => pick(e.nativeEvent.locationX)}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="Taille sur la carte"
+        accessibilityValue={{ text: placeSizeLabel(value) }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => props.onChange(Math.max(1, Math.min(7, value + (e.nativeEvent.actionName === 'increment' ? 0.5 : -0.5))))}
+        testID="size-slider"
+      >
+        <View pointerEvents="none" style={styles.sizeLine} />
+        <View pointerEvents="none" style={[styles.sizeLineOn, { width: `${frac * 100}%` }]} />
+        {SIZE_STEPS.map((lv, i) => {
+          const d = 5 + (lv - 1) * 3.2;
+          return (
+            <View
+              key={lv}
+              pointerEvents="none"
+              style={[styles.sizeStep, { left: `${(i / 12) * 100}%`, width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, borderRadius: d }, lv <= value && { backgroundColor: colors.ochre }]}
+            />
+          );
+        })}
+        <View pointerEvents="none" style={[styles.sizeThumb, { left: `${frac * 100}%` }]} />
+      </View>
+      <View style={styles.sizeEnds} pointerEvents="none">
+        <Txt faint size={13}>Minuscule</Txt>
+        <Txt faint size={13}>Gigantesque</Txt>
+      </View>
     </View>
   );
 }
@@ -541,9 +572,11 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chosen: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   result: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, minHeight: 52 },
-  sizes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  size: { alignItems: 'center', justifyContent: 'flex-end', gap: 4, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, minWidth: 76, minHeight: 72, borderWidth: 1, borderColor: 'transparent', flexGrow: 1 },
-  sizeOn: { borderColor: colors.ochre, backgroundColor: colors.surfaceActive },
-  sizeDot: { backgroundColor: colors.faint },
+  sizeTrack: { height: 48, justifyContent: 'center', marginHorizontal: 14 },
+  sizeLine: { position: 'absolute', left: 0, right: 0, top: 23, height: 2, borderRadius: 1, backgroundColor: colors.border },
+  sizeLineOn: { position: 'absolute', left: 0, top: 23, height: 2, borderRadius: 1, backgroundColor: colors.ochre },
+  sizeStep: { position: 'absolute', top: 24, backgroundColor: colors.faint },
+  sizeThumb: { position: 'absolute', top: 24, width: 26, height: 26, marginLeft: -13, marginTop: -13, borderRadius: 13, borderWidth: 2, borderColor: colors.ochre, backgroundColor: 'rgba(212,143,82,0.18)' },
+  sizeEnds: { flexDirection: 'row', justifyContent: 'space-between' },
   sizeLabel: { color: colors.muted, fontFamily: fonts.body, fontSize: 13 },
 });
