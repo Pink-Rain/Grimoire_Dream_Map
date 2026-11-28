@@ -548,6 +548,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [x] v0.12.1 : zoom fluide.
 - [x] v0.12.0 : vraies côtes, rivage, rivières (format v10), barre de zoom, mini-carte PC, lacs corrigés.
 - [x] v0.11.0 : continents / îles / mers (format v9), noms automatiques et renommage, regroupements refaits
   (format v8), véhicules qui voyagent. Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
