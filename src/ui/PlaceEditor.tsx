@@ -6,6 +6,7 @@ import { appStore, useStoreVersion } from '../data/appStore';
 import { PLACE_SIZES, type Place, type PlaceRelationDir } from '../data/types';
 import { DEFAULT_CENTER, defaultImaginaryPosition, relativePosition, suggestedIcon, suggestedSize } from '../map/geometry';
 import { placeUsage } from '../data/placeUsage';
+import { effectiveParentId, placeAncestry } from '../map/cluster';
 import { searchPlaces, type GeoResult } from '../map/geocode';
 import { getLastMapView } from '../map/mapState';
 import { confirmAsync } from '../platform/dialogs';
@@ -124,6 +125,9 @@ export function PlaceEditor(props: {
   const [toId, setToId] = useState<string | null>(null);
   const [iconTouched, setIconTouched] = useState(false);
   const [showIcons, setShowIcons] = useState(false);
+  // « Fait partie de » : deviné depuis la position (« dans X », « au nord de X ») tant qu'on n'y touche pas.
+  const [parentId, setParentId] = useState<string | null>(null);
+  const [parentTouched, setParentTouched] = useState(false);
 
   // (Ré)initialise le formulaire à l'ouverture.
   useEffect(() => {
@@ -145,7 +149,30 @@ export function PlaceEditor(props: {
     setToId(p?.route?.toId ?? null);
     setIconTouched(!!p);
     setShowIcons(false);
+    setParentId(p?.parentId ?? null);
+    setParentTouched(p?.parentId !== undefined);
   }, [props.visible, props.placeId]);
+
+  const getPlace = (pid: string) => appStore.get('places', pid);
+  /** Parent deviné : « dans X » → X ; « au nord de X » → le parent de X. */
+  const autoParent = useMemo(() => {
+    if (placement !== 'relative' || !refId) return null;
+    const ref = appStore.get('places', refId);
+    if (!ref || ref.kind !== 'place') return null;
+    return dir === 'in' ? ref.id : effectiveParentId(ref, getPlace);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placement, refId, dir, props.visible]);
+  const shownParent = parentTouched ? parentId : autoParent;
+  // On ne peut pas ranger un lieu dans lui-même, ni dans un lieu qui est déjà dedans.
+  const notParents = useMemo(() => {
+    if (!existing) return [];
+    const key = `place:${existing.id}`;
+    return appStore
+      .list('places')
+      .filter((p) => p.id === existing.id || placeAncestry(p, getPlace).some((n) => n.key === key))
+      .map((p) => p.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existing?.id, props.visible]);
 
   // Recherche de vrais lieux (après une petite pause de frappe).
   const searchSeq = useRef(0);
@@ -206,7 +233,8 @@ export function PlaceEditor(props: {
         pos = defaultImaginaryPosition(ctx, { lat: v.lat, lon: v.lon });
       }
       const layer = relation?.dir === 'in' && ref ? Math.max(existing?.layer ?? 0, (ref.layer ?? 0) + 1) : existing?.layer;
-      appStore.save('places', id, { ...base, kind: 'place', real: false, ...pos, relation, layer });
+      const parent = parentTouched ? { parentId: parentId && !notParents.includes(parentId) ? parentId : null } : {};
+      appStore.save('places', id, { ...base, kind: 'place', real: false, ...pos, relation, layer, ...parent });
     }
     props.onSaved?.(id);
     props.onClose();
@@ -339,6 +367,23 @@ export function PlaceEditor(props: {
                     Il apparaîtra près des autres lieux du rêve. Fais-le glisser sur la carte pour le mettre où tu veux.
                   </Txt>
                 )}
+              </View>
+            )}
+
+            {mode === 'dream' && (
+              <View style={styles.block} testID="parent-block">
+                <Label>FAIT PARTIE DE</Label>
+                <PlaceChooser
+                  value={shownParent}
+                  onChange={(v) => {
+                    setParentTouched(true);
+                    setParentId(v || null);
+                  }}
+                  exclude={notParents}
+                  onlyPlaces
+                  placeholder="Chercher le lieu qui le contient…"
+                  testID="parent"
+                />
               </View>
             )}
 

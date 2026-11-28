@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { appStore, useStoreVersion } from '../data/appStore';
-import type { Place, PlaceAdmin } from '../data/types';
-import { adminFromAddress } from './cluster';
+import type { Place } from '../data/types';
+import { placeAncestry, type AreaNode } from './cluster';
 import { pointOnPath, pointOnRoute } from './geometry';
 import { iconBody } from './icons';
 
@@ -18,8 +18,8 @@ export interface MapPlace {
   icon: string;
   colors: string[];
   draggable: boolean;
-  /** Vrais lieux : quartier, ville… pour nommer les regroupements au dézoom. */
-  admin?: PlaceAdmin;
+  /** Zones dont le lieu fait partie (pays → … → lui-même), pour les regroupements au dézoom. Vide pour un véhicule. */
+  groups: AreaNode[];
 }
 
 /**
@@ -43,6 +43,7 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
     const onlyIds = filterDreamId ? new Set(appStore.get('dreams', filterDreamId)?.placeIds ?? []) : null;
     const all = appStore.list('places');
     const byId = new Map(all.map((p) => [p.id, p]));
+    const get = (id: string) => byId.get(id);
     const out: MapPlace[] = [];
     const toMap = (p: Place, lat: number, lon: number): MapPlace => ({
       id: p.id,
@@ -57,7 +58,7 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
       colors: colorsByPlace.get(p.id) ?? [],
       // On ne peut déplacer un lieu imaginaire qu'après avoir touché son bouton « glisser » (évite les erreurs).
       draggable: p.kind === 'place' && !p.real && p.id === dragId,
-      admin: p.real ? (p.admin ?? adminFromAddress(p.name, p.address)) : undefined,
+      groups: p.kind === 'place' ? placeAncestry(p, get) : [],
     });
     for (const p of all) {
       if (onlyIds && !onlyIds.has(p.id)) continue;

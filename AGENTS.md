@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **7**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **8**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -82,6 +82,9 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   la longueur du trajet, tirée au hasard à chaque ouverture de la carte).
 - v7 : `dreams.completedAt` (ISO) = moment où une note rapide a été complétée (« Compléter ce rêve », page de
   lecture et formulaire). Sert aux statistiques « notes rapides complétées » et au délai moyen. (v0.10.0)
+- v8 : `places.parentId` (id | null) = lieu dont celui-ci fait partie (« Fait partie de » dans le formulaire des
+  lieux imaginaires). Absent = deviné (`effectiveParentId`, src/map/cluster.ts) : « dans X » → X, « au nord de X »
+  → le parent de X. `null` = « aucun » choisi. Sert aux regroupements de la carte.
 
 ## Architecture
 
@@ -143,11 +146,23 @@ site/                     page de présentation (GitHub Pages) + politique de co
   seulement après avoir touché « glisser »** (`dragId`, demande de la personne).
 - Recherche de lieux : sur téléphone, en-tête `User-Agent` « GrimoireDreamMap » (sinon Photon/Nominatim répondent
   403) ; le message d'erreur donne la raison.
-- Regroupement au dézoom (v0.8.0, `declutter` dans runtime.js) : quand des lieux (nom compris) se chevauchent à
-  l'écran, on garde le plus gros (lieu choisi d'abord, puis taille, puis `layer`) avec une pastille « ×N » ; les
-  autres sont retirés de la carte. Si tous sont réels, le nom devient leur zone commune la plus précise
-  (quartier → ville → département → région → pays, même logique que `src/map/cluster.ts`). Clic = zoom pour les
-  séparer. Les véhicules ne sont pas regroupés.
+- Regroupement au dézoom (refait après v0.10.0, demande de la personne) : chaque lieu a une **ascendance**
+  (`placeAncestry`, src/map/cluster.ts, testée) : vrai lieu = pays → région → département → ville → quartier
+  (`admin`) ; lieu imaginaire = ascendance de son parent (`effectiveParentId`) puis lui-même ; imaginaire sans
+  parent = « Terres rêvées ». Un vrai lieu qui EST une zone (le lieu « Montpellier ») se confond avec elle.
+  Les zones se comparent sans accents ni majuscules, par niveau + pays (un niveau manquant ne gêne pas).
+  `useMapPlaces` envoie `groups` à la carte ; `declutter` (runtime.js) : tant que deux éléments se chevauchent à
+  l'écran, on fusionne la paire dont la zone commune est **la plus précise** (seulement ces deux-là : on ne
+  cache que ce qui gêne) ; le regroupement porte le nom de la zone (petites capitales), ou du lieu parent
+  (« Cité de verre ×3 »). Sans zone commune : « France · Terres rêvées ». Représentant : lieu choisi, sinon le
+  lieu qui est la zone, sinon le plus gros. Les **véhicules rejoignent le regroupement qu'ils touchent** (sauf
+  le véhicule choisi). Clic = zoom pour séparer.
+- Anciens vrais lieux sans `admin` : redemandés une fois en ligne (`src/map/adminRepair.ts`, Nominatim
+  `reverse`, 1 par seconde, précision selon la taille du lieu), à l'ouverture de la carte.
+- **À venir (brainstorm validé en partie)** : continents / îles / océans dessinés d'après les lieux (choix
+  Terre · Île · Eau sur chaque lieu ; deux îles voisines ne se soudent pas ; un grand lieu « Eau » = mer
+  intérieure ; continents et océans nommables). Vrais lieux d'un même pays : reliés par défaut, mais la personne
+  veut pouvoir séparer (« un océan entre Montpellier et Paris dans mon monde ») — juste milieu à valider.
 - Dessins : 900 icônes game-icons.net (CC BY 3.0, crédit dans Réglages › À propos), triées dans
   `scripts/icon-catalog.json` (label, catégorie, mots-clés FR). Mots-clés en plus : `EXTRA_KEYWORDS` du générateur.
   Pas de dessin « place de ville / village » chez game-icons : « place » trouve fontaine, obélisque, tour de
@@ -452,6 +467,9 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [x] Regroupements de la carte refaits (ascendance des lieux, format v8 `parentId`, véhicules dans les packs,
+  réparation des anciens lieux) — pas encore publié.
+- [ ] Continents / îles / océans sur la carte.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
 - [ ] Mises à jour « éclair » Android (EAS Update) — la personne le veut à terme.

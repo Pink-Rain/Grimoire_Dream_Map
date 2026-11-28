@@ -8,6 +8,8 @@ import { confirmAsync } from '../platform/dialogs';
 import { PLACE_SIZES } from '../data/types';
 import { DreamMap } from '../map/DreamMap';
 import { useMapPlaces } from '../map/useMapPlaces';
+import { effectiveParentId } from '../map/cluster';
+import { useAdminRepair } from '../map/adminRepair';
 import { Button, IconButton, Title, Txt, type PressState } from './components';
 import { formatShortDate } from './dates';
 import { PlaceIcon } from './IconPicker';
@@ -51,6 +53,9 @@ export function MapScreen(props: {
     : [];
 
   const usage = place ? placeUsage(place.id) : null;
+  const parentId = place && !place.real ? effectiveParentId(place, (id) => appStore.get('places', id)) : null;
+  const parentName = parentId && !(place?.relation?.dir === 'in' && place.relation.placeId === parentId) ? appStore.get('places', parentId)?.name : null;
+  useAdminRepair();
   async function removePlace() {
     if (!place || !usage?.deletable) return;
     const ok = await confirmAsync(place.kind === 'vehicle' ? 'Supprimer ce véhicule ?' : 'Supprimer ce lieu ?', `« ${place.name} » disparaîtra de la carte.`, 'Supprimer');
@@ -91,6 +96,11 @@ export function MapScreen(props: {
         {place.relation && (
           <Txt muted size={15}>
             {REL[place.relation.dir]} {appStore.get('places', place.relation.placeId)?.name ?? '…'}
+          </Txt>
+        )}
+        {!!parentName && (
+          <Txt muted size={15} testID="place-parent">
+            Fait partie de {parentName}
           </Txt>
         )}
         {place.kind === 'vehicle' && place.route && (

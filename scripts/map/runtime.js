@@ -226,63 +226,139 @@
   }
 
   // ------------------------------------------------------------ Regroupement au dézoom
-  // Quand des lieux se chevauchent, on ne garde que le plus gros (le lieu choisi passe toujours devant) ;
-  // pour de vrais lieux, le regroupement prend le nom de leur zone commune : quartier → ville →
-  // département → région → pays (même logique que src/map/cluster.ts).
-  var ADMIN_LEVELS = ['district', 'city', 'county', 'state', 'country'];
-  function commonArea(admins) {
-    var list = admins.filter(Boolean);
-    if (list.length < 2) return null;
-    for (var i = 0; i < ADMIN_LEVELS.length; i++) {
-      var k = ADMIN_LEVELS[i];
-      var v = list[0][k];
-      if (v && list.every(function (a) { return a[k] === v; })) return v;
-    }
-    return null;
-  }
-  function footprint(place, zoom) {
-    var px = iconPx(place.size, zoom);
-    // Les noms s'écrivent sous le dessin : ils prennent de la place en largeur.
-    return { w: px >= 28 ? Math.max(px, 120) : px, h: px + (px >= 28 ? 22 : 0) };
+  // Chaque lieu connaît ses zones (`groups` : pays → région → département → ville → quartier → lieux parents →
+  // lui-même ; voir src/map/cluster.ts). Quand deux dessins se chevauchent, on les range sous leur zone commune
+  // la plus précise — en commençant toujours par les zones les plus précises : on passe ainsi de la ville au
+  // département, à la région, au pays. Un regroupement porte toujours le nom de sa zone, jamais celui d'un lieu
+  // au hasard (sauf si la zone EST un lieu : « Cité de verre ×3 »). Les véhicules rejoignent le regroupement
+  // qu'ils touchent.
+  function footprint(px, label) {
+    if (px < 28 || !label) return { w: px, h: px };
+    // Le nom s'écrit sous le dessin : il prend de la place en largeur.
+    var fontPx = Math.max(12, Math.min(22, Math.round(px * 0.2)));
+    return { w: Math.max(px, Math.min(260, label.length * fontPx * 0.56 + 12)), h: px + fontPx + 8 };
   }
   function priority(a, b) {
     if ((a.id === selectedId) !== (b.id === selectedId)) return a.id === selectedId ? -1 : 1;
-    if ((a.kind === 'vehicle') !== (b.kind === 'vehicle')) return a.kind === 'vehicle' ? 1 : -1;
     if (b.size !== a.size) return b.size - a.size;
     if ((b.layer || 0) !== (a.layer || 0)) return (b.layer || 0) - (a.layer || 0);
     return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
   }
+  /** Zone commune la plus précise de deux ascendances (même logique que commonNode, src/map/cluster.ts). */
+  function commonNode(a, b) {
+    var best = null;
+    for (var i = 0; i < a.length; i++) {
+      var n = a[i];
+      if (best && n.rank <= best.rank) continue;
+      for (var j = 0; j < b.length; j++) if (b[j].key === n.key) { best = n; break; }
+    }
+    return best;
+  }
+  function selfKey(c) {
+    var g = c.place.groups || [];
+    return g.length ? g[g.length - 1].key : 'place:' + c.place.id;
+  }
+  /** Le lieu qui représente un regroupement : le lieu choisi, sinon le lieu qui EST la zone, sinon le plus gros. */
+  function pickLead(members, node) {
+    var sorted = members.slice().sort(function (a, b) { return priority(a.place, b.place); });
+    if (sorted[0].place.id === selectedId) return sorted[0];
+    if (node) for (var i = 0; i < sorted.length; i++) if (selfKey(sorted[i]) === node.key) return sorted[i];
+    return sorted[0];
+  }
+  /** Nom d'un regroupement sans zone commune : les grandes zones de ses lieux (« France · Japon »). */
+  function mixedLabel(members) {
+    var count = {};
+    var names = [];
+    for (var i = 0; i < members.length; i++) {
+      var g = members[i].place.groups;
+      var top = g && g.length ? g[0].label : members[i].place.name;
+      if (!count[top]) names.push(top);
+      count[top] = (count[top] || 0) + 1;
+    }
+    names.sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); });
+    return names.length <= 2 ? names.join(' · ') : names.slice(0, 2).join(', ') + ' +' + (names.length - 2);
+  }
+  function makeItem(members, node, zoom) {
+    var lead = pickLead(members, node);
+    var single = members.length === 1;
+    var label = single ? lead.place.name : node ? node.label : mixedLabel(members);
+    var px = iconPx(lead.place.size, zoom);
+    if (!single) px = Math.max(px, 30);
+    // Ascendance du regroupement : celle de sa zone (on ne peut plus descendre plus bas).
+    var path = single ? lead.place.groups || [] : [];
+    if (!single && node) {
+      var g = lead.place.groups || [];
+      for (var i = 0; i < g.length; i++) {
+        path.push(g[i]);
+        if (g[i].key === node.key) break;
+      }
+    }
+    return {
+      members: members,
+      lead: lead,
+      node: single ? null : node,
+      label: label,
+      path: path,
+      pt: map.latLngToLayerPoint(lead.marker.getLatLng()),
+      fp: footprint(px, px >= 28 || !single ? label : ''),
+    };
+  }
+  function overlaps(a, b) {
+    return Math.abs(a.pt.x - b.pt.x) < (a.fp.w + b.fp.w) / 2 * 0.85 && Math.abs(a.pt.y - b.pt.y) < (a.fp.h + b.fp.h) / 2 * 0.85;
+  }
   function declutter() {
     var zoom = map.getZoom();
-    var list = [];
-    for (var id in markers) list.push(markers[id]);
-    list.sort(function (a, b) { return priority(a.place, b.place); });
-    var groups = [];
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      var pt = map.latLngToLayerPoint(c.marker.getLatLng());
-      var fp = footprint(c.place, zoom);
+    var items = [];
+    var vehicles = [];
+    var free = [];
+    for (var id in markers) {
+      var c = markers[id];
+      if (c.marker._dragging) free.push(c);
+      else if (c.place.kind === 'vehicle') vehicles.push(c);
+      else items.push(makeItem([c], null, zoom));
+    }
+    // On regroupe d'abord les chevauchements qui ont la zone commune la plus précise, un à la fois.
+    for (var guard = 0; guard < 2000; guard++) {
+      var best = null;
+      for (var i = 0; i < items.length; i++) {
+        for (var j = i + 1; j < items.length; j++) {
+          if (!overlaps(items[i], items[j])) continue;
+          var node = commonNode(items[i].path, items[j].path);
+          var rank = node ? node.rank : -1;
+          if (!best || rank > best.rank) best = { i: i, j: j, node: node, rank: rank };
+        }
+      }
+      if (!best) break;
+      // On ne cache que ce qui gêne : les deux qui se chevauchent. Le regroupement prend le nom de leur zone
+      // commune ; s'il touche ensuite un autre lieu de la même zone, celui-ci le rejoindra au tour suivant.
+      var merged = items[best.i].members.concat(items[best.j].members);
+      var keep = [];
+      for (var k = 0; k < items.length; k++) if (k !== best.i && k !== best.j) keep.push(items[k]);
+      keep.push(makeItem(merged, best.node, zoom));
+      items = keep;
+    }
+    // Véhicules : ils rejoignent le regroupement qu'ils touchent (sauf le véhicule choisi).
+    for (var v = 0; v < vehicles.length; v++) {
+      var vc = vehicles[v];
+      var vi = makeItem([vc], null, zoom);
       var host = null;
-      if (c.place.kind !== 'vehicle' && !c.marker._dragging) {
-        for (var j = 0; j < groups.length; j++) {
-          var g = groups[j];
-          if (g.lead.place.kind === 'vehicle') continue;
-          if (Math.abs(g.pt.x - pt.x) < (g.fp.w + fp.w) / 2 * 0.85 && Math.abs(g.pt.y - pt.y) < (g.fp.h + fp.h) / 2 * 0.85) {
-            host = g;
+      if (vc.place.id !== selectedId) {
+        for (var h = 0; h < items.length; h++) {
+          if (items[h].members.length > 1 && overlaps(items[h], vi)) {
+            host = items[h];
             break;
           }
         }
       }
-      if (host) host.members.push(c);
-      else groups.push({ lead: c, pt: pt, fp: fp, members: [c] });
+      if (host) host.members.push(vc);
+      else free.push(vc);
     }
-    for (var k = 0; k < groups.length; k++) {
-      var gr = groups[k];
-      var real = gr.members.filter(function (m) { return m.place.real; }).map(function (m) { return m.place.admin; });
-      var area = gr.members.length > 1 && real.length === gr.members.length ? commonArea(real) : null;
-      var info = { count: gr.members.length, area: !!area, label: area || gr.lead.place.name, members: gr.members };
-      for (var n = 0; n < gr.members.length; n++) {
-        var m = gr.members[n];
+    for (var f = 0; f < free.length; f++) items.push({ members: [free[f]], lead: free[f], node: null, label: free[f].place.name });
+    for (var n = 0; n < items.length; n++) {
+      var gr = items[n];
+      var info = { count: gr.members.length, area: gr.members.length > 1 && (!gr.node || gr.node.area), label: gr.label, members: gr.members };
+      for (var q = 0; q < gr.members.length; q++) {
+        var m = gr.members[q];
         var lead = m === gr.lead;
         m.group = lead ? info : null;
         m.hidden = !lead;

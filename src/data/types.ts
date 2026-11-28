@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -134,6 +134,12 @@ export interface Place extends BaseRecord {
   route?: { fromId: string; toId: string; points?: [number, number][] };
   /** (v5) Lieux réels : quartier, ville, département, région, pays (pour regrouper sur la carte au dézoom). */
   admin?: PlaceAdmin;
+  /**
+   * (v8) Lieu dont celui-ci fait partie (« la gare Saint-Roch est dans Montpellier ») : sert à ranger les lieux
+   * dans des regroupements au dézoom. Absent = deviné (« dans X » → X ; « au nord de X » → le parent de X) ;
+   * null = choisi « aucun ».
+   */
+  parentId?: string | null;
 }
 
 export interface PlaceAdmin {
