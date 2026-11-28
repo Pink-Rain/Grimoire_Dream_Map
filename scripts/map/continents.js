@@ -109,33 +109,53 @@
     var pane = map.createPane('continents');
     pane.style.zIndex = 350;
     pane.style.pointerEvents = 'none';
-    var canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated', pane);
-    var drawnBounds = null;
+    // Deux toiles : la nouvelle apparaît en fondu par-dessus l'ancienne (rien ne saute d'un coup).
+    function sheet() {
+      var cv = L.DomUtil.create('canvas', 'leaflet-zoom-animated', pane);
+      cv.style.opacity = '0';
+      cv.style.transition = 'opacity 0.25s ease';
+      return { cv: cv, bounds: null, zoom: null };
+    }
+    var sheets = [sheet(), sheet()], cur = 0, canvas = sheets[0].cv;
+    function reveal(sh) {
+      var old = sheets[cur];
+      cur = sheets.indexOf(sh);
+      sh.cv.style.zIndex = '2';
+      old.cv.style.zIndex = '1';
+      sh.cv.style.opacity = '1';
+      if (old !== sh) old.cv.style.opacity = '0'; // fondu enchaîné : l'ancienne s'efface pendant que la nouvelle apparaît
+    }
     var areas = [];
     var labels = []; // noms dessinés (pour les toucher), en coordonnées de calque
     var stainCache = {};
     var pending = false;
 
-    var drawnZoom = null;
-    // Zoom sans animation (barre de zoom, pincement) : la toile suit en s'étirant, en attendant d'être redessinée.
+    // Zoom sans animation (barre de zoom, pincement) : les toiles suivent en s'étirant, en attendant d'être redessinées.
     map.on('zoom', function () {
-      if (!drawnBounds || drawnZoom === null) return;
-      L.DomUtil.setTransform(canvas, map.latLngToLayerPoint(drawnBounds.getNorthWest()), map.getZoomScale(map.getZoom(), drawnZoom));
+      if (map._animatingZoom) return;
+      sheets.forEach(function (sh) {
+        if (sh.bounds) L.DomUtil.setTransform(sh.cv, map.latLngToLayerPoint(sh.bounds.getNorthWest()), map.getZoomScale(map.getZoom(), sh.zoom));
+      });
     });
     map.on('zoomanim', function (e) {
-      if (!drawnBounds) return;
-      var scale = map.getZoomScale(e.zoom);
-      var offset = map._latLngBoundsToNewLayerBounds(drawnBounds, e.zoom, e.center).min;
-      L.DomUtil.setTransform(canvas, offset, scale);
+      sheets.forEach(function (sh) {
+        if (!sh.bounds) return;
+        L.DomUtil.setTransform(sh.cv, map._latLngBoundsToNewLayerBounds(sh.bounds, e.zoom, e.center).min, map.getZoomScale(e.zoom, sh.zoom));
+      });
     });
 
+    // Redessiné un court instant après le dernier mouvement (pendant un zoom à la molette, on attend la fin).
+    var waitTimer = null;
     function schedule() {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () {
-        pending = false;
-        draw();
-      });
+      clearTimeout(waitTimer);
+      waitTimer = setTimeout(function () {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () {
+          pending = false;
+          draw();
+        });
+      }, 70);
     }
 
     // ---------------------------------------------------------------- Le champ de terre
@@ -607,13 +627,15 @@
       var gw = F.gw, gh = F.gh;
       var PW = Math.round(W * dpr), PH = Math.round(H * dpr);
 
+      var sh = sheets[1 - cur];
+      canvas = sh.cv;
       canvas.width = PW;
       canvas.height = PH;
       canvas.style.width = W + 'px';
       canvas.style.height = H + 'px';
       L.DomUtil.setPosition(canvas, topLeft);
-      drawnBounds = L.latLngBounds(map.layerPointToLatLng(topLeft), map.layerPointToLatLng(topLeft.add([W, H])));
-      drawnZoom = zoom;
+      sh.bounds = L.latLngBounds(map.layerPointToLatLng(topLeft), map.layerPointToLatLng(topLeft.add([W, H])));
+      sh.zoom = zoom;
       var g = canvas.getContext('2d');
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
@@ -656,6 +678,7 @@
         strokeSegs(g, contour(F, T));
         g.restore();
         labels = [];
+        reveal(sh);
         return;
       }
       // 1. Mer étoilée (les étoiles ne se posent pas sur la terre).
@@ -808,6 +831,7 @@
       // 7. Les noms.
       labels = names(F, items, topLeft, W, H, zoom);
       drawLabels(g, labels, topLeft);
+      reveal(sh);
     }
 
     // ---------------------------------------------------------------- Noms automatiques
