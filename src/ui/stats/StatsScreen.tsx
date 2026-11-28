@@ -1,7 +1,7 @@
 /**
  * Écran « Statistiques » : onglets (Rêves, Sommeil, Croisées, Lieux, Personnes), période (30 jours, 6 mois,
- * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules (mosaïque sur PC). Rêves et Sommeil sont remplis pour
- * l'instant.
+ * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules (mosaïque sur PC). Rêves, Sommeil et Croisées sont
+ * remplis pour l'instant.
  */
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -48,6 +48,8 @@ import {
 } from './SleepModules';
 import { hm, prepareSleeps, sleepsIn, type SSleep } from '../../stats/sleepStats';
 import { MOOD_LEVEL_IMAGES } from '../../stats/dreamStats';
+import { linkNights, nightsIn } from '../../stats/crossStats';
+import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModules';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
 const TABS: { value: StatsTab; label: string }[] = [
@@ -77,7 +79,8 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
   const all = prepareDreams(appStore.list('dreams'));
   const sleeps = prepareSleeps(appStore.list('sleeps'));
   const allNights = sleeps.filter((x) => !x.nap);
-  const first = (tab === 'sleep' ? sleeps[0]?.date : all[0]?.date) ?? today;
+  const crossFirst = [sleeps[0]?.date, all[0]?.date].filter((x): x is string => !!x).sort()[0];
+  const first = (tab === 'sleep' ? sleeps[0]?.date : tab === 'cross' ? crossFirst : all[0]?.date) ?? today;
   const range = periodRange(kind, anchor, first, today);
   const prev = previousRange(kind, range);
   const cur = inPeriod(all, range);
@@ -119,6 +122,27 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
       if (ids.length) setSheet({ title, ids, sleep: true });
     },
   };
+  const linked = useMemo(() => linkNights(sleeps, all), [sleeps, all]);
+  const curLinked = nightsIn(linked, range);
+  const prevLinked = prev ? nightsIn(linked, prev) : [];
+  const xctx: CrossCtxT = {
+    kind,
+    range,
+    today,
+    prevName: previousName(kind, prev),
+    nights: curLinked.filter((x) => !x.s.nap),
+    naps: curLinked.filter((x) => x.s.nap),
+    prevNights: prevLinked.filter((x) => !x.s.nap),
+    prevNaps: prevLinked.filter((x) => x.s.nap),
+    hasPrev: !!prev,
+    phone: props.phone,
+    openNights: (title, ids) => {
+      if (ids.length) setSheet({ title, ids, sleep: true });
+    },
+    openDreams: (title, ids) => {
+      if (ids.length) setSheet({ title, ids });
+    },
+  };
   const layoutKey = `${tab}|${kind}|${range.start}|${Math.round(inner())}`;
   const pad = props.phone ? 12 : 24;
   const innerW = inner();
@@ -142,7 +166,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                 </Pressable>
               ))}
             </View>
-            {(tab === 'dreams' || tab === 'sleep') && (
+            {(tab === 'dreams' || tab === 'sleep' || tab === 'cross') && (
               <>
                 <View style={{ flex: 1 }} />
                 <View style={styles.seg}>
@@ -179,6 +203,19 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                     ))}
                   </Mosaic>
                 </SleepCtx.Provider>
+              </Ctx.Provider>
+            )
+          ) : tab === 'cross' ? (
+            width === 0 ? null : (
+              <Ctx.Provider value={ctx}>
+                <CrossCtx.Provider value={xctx}>
+                  <CrossKpis />
+                  <Mosaic cols={twoCols ? 2 : 1} colW={colW} gap={18} layoutKey={layoutKey} testID="cross-mosaic">
+                    {CROSS_MODULES.map((M, i) => (
+                      <M key={i} w={content(colW)} />
+                    ))}
+                  </Mosaic>
+                </CrossCtx.Provider>
               </Ctx.Provider>
             )
           ) : tab !== 'dreams' ? (
