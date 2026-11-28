@@ -244,7 +244,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   chiffres clés, par jour / mois / trimestre, croisements) et `sleepStats.ts` (sommeil : `prepareSleeps`, nuits /
   siestes, horloge, croisements, effet des facteurs). Tests : `dreamStats.test.ts`, `sleepStats.test.ts`.
 - Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes — Rêves et
-  Sommeil sont remplis, les autres disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
+  Sommeil et Croisées sont remplis, Lieux et Personnes disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
   rêves / sommeils concernés quand on touche une barre / case / ligne / anneau → ouvre la page du rêve ou du
   sommeil). Modules : src/ui/stats/DreamModules.tsx et SleepModules.tsx, dessins réutilisables :
   src/ui/stats/charts.tsx, briques : src/ui/stats/kit.tsx, mosaïque : src/ui/stats/Mosaic.tsx.
@@ -304,6 +304,34 @@ site/                     page de présentation (GitHub Pages) + politique de co
   les facteurs × toutes les mesures » = tableau de pastilles de Harvey (vert ▲ mieux, rose ▼ moins bien).
 - Dans chaque module, les croisements rangés ailleurs sont affichés grisés avec le nom du module où les trouver.
   Jamais de croisement avec les lieux ou personnes des rêves, ni rêves ↔ sommeil ici (onglet Croisées).
+
+### Onglet Croisées (rêves × sommeil)
+
+- Calculs : `src/stats/crossStats.ts` (+ tests). **Lien rêve ↔ sommeil** : le `sleepId` du rêve ; à défaut (anciens
+  rêves), la seule nuit (hors sieste) qui finit le jour du rêve. Rêve lié à un sommeil supprimé : ignoré.
+  Rêves de sieste = rêves liés à une sieste. Écran : `src/ui/stats/CrossModules.tsx`.
+- **Délai réveil → note** = heure de création du rêve (note rapide ou rêve complet) − heure de réveil du sommeil
+  (date du coucher + `wakeTime`, heure locale) ; notes prises plus de 30 min avant le réveil noté : ignorées.
+  « Rêve complet » = `completedAt` (v7), sinon l'heure de création d'un rêve complet ; une note rapide jamais
+  complétée n'a pas d'heure « complet » (le module le dit tant qu'aucun `completedAt` n'existe).
+- Ordre : **récap « Rêves et sommeil, en bref »** (6 chiffres sur **une seule ligne** sur PC, 2 par ligne au
+  téléphone ; ▲▼ vs la période d'avant) puis la mosaïque : jour par jour, nuits avec ou sans rêve, du réveil à
+  la note, lucides et réveils, lucidité selon le sommeil, humeur rêve × réveil, énergie selon le rêve, humeur du
+  rêve selon la nuit, siestes.
+- Choix de la personne (maquette « Croisées ») :
+  - Jour par jour = **calendrier en cercle** (un rayon par jour en 30 j et 1 an, par semaine en 6 mois, par mois
+    en Tout ; anneau extérieur = qualité de la nuit, pétale intérieur = humeur du rêve, longueur = clarté).
+  - Nuits avec ou sans rêve = **phases de lune** (une lune par cas, pleine = toutes les nuits avec un rêve),
+    selon réveils / durée / qualité / heure du lever / facteurs (8 plus fréquents).
+  - Du réveil à la note = **courbe de répartition** sur toutes les périodes (première note et rêve complet).
+  - Lucides et réveils = **arbre de fréquences** sur 100 nuits.
+  - Lucidité selon le sommeil = **barres divergentes** (facteurs, durée, heure du lever, sieste ou nuit).
+  - Humeur du rêve × humeur au réveil = **flux** (Sankey). Énergie selon le rêve = **tableau** (humeur,
+    lucidité, clarté). Humeur du rêve selon la nuit = **crêtes** (qualité, durée, réveils, facteurs) ; remplace
+    « cauchemars et mauvais rêves ». Siestes = **radar** (longueur, lucidité, humeur, clarté : sieste · nuit).
+  - Supprimé : atmosphère / genre / rêves récurrents selon la veille.
+- Petits groupes (« peu de nuits » / « peu de rêves ») grisés et exclus des phrases ; phrases de repli quand
+  l'écart est trop faible. Toucher → liste des nuits ou des rêves → page de lecture.
 
 ## Synchro Google Drive
 
@@ -426,7 +454,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   + **Statistiques › Rêves** (voir la section « Statistiques ») et format v7 (`dreams.completedAt`).
   + **Statistiques › Sommeil**, mise en page **mosaïque** sur PC pour les deux onglets, nouvel ordre des modules,
   sieste = coucher entre 11 h et 19 h.
-- [ ] Statistiques Croisées, Lieux, Personnes : maquettes en cours avec la personne.
+  + **Statistiques › Croisées** (rêves × sommeil, voir « Onglet Croisées »).
+- [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
 - [ ] Mises à jour « éclair » Android (EAS Update) — la personne le veut à terme.
