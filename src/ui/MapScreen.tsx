@@ -1,6 +1,6 @@
 import { AppIcon, type AppIconName } from './AppIcon';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { appStore, useStoreVersion } from '../data/appStore';
 import { placeUsage, placeUsageReason } from '../data/placeUsage';
@@ -8,7 +8,10 @@ import { confirmAsync } from '../platform/dialogs';
 import { PLACE_SIZES } from '../data/types';
 import { DreamMap } from '../map/DreamMap';
 import { useMapPlaces } from '../map/useMapPlaces';
-import { Button, IconButton, Title, Txt, type PressState } from './components';
+import { effectiveParentId } from '../map/cluster';
+import { useAdminRepair } from '../map/adminRepair';
+import { Button, Field, IconButton, Title, Txt, type PressState } from './components';
+import { DetailSheet } from './DetailSheet';
 import { formatShortDate } from './dates';
 import { PlaceIcon } from './IconPicker';
 import { PlaceEditor, placeModeLabel } from './PlaceEditor';
@@ -30,6 +33,27 @@ export function MapScreen(props: {
   // Dessin du trajet d'un véhicule : chaque touche sur la carte ajoute un point.
   const [draw, setDraw] = useState<{ id: string; points: [number, number][] } | null>(null);
   const places = useMapPlaces(null, dragId);
+  const version = useStoreVersion();
+  const areas = useMemo(
+    () => appStore.list('areas').map((a) => ({ id: a.id, kind: a.kind, placeId: a.placeId, autoName: a.autoName, name: a.name, createdAt: a.createdAt })),
+    [version],
+  );
+  // Renommer une terre ou une eau (on touche son nom sur la carte).
+  const [areaEdit, setAreaEdit] = useState<{ kind: 'land' | 'water'; placeId?: string; autoName: string; name: string; areaId: string | null } | null>(null);
+  const [areaDraft, setAreaDraft] = useState('');
+  function closeArea() {
+    const a = areaEdit;
+    setAreaEdit(null);
+    if (!a) return;
+    const name = areaDraft.trim();
+    if (!name || name === a.name) return;
+    if (name === a.autoName) {
+      if (a.areaId) appStore.remove('areas', a.areaId);
+      return;
+    }
+    if (a.areaId) appStore.save('areas', a.areaId, { name });
+    else appStore.save('areas', appStore.newId(), a.kind === 'land' ? { kind: 'land', placeId: a.placeId, name } : { kind: 'water', autoName: a.autoName, name });
+  }
   const setSelected = (id: string | null) => {
     if (draw) return; // pendant le dessin, la carte sert à poser les points
     setSelectedRaw(id);
@@ -51,6 +75,9 @@ export function MapScreen(props: {
     : [];
 
   const usage = place ? placeUsage(place.id) : null;
+  const parentId = place && !place.real ? effectiveParentId(place, (id) => appStore.get('places', id)) : null;
+  const parentName = parentId && !(place?.relation?.dir === 'in' && place.relation.placeId === parentId) ? appStore.get('places', parentId)?.name : null;
+  useAdminRepair();
   async function removePlace() {
     if (!place || !usage?.deletable) return;
     const ok = await confirmAsync(place.kind === 'vehicle' ? 'Supprimer ce véhicule ?' : 'Supprimer ce lieu ?', `« ${place.name} » disparaîtra de la carte.`, 'Supprimer');
@@ -78,6 +105,7 @@ export function MapScreen(props: {
           </Title>
           <Txt faint size={14}>
             {placeModeLabel(place)} · {PLACE_SIZES.find((s) => s.level === place.size)?.label}
+            {place.terrain === 'island' ? ' · Île' : place.terrain === 'water' ? ' · Dans l’eau' : ''}
           </Txt>
         </View>
         <IconButton image="fermer" size={18} label="Fermer la fiche" onPress={() => setSelected(null)} testID="place-panel-close" />
@@ -91,6 +119,11 @@ export function MapScreen(props: {
         {place.relation && (
           <Txt muted size={15}>
             {REL[place.relation.dir]} {appStore.get('places', place.relation.placeId)?.name ?? '…'}
+          </Txt>
+        )}
+        {!!parentName && (
+          <Txt muted size={15} testID="place-parent">
+            Fait partie de {parentName}
           </Txt>
         )}
         {place.kind === 'vehicle' && place.route && (
@@ -179,8 +212,33 @@ export function MapScreen(props: {
         route={draw ? draw.points : place?.kind === 'vehicle' ? vehicleLine(place) : null}
         drawing={!!draw}
         onTap={(lat, lon) => draw && setDraw({ ...draw, points: [...draw.points, [lat, lon]] })}
+        areas={areas}
+        onArea={(a) => {
+          if (draw) return;
+          setAreaEdit(a);
+          setAreaDraft(a.name);
+        }}
       />
       {panel}
+      <DetailSheet visible={!!areaEdit} title={areaEdit?.kind === 'land' ? 'Nom de cette terre' : 'Nom de cette eau'} phone={props.phone} onClose={closeArea} testID="area-sheet">
+        <Field value={areaDraft} onChangeText={setAreaDraft} placeholder={areaEdit?.autoName} onSubmitEditing={closeArea} autoFocus testID="area-name" />
+        {!!areaEdit && (
+          <Txt faint size={14}>
+            Nom automatique : {areaEdit.autoName}
+          </Txt>
+        )}
+        {!!areaEdit?.areaId && (
+          <Button
+            label="Revenir au nom automatique"
+            variant="ghost"
+            onPress={() => {
+              appStore.remove('areas', areaEdit.areaId!);
+              setAreaEdit(null);
+            }}
+            testID="area-auto"
+          />
+        )}
+      </DetailSheet>
       <PlaceEditor visible={!!editing} placeId={editing} onClose={() => setEditing(null)} onDeleted={() => setSelected(null)} />
     </View>
   );

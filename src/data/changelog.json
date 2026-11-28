@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.11.0",
+    "date": "2026-11-28",
+    "changes": [
+      "La carte a maintenant des continents, des îles et des mers. La terre n’apparaît que là où tu as rêvé : deux lieux proches se rejoignent, deux lieux lointains restent séparés par la mer. Ton monde grandit au fil de tes rêves.",
+      "Dans la fiche d’un lieu, choisis « Terre », « Île » ou « Eau ». Une île reste toujours entourée d’eau, même à côté d’une autre. Un lieu « Eau » creuse un lac ou une mer, même au milieu d’une terre.",
+      "Les terres et les mers se nomment toutes seules, d’après tes lieux : Terres d’Occitanie, Terres de la Cité de verre, Îles aux lanternes, Mer du Milieu… Touche un nom pour le changer.",
+      "Les taches de couleur des lieux s’arrêtent maintenant au bord de l’eau.",
+      "Les regroupements de lieux quand on dézoome sont refaits : on passe proprement de la ville au département, à la région, puis au pays. Les véhicules entrent dans les regroupements, et les lieux imaginaires prennent le nom de leur terre.",
+      "Un lieu imaginaire peut faire partie d’un autre lieu (« Fait partie de » dans sa fiche) : la tour dans le palais, le palais dans la Cité de verre.",
+      "Les véhicules voyagent doucement sur leur trajet, selon l’heure : quand tu reviens sur la carte, ils ont avancé. Ils s’arrêtent quand tu les touches."
+    ]
+  },
+  {
     "version": "0.10.0",
     "date": "2026-11-28",
     "changes": [

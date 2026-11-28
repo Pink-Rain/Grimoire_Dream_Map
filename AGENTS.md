@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **7**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **9**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -82,6 +82,13 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   la longueur du trajet, tirée au hasard à chaque ouverture de la carte).
 - v7 : `dreams.completedAt` (ISO) = moment où une note rapide a été complétée (« Compléter ce rêve », page de
   lecture et formulaire). Sert aux statistiques « notes rapides complétées » et au délai moyen. (v0.10.0)
+- v8 : `places.parentId` (id | null) = lieu dont celui-ci fait partie (« Fait partie de » dans le formulaire des
+  lieux imaginaires). Absent = deviné (`effectiveParentId`, src/map/cluster.ts) : « dans X » → X, « au nord de X »
+  → le parent de X. `null` = « aucun » choisi. Sert aux regroupements de la carte.
+- v9 : `places.terrain` ('land' par défaut si absent | 'island' | 'water') pour les continents. Nouvelle collection
+  `areas` (`MapArea`) = nom donné à la main à une terre (`kind: 'land'`, `placeId` = un lieu de cette terre : le nom
+  la suit) ou à une eau / un archipel (`kind: 'water'`, `autoName` = le nom automatique qu'il remplace), + `name`.
+  Supprimer l'élément = revenir au nom automatique. (v0.11.0)
 
 ## Architecture
 
@@ -139,15 +146,70 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Superposition : `layer` (boutons Devant / Derrière de la fiche lieu) puis les petits au-dessus des grands.
 - Véhicules : trajet invisible, sauf quand le véhicule est choisi (pointillés cuivre) ou qu'on le dessine (la carte
   envoie `tap` à chaque touche ; `drawing` / `route` dans le message `state`).
+- **Véhicules qui voyagent** (demande de la personne : « lent et contemplatif ») : `useMapPlaces` envoie `path`
+  (trajet dessiné, sinon la ligne départ → arrivée) ; runtime.js (`makeTrip`, `tripAt`, `tick`) les fait avancer
+  **d'après l'heure réelle** (le monde vit quand la carte est fermée ; décalage par véhicule `hash(id)`). Aller,
+  pause 25 s, retour (dessin retourné, classe `back`), pause ; boucle si le trajet revient à son départ. Durée d'un
+  aller = 2 + 3·log10(1 + km) minutes (un long voyage dure plus longtemps, pas en proportion). Ralentit quand la
+  souris s'approche, s'arrête quand il est choisi ; léger balancement CSS ; traînée d'encre pâle (40 dernières
+  secondes). « Réduire les animations » du système : immobile. ~10 images/s, rien quand la page est cachée.
+  Entre / sort des regroupements en passant (`assignVehicles`, toutes les 0,6 s).
 - Fiche d'un lieu : boutons icône seule (`Tool` dans MapScreen, nom en info-bulle). Lieux imaginaires : **déplaçables
   seulement après avoir touché « glisser »** (`dragId`, demande de la personne).
 - Recherche de lieux : sur téléphone, en-tête `User-Agent` « GrimoireDreamMap » (sinon Photon/Nominatim répondent
   403) ; le message d'erreur donne la raison.
-- Regroupement au dézoom (v0.8.0, `declutter` dans runtime.js) : quand des lieux (nom compris) se chevauchent à
-  l'écran, on garde le plus gros (lieu choisi d'abord, puis taille, puis `layer`) avec une pastille « ×N » ; les
-  autres sont retirés de la carte. Si tous sont réels, le nom devient leur zone commune la plus précise
-  (quartier → ville → département → région → pays, même logique que `src/map/cluster.ts`). Clic = zoom pour les
-  séparer. Les véhicules ne sont pas regroupés.
+- Regroupement au dézoom (refait après v0.10.0, demande de la personne) : chaque lieu a une **ascendance**
+  (`placeAncestry`, src/map/cluster.ts, testée) : vrai lieu = pays → région → département → ville → quartier
+  (`admin`) ; lieu imaginaire = ascendance de son parent (`effectiveParentId`) puis lui-même ; imaginaire sans
+  parent = « Terres rêvées ». Un vrai lieu qui EST une zone (le lieu « Montpellier ») se confond avec elle.
+  Les zones se comparent sans accents ni majuscules, par niveau + pays (un niveau manquant ne gêne pas).
+  `useMapPlaces` envoie `groups` à la carte ; `declutter` (runtime.js) : tant que deux éléments se chevauchent à
+  l'écran, on fusionne la paire dont la zone commune est **la plus précise** (seulement ces deux-là : on ne
+  cache que ce qui gêne) ; le regroupement porte le nom de la zone (petites capitales), ou du lieu parent
+  (« Cité de verre ×3 »). Sans zone commune : « France · Terres rêvées ». Représentant : lieu choisi, sinon le
+  lieu qui est la zone, sinon le plus gros. Les **véhicules rejoignent le regroupement qu'ils touchent** (sauf
+  le véhicule choisi). Clic = zoom pour séparer.
+- Anciens vrais lieux sans `admin` : redemandés une fois en ligne (`src/map/adminRepair.ts`, Nominatim
+  `reverse`, 1 par seconde, précision selon la taille du lieu), à l'ouverture de la carte.
+- **Continents / îles / océans** (v0.11.0, maquette validée : docs/maquettes/continents.html, style « E »,
+  https://claude.ai/artifact/7tzkrdn7rfUfekrQh5DY4i). Code : `scripts/map/continents.js` (assemblé avant runtime.js),
+  une toile dans le volet Leaflet `continents` (z 350, sous les dessins), redessinée à chaque `moveend` (et pendant
+  qu'on glisse un lieu) sur l'écran + 20 % de marge ; pendant un zoom, la toile est étirée (`zoomanim`).
+  Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × max(1,6 × taille réelle
+  `SIZE_METERS`, 1,6 × taille du dessin à l'écran) ; île = fossé (part retranchée de la terre, pas une quantité),
+  chenal entre îles ; eau = creux ; quand on dézoome et qu'une île / eau est presque sur un lieu voisin, le fossé
+  s'efface (`room`). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
+  Taches d'aquarelle des lieux dessinées dans la toile (filtre `#wc` appliqué une fois par tache et par taille,
+  `stainCache`) et coupées à la côte ; celles des véhicules restent dans leur marqueur. Taches de la terre =
+  dégradés doux dessinés en 1/4 puis agrandis (un flou coûtait 2 s). ~0,1 s par dessin en navigateur sans carte
+  graphique. Noms : `names()` (terres visibles → terres de toute la carte par soudure de proche en proche,
+  `components`), lacs (eau fermée sur l'écran), archipels, mer (place du nom vs centre des lieux), placés là où ils
+  couvrent le moins de dessins (`place`). Un regroupement de lieux imaginaires sans parent prend le nom de sa
+  terre (`landNames`, utilisé par `declutter`). Toucher un nom → message `area` → fiche « Nom de cette terre / eau »
+  (MapScreen, DetailSheet). Fiche d'un lieu (réel ou imaginaire) : « TERRE OU EAU » (Terre · Île · Eau).
+  Décisions de la personne :
+  - **La terre n'existe que là où elle a rêvé** : chaque lieu dégage une flaque de terre (rayon selon sa taille,
+    réglage « terre » = **0,80**, « plutôt serré mais pas trop »), deux flaques proches se soudent ; deux lieux
+    lointains restent séparés par la mer, même dans un même pays. Le monde grandit au fil des rêves.
+  - **Aucune devinette** : ni les véhicules (« les bateaux peuvent voler »), ni les dessins (un phare peut être en
+    ville) ne décident terre / eau. Chaque lieu : **Terre** par défaut, **Île** ou **Eau** au choix sur sa fiche.
+    Île = fossé de mer autour (deux îles voisines ne se soudent pas) ; Eau = creuse la terre (lac, mer intérieure).
+  - **Style E** : **mer étoilée** (celle du C : nuit + étoiles, pas d'étoiles sur la terre) avec les **lignes d'eau
+    du A** (lignes cuivrées qui suivent la côte + lignes de vent d'une rose) ; **terre = aquarelle du D/B en plus
+    léger** (lavis violet transparent + taches roses/pêche floues, sans bord foncé) ; **côte = trait d'or fin et
+    élégant** (pas de pointillés).
+  - **Taches d'aquarelle coupées à la côte** : tache d'un lieu Terre/Île seulement sur la terre, d'un lieu Eau
+    seulement sur l'eau.
+  - **Noms automatiques géographiques** (surtout pas de noms poétiques tirés des émotions) : terre avec vrais lieux =
+    leur région (« Terres d'Occitanie ») ; plusieurs régions = le pays (« Terres de France »), ou, si le pays a
+    plusieurs terres, leur place l'une par rapport à l'autre (Terres du Midi / du Nord / du Levant / du Ponant) ;
+    terre imaginaire = son lieu le plus rêvé (« Terres de la Cité de verre », de/du/de la/de l' deviné) ; lac =
+    le lieu Eau dedans s'il s'appelle « Lac… / Mer… », sinon « Lac de » + lieu le plus rêvé sur la rive ; archipel
+    = sa plus grande île (« Île aux lanternes » → « Îles aux lanternes ») ; mer = sa place (Mer du Milieu, du
+    Nord…). Type reconnu par la forme : océan (touche le bord), lac / mer (fermés), archipel (îles proches).
+    Plus tard possibles : golfe, détroit ; rivière = lieu Eau dont on dessine le cours (pas devinable).
+  - **Le nom automatique suit la carte** (change seulement quand la géographie change) ; **renommé à la main = fixé
+    pour toujours** (avec « revenir au nom automatique »). Toucher un nom → fiche : nom, type, nom automatique.
 - Dessins : 900 icônes game-icons.net (CC BY 3.0, crédit dans Réglages › À propos), triées dans
   `scripts/icon-catalog.json` (label, catégorie, mots-clés FR). Mots-clés en plus : `EXTRA_KEYWORDS` du générateur.
   Pas de dessin « place de ville / village » chez game-icons : « place » trouve fontaine, obélisque, tour de
@@ -452,6 +514,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [x] v0.11.0 : continents / îles / mers (format v9), noms automatiques et renommage, regroupements refaits
+  (format v8), véhicules qui voyagent. Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [x] v0.9.0 : nouveau journal (calendrier, filtres, tout), pages de lecture (double page PC, sélecteurs sur
   place), barre Enregistrer, mises à jour sans réinstaller (PC léger, Android dans l'app), icônes série 2.
 - [ ] Mises à jour « éclair » Android (EAS Update) — la personne le veut à terme.

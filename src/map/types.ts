@@ -13,4 +13,8 @@ export interface DreamMapProps {
   route?: [number, number][] | null;
   drawing?: boolean;
   onTap?: (lat: number, lon: number) => void;
+  /** Noms donnés à la main aux terres et aux eaux (sinon, la carte les nomme toute seule). */
+  areas?: { id: string; kind: 'land' | 'water'; placeId?: string; autoName?: string; name: string; createdAt: string }[];
+  /** Toucher le nom d'une terre ou d'une eau : pour le renommer. */
+  onArea?: (a: { kind: 'land' | 'water'; placeId?: string; autoName: string; name: string; areaId: string | null }) => void;
 }

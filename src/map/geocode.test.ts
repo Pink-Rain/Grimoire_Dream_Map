@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { searchPlaces } from './geocode';
+import { reverseAdmin, searchPlaces } from './geocode';
 
 const photonMontpellier = {
   features: [
@@ -50,5 +50,15 @@ describe('recherche de vrais lieux', () => {
 
   it('ne cherche rien pour moins de 2 lettres', async () => {
     expect(await searchPlaces('a', fakeFetch({}))).toEqual([]);
+  });
+
+  it('retrouve la ville et le département d’un ancien lieu depuis ses coordonnées', async () => {
+    let asked = '';
+    const f = (async (url: string) => {
+      asked = url;
+      return { ok: true, status: 200, json: async () => ({ address: { city: 'Montpellier', county: 'Hérault', state: 'Occitanie', country: 'France' } }) };
+    }) as unknown as typeof fetch;
+    expect(await reverseAdmin(43.6, 3.88, 5, f)).toEqual({ city: 'Montpellier', county: 'Hérault', state: 'Occitanie', country: 'France' });
+    expect(asked).toContain('zoom=10');
   });
 });

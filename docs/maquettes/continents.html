@@ -1,0 +1,901 @@
+<title>Continents rêvés</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English:ital@0;1&display=swap">
+<style>
+  /* Mise en page : une colonne de « planches » de carte, comme les pages d'un atlas ; réglages en haut, questions en bas.
+     Un seul thème, volontairement : la carte de l'app est un parchemin bleu nuit. */
+  :root {
+    --night: #17142f;
+    --night-deep: #100d24;
+    --panel: #1d1a3a;
+    --line: #3a3466;
+    --ink: #efe5cf;
+    --muted: #a89fc4;
+    --copper: #d48f52;
+    --gold: #e8c48f;
+    --display: 'IM Fell English', 'EB Garamond', Georgia, serif;
+    --body: 'EB Garamond', Georgia, 'Times New Roman', serif;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--night-deep);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 18px;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 56px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+  header { display: grid; gap: 6px; }
+  .eyebrow { font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--copper); }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 6vw, 52px); line-height: 1.05; margin: 0; text-wrap: balance; }
+  h2 { font-family: var(--display); font-weight: 400; font-size: 26px; margin: 0; }
+  p { margin: 0; max-width: 66ch; }
+  .lede { color: var(--muted); font-size: 19px; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center;
+    padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  }
+  .ctl { display: grid; gap: 4px; min-width: 0; flex: 1 1 220px; }
+  .ctl label { font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+  .ctl label b { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--copper); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font: 600 16px var(--body); color: #1a1530; background: var(--copper); border: 0; border-radius: 999px;
+    padding: 8px 16px; cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--gold); border: 1px solid var(--line); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .step { color: var(--muted); font-size: 15px; min-height: 1.5em; flex-basis: 100%; }
+  .step em { color: var(--gold); font-style: italic; }
+
+  .plate { display: grid; gap: 10px; }
+  .plate-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .letter { font-family: var(--display); font-size: 30px; color: var(--copper); line-height: 1; }
+  .plate-head p { color: var(--muted); font-size: 16px; flex: 1 1 300px; }
+  .stage { position: relative; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  /* Taches coupées à la côte : le calque entier est masqué par la forme de la terre (ou de la mer). */
+  .layer.stains { mix-blend-mode: screen; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  .layer.stains .stain { mix-blend-mode: normal; }
+  /* Lieux : mêmes règles que la carte de l'app (scripts/map/style.css). */
+  .pl { position: absolute; transform: translate(-50%, -50%); color: #e9dcc0; }
+  .pl.dream { color: #efe2c8; }
+  .pl.real { color: #f3e7cd; }
+  .stainWrap { position: absolute; left: -150%; top: -140%; width: 400%; height: 400%; }
+  .stain { width: 100%; height: 100%; overflow: visible; mix-blend-mode: screen; }
+  .ico { position: relative; width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 0 rgba(8, 6, 20, 0.85)) drop-shadow(0 0 2px rgba(8, 6, 20, 0.6)); }
+  .ico path { fill: currentColor; }
+  .pl.real .ico { filter: drop-shadow(0 1px 0 rgba(8, 6, 20, 0.85)) drop-shadow(0 0 1px rgba(210, 166, 75, 0.9)); }
+  .lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; white-space: nowrap; color: #efe5cf;
+    font-family: 'IM Fell English', Georgia, serif; letter-spacing: 0.02em; text-shadow: 0 0 3px #17142f, 0 0 6px #17142f, 0 1px 0 #17142f; }
+  canvas { display: block; width: 100%; max-width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--night); }
+
+  .notes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .note { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
+  .note h3 { font-family: var(--display); font-weight: 400; font-size: 20px; margin: 0; color: var(--gold); }
+  .note p { font-size: 16px; color: var(--muted); }
+  ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; max-width: 66ch; }
+  ol li::marker { color: var(--copper); font-family: var(--display); }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="wc" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G" result="d"/>
+<feGaussianBlur in="d" stdDeviation="2.6"/></filter></defs></svg>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Grimoire · Dream Map — maquette</div>
+    <h1>Continents rêvés</h1>
+    <p class="lede">La même carte de démonstration, dessinée de plusieurs façons (la nouvelle, E, en premier). La terre n’existe que là où tu as rêvé : fais glisser « Rêves notés » ou appuie sur « Voir le monde grandir » pour regarder les côtes se former.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Réglages de la maquette">
+    <div class="ctl">
+      <label for="count">Rêves notés <b id="countOut">16 / 16</b></label>
+      <input id="count" type="range" min="1" max="16" step="1" value="16">
+    </div>
+    <div class="ctl">
+      <label for="gen">Terre autour de chaque lieu <b id="genOut">très serrée · 80</b></label>
+      <input id="gen" type="range" min="0.75" max="1.35" step="0.05" value="0.8">
+    </div>
+    <div class="btns">
+      <button id="play" type="button">▶ Voir le monde grandir</button>
+      <button id="names" type="button" class="ghost" aria-pressed="true">Noms automatiques : oui</button>
+      <button id="cut" type="button" class="ghost" aria-pressed="true">Taches : coupées à la côte</button>
+    </div>
+    <div class="step" id="step" aria-live="polite"></div>
+  </div>
+
+  <section class="plate" aria-labelledby="hE">
+    <div class="plate-head"><span class="letter">E</span><h2 id="hE">Aquarelle sous les étoiles</h2>
+      <p>La mer étoilée du C avec les lignes d’eau du A, la terre d’aquarelle du D en plus léger, et la côte en trait d’or fin.</p></div>
+    <div class="stage"><canvas id="cE" aria-label="Style E : constellation avec les lignes d’eau"></canvas><div class="layer stains" id="tE"></div><div class="layer stains" id="wE"></div><div class="layer" id="lE"></div></div>
+  </section>
+  <section class="plate" aria-labelledby="hD">
+    <div class="plate-head"><span class="letter">D</span><h2 id="hD">Le mélange : terre d’aquarelle, mer à l’encre</h2>
+      <p>La terre lavée de violet et de rose du B, posée sur la mer gravée du A : lignes d’eau autour des côtes et lignes de vent.</p></div>
+    <div class="stage"><canvas id="cD" aria-label="Style D : terre d’aquarelle, mer à l’encre"></canvas><div class="layer stains" id="tD"></div><div class="layer stains" id="wD"></div><div class="layer" id="lD"></div></div>
+  </section>
+  <section class="plate" aria-labelledby="hA">
+    <div class="plate-head"><span class="letter">A</span><h2 id="hA">Encre de carte marine</h2>
+      <p>Côte à l’encre cuivrée, lignes d’eau qui épousent le rivage comme sur les gravures anciennes, lignes de vent qui partent d’une rose.</p></div>
+    <div class="stage"><canvas id="cA" aria-label="Style A : encre de carte marine"></canvas><div class="layer stains" id="tA"></div><div class="layer stains" id="wA"></div><div class="layer" id="lA"></div></div>
+  </section>
+  <section class="plate" aria-labelledby="hB">
+    <div class="plate-head"><span class="letter">B</span><h2 id="hB">Aquarelle de nuit</h2>
+      <p>Terres lavées de violet et de rose, bords qui foncent comme une goutte d’aquarelle qui sèche, eaux peu profondes qui s’éclairent près des côtes.</p></div>
+    <div class="stage"><canvas id="cB" aria-label="Style B : aquarelle de nuit"></canvas><div class="layer stains" id="tB"></div><div class="layer stains" id="wB"></div><div class="layer" id="lB"></div></div>
+  </section>
+  <section class="plate" aria-labelledby="hC">
+    <div class="plate-head"><span class="letter">C</span><h2 id="hC">Constellation dorée</h2>
+      <p>Presque rien : un pointillé d’or pour les côtes, une mer semée d’étoiles. Comme le globe du logo.</p></div>
+    <div class="stage"><canvas id="cC" aria-label="Style C : constellation dorée"></canvas><div class="layer stains" id="tC"></div><div class="layer stains" id="wC"></div><div class="layer" id="lC"></div></div>
+  </section>
+
+  <section class="plate" aria-labelledby="hN">
+    <h2 id="hN">Ce que montre la carte de démonstration</h2>
+    <div class="notes">
+      <div class="note"><h3>Montpellier et Paris</h3><p>Séparés par la mer au début. Quand tu rêves de Lyon puis de Clermont (rêves 13 et 14), la terre les relie.</p></div>
+      <div class="note"><h3>Deux îles voisines</h3><p>L’Île aux lanternes et l’Île jumelle sont marquées « Île » : elles se touchent presque mais ne se soudent jamais.</p></div>
+      <div class="note"><h3>Un lac dans un continent</h3><p>Le Lac miroir est marqué « Eau » : il creuse une mer intérieure dans les Contrées de verre. L’Îlot du lac est une île au milieu.</p></div>
+      <div class="note"><h3>Les noms automatiques</h3><p>Tirés de la géographie et des noms des lieux : la région de tes vrais lieux (Terres d’Occitanie), le pays quand une terre en couvre plusieurs, le lieu le plus rêvé pour une terre imaginaire, le lieu « Eau » qui est dans un lac, la plus grande île d’un archipel, la place de la mer sur la carte.</p></div>
+      <div class="note"><h3>Un lieu dans l’eau</h3><p>L’Épave des songes est marquée « Eau » : elle reste en pleine mer. Le phare de Sète, lui, est sur la terre : la carte ne devine rien d’après le dessin.</p></div>
+    </div>
+  </section>
+
+  <section class="plate" aria-labelledby="hQ">
+    <h2 id="hQ">À toi de choisir</h2>
+    <ol>
+      <li>Le style E te plaît ?</li>
+      <li>La terre : quel chiffre affiche le curseur « Terre autour de chaque lieu » à l’endroit que tu préfères ?</li>
+      <li>Les noms : fais grandir le monde (bouton ▶) et regarde comment ils changent. Ça a du sens pour toi ?</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  // ---------------------------------------------------------------- Le monde de démonstration (dans l'ordre des rêves)
+  // x, y en « lieues » sur une planche de 1000 × 620. terrain : land (Terre), island (Île), water (Eau).
+  var PLACES = [
+    { name: 'Montpellier', x: 330, y: 420, size: 5, terrain: 'land', real: true, icon: 'modern-city', colors: ['#d48f52', '#7b5ea7', '#e0a3b8'], moods: ['nostalgie','nostalgie','joie'], region: 'Occitanie', country: 'France' },
+    { name: 'Gare Saint-Roch', x: 378, y: 468, size: 2, terrain: 'land', real: true, icon: 'bus-stop', colors: ['#6f8fd6'], moods: ['nostalgie','brume'], region: 'Occitanie', country: 'France' },
+    { name: 'Cabane de la sorcière', x: 405, y: 360, size: 3, terrain: 'land', real: false, icon: 'wood-cabin', colors: ['#5e9e6e', '#3c2a5e'], moods: ['peur','brume'] },
+    { name: 'Sète', x: 245, y: 482, size: 4, terrain: 'land', real: true, icon: 'lighthouse', colors: ['#4fa3b8', '#f0c27a'], moods: ['joie','nostalgie','pluie'], region: 'Occitanie', country: 'France' },
+    { name: 'Paris', x: 395, y: 105, size: 5, terrain: 'land', real: true, icon: 'arc-triomphe', colors: ['#c75c6a', '#e8c48f'], moods: ['melancolie','pluie','pluie'], region: 'Île-de-France', country: 'France' },
+    { name: 'Cité de verre', x: 805, y: 130, size: 6, terrain: 'land', real: false, icon: 'crystal-cluster', colors: ['#8fd3e8', '#b48ce0', '#e0f0ff'], moods: ['merveille','merveille','lucide'] },
+    { name: 'Palais d’ambre', x: 742, y: 252, size: 5, terrain: 'land', real: false, icon: 'indian-palace', colors: ['#e09a3c', '#c75c6a'], moods: ['merveille','joie'] },
+    { name: 'Forêt bleue', x: 832, y: 310, size: 6, terrain: 'land', real: false, icon: 'forest', colors: ['#3f6fd0', '#2e8f8a'], moods: ['brume','merveille','peur'] },
+    { name: 'Lac miroir', x: 815, y: 225, size: 3, terrain: 'water', real: false, icon: 'waves', colors: ['#9fc6e8'], moods: ['brume','brume','serenite'] },
+    { name: 'Île aux lanternes', x: 610, y: 470, size: 3, terrain: 'island', real: false, icon: 'paper-lantern', colors: ['#f0a04b', '#e0607a'], moods: ['joie','joie','serenite'] },
+    { name: 'Île jumelle', x: 680, y: 500, size: 3, terrain: 'island', real: false, icon: 'palm-tree', colors: ['#5fb08a'], moods: ['serenite','joie'] },
+    { name: 'Épave des songes', x: 505, y: 545, size: 3, terrain: 'water', real: false, icon: 'sinking-ship', colors: ['#5d7fb0', '#2c2350'], moods: ['orage','peur','orage'] },
+    { name: 'Lyon', x: 455, y: 215, size: 4, terrain: 'land', real: true, icon: 'saint-basil-cathedral', colors: [], moods: ['nostalgie','pluie'], region: 'Auvergne-Rhône-Alpes', country: 'France' },
+    { name: 'Clermont', x: 400, y: 285, size: 4, terrain: 'land', real: true, icon: 'mountains', colors: ['#8a7bb8'], moods: ['nostalgie','neige'], region: 'Auvergne-Rhône-Alpes', country: 'France' },
+    { name: 'Îlot du lac', x: 842, y: 252, size: 1, terrain: 'island', real: false, icon: 'bonsai-tree', colors: ['#7fc48a'], moods: ['serenite','brume'] },
+    { name: 'Tour des songes', x: 905, y: 215, size: 4, terrain: 'land', real: false, icon: 'evil-tower', colors: ['#7b5ea7', '#3c2a5e'], moods: ['lucide','peur'] }
+  ];
+  // Dessins des lieux (game-icons.net, CC BY 3.0), les mêmes que dans l'app.
+  var ICONS = {"modern-city": "<path d=\"M217 25v30h30V25zm48 0v30h30V25zm48 0v30h30V25zm-96 48v46h30V73zm48 0v46h30V73zm48 0v46h30V73zm-96 64v46h30v-46zm48 0v46h30v-46zm48 0v46h30v-46zm174 6.508l-94 53.715V215h94zM217 201v46h30v-46zm48 0v46h30v-46zm48 0v46h30v-46zm80 32v110h94V233zM39 256v23h18v-23zm178 9v46h30v-46zm48 0v46h30v-46zm48 0v46h30v-46zM37.562 297l-7 14h146.875l-7-14zM25 329v158h23v-23h32v23h48v-23h32v23h23V329zm192 0v46h30v-46zm48 0v46h30v-46zm48 0v46h30v-46zM48 352h32v16H48zm80 0h32v16h-32zm265 9v126h31v-23h32v23h31V361zM48 384h32v16H48zm80 0h32v16h-32zm89 9v46h30v-46zm48 0v46h30v-46zm48 0v46h30v-46zM48 416h32v16H48zm80 0h32v16h-32zm89 41v30h30v-30zm48 0v30h30v-30zm48 0v30h30v-30z\"/>", "bus-stop": "<path d=\"M202.6 72.77c-59.2-.34-118.46 11.4-176.32 33.93l3.79 20.2H364.2l4-20.1c-54.3-22.72-109.9-33.7-165.6-34.03m234.5 52.33c-28.5 0-51.5 23.1-51.5 51.5c0 28.3 23 51.4 51.5 51.4c28.3 0 51.4-23.1 51.4-51.4c0-28.4-23.1-51.5-51.4-51.5m0 20.8c16.8 0 30.6 13.8 30.6 30.7s-13.8 30.6-30.6 30.6s-30.6-13.7-30.6-30.6s13.8-30.7 30.6-30.7m-404.39 4.6v20.8H361.5v-20.8zm1.73 44.8v243.3h20.83V195.3zm304.06 0v243.3h20.9V195.3zm88.1 55.5v187.6h20.8V250.8zm-316.7 92.6c-16.47 0-29.85 13.4-29.85 29.9V405h40.35v34h20.8v-34h111.9v34h20.8v-34h40.3v-31.7c0-16.5-13.3-29.9-29.8-29.9z\"/>", "wood-cabin": "<path d=\"m495.145 15.451l-178.215.205s7.918 25.215 15.652 35.63c13.155 17.712 67.295 2.752 59.79 35.714h55.4c6.995-6.98 14.212-15.862 15.064-23.44c1.035-9.207-15.175-16.126-12.29-24.931c5.22-15.92 44.599-23.178 44.599-23.178M256 28.311L30.455 238.82l32.666 21.777L256 83.79l192.879 176.807l32.666-21.778zM393 105v26.555l46 42.933V105zm-137 3.209L209.318 151h93.364zM189.682 169l-32.727 30H279v-30zM297 169v30h58.045l-32.727-30zm-159.682 48l-34.564 31.684l64.246-.288V217zM185 217v31.316l222.76-.994L374.682 217zm242.303 48.236L83.02 266.773l-18.141 16.63l-.932-.622A31.6 31.6 0 0 1 60.737 295h390.526a31.6 31.6 0 0 1-3.211-12.219l-.932.621zM32 267c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14m448 0c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14M59.656 313a31.66 31.66 0 0 1 1.08 30H103v-30zM121 313v78h46v-78zm64 0v78h46v-78zm64 0v30h30v-30zm48 0v174h94V313zm112 0v30h42.264a31.66 31.66 0 0 1 1.08-30zm-377 2c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14m448 0c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14M59.656 361a31.66 31.66 0 0 1 1.08 30H103v-30zM249 361v30h30v-30zm160 0v30h42.264a31.66 31.66 0 0 1 1.08-30zm-377 2c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14m448 0c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14m-128 28h22v18h-22zM59.656 409a31.66 31.66 0 0 1 1.08 30H279v-30zM409 409v30h42.264a31.66 31.66 0 0 1 1.08-30zm-377 2c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14m448 0c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14M32 457c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14m28.736 0a31.66 31.66 0 0 1-1.08 30H87v-30zM105 457v30h174v-30zm304 0v30h43.344a31.66 31.66 0 0 1-1.08-30zm71 0c-7.839 0-14 6.161-14 14s6.161 14 14 14s14-6.161 14-14s-6.161-14-14-14\"/>", "lighthouse": "<path d=\"m136 40.938l-88 44V184h176V84.937l-88-44zM480 48l-240 80v32l240 64zM64 96h31.406l.313 64H64zm47.406 0h48l.313 64h-48l-.314-64zm64 0H208v64h-32.28zM79.312 201L19.094 487h233.812l-.094-.438l.125.094c7.327-10.582 26.22-22.905 46.032-28.22c10.19 18.728 29.766 30.564 53.03 30.564h4.125l2.688-3.125c11.347-13.123 19.005-24.272 35.843-27.906C404.94 477.692 426.263 489 448 489h5.25l2.594-4.563c8.78-15.503 11.158-17.993 28.844-28.75l-9.375-15.375c-16.44 10-24.038 17.37-32.063 30.344c-15.508-1.633-29.613-11.073-34.75-25.656l-2.344-6.625l-7 .656c-26.106 2.45-39.755 18.452-51.062 31.72c-17.555-1.233-29.83-10.616-35.688-25.97l-2.656-6.967l-7.375 1.343c-20.77 3.78-40.482 13.32-54.094 25.813L192.688 201H79.313zM87 256h18v48H87zm80 128h18v48h-18z\"/>", "arc-triomphe": "<path d=\"M64 92v24h24V92zm40 0v24h48V92zm64 0v24h48V92zm64 0v24h48V92zm64 0v24h48V92zm64 0v24h48V92zm64 0v24h24V92zM48 132v16h416v-16zm16 32v112h128.67c4.696-29.122 34.004-56 63.33-56s58.634 26.878 63.33 56H448V164zm17.994 16H184v80H81.373l.56-72.063zM208 180h96v16h-96zm120.063 0h102.005v80H327.441l.559-72.063zM97.869 196l-.371 48H168v-48H97.87zm246.069 0l-.372 48h70.502v-48zM64 292v200h128V292zm256 0v200h128V292zM88 414h80v64H88zm256 0h80v64h-80zm-240 16v32h48v-32zm256 0v32h48v-32z\"/>", "crystal-cluster": "<path d=\"m263.563 19.063l-53.875 59.562v90.063l-34.75-60.188l-35.563-17.594l-9.344 43.53l48.376 83.783l-19.97-5.345l-28.75 10.5l19.658 23.5l30.28 8.125l-59.155 15.844l-23.407 27.97l34.25 12.498l66.875-17.937l-27.875 48.28l5.562 62.72l33.813-15.72v33.126l46.812 66.626l46.78-66.625v-72.81l21.626 68.092l35.875 27.344l13.564-43.03l-32.688-102.97l42.875 11.5l26.876-13.78l-17.78-20.22l-64.595-17.312l-.092-.25l82.25-22.03l21.125-24.064l-31.97-16.406l-73.656 19.75l39-67.594l-3.562-55.25l-58.844 18.97V78.624l-39.717-59.563zm-5.72 109.562l22.438 115.03l39.876 12.032l-39.875 12.032l-22.436 115.03l-22.375-114.53l-41.595-12.533l41.594-12.53z\"/>", "indian-palace": "<path d=\"M256 27.88c-8.97 10.574-20.842 21.506-33.637 33.347c-16.767 15.515-34.995 32.31-49.45 49.656c-14.453 17.345-24.872 35.13-27.25 51.994c-2.265 16.054 1.912 31.8 18.275 49.244h184.125c16.362-17.444 20.54-33.19 18.275-49.243c-2.38-16.865-12.798-34.65-27.252-51.994s-32.682-34.14-49.45-49.656C276.843 49.387 264.97 38.454 256 27.88M32 68.12c-16 16-16 32-16 48h7v71h-7v18h7v279h18v-279h7v-18h-7v-71h7c0-16 0-32-16-48m448 0c-16 16-16 32-16 48h7v71h-7v18h7v279h18v-279h7v-18h-7v-71h7c0-16 0-32-16-48m-368 137c-16 16-32 32-32 48v23h64v-23c0-16-16-32-32-48m288 0c-16 16-32 32-32 48v23h64v-23c0-16-16-32-32-48m-231 25v14h174v-14zm0 32v222h39v-135c0-16 32-48 48-64c16 16 48 48 48 64v135h39v-222zm-96 32v190h78v-190zm288 0v190h78v-190zm-249 7s16 8.234 16 16v32H96v-32c0-7.766 16-16 16-16m288 5.464s16 8.233 16 16v32h-32v-32c0-7.767 16-16 16-16M112 365.12s16 8.234 16 16v32H96v-32c0-7.766 16-16 16-16m288 0s16 8.234 16 16v32h-32v-32c0-7.766 16-16 16-16m-288 64s16 8.234 16 16v32H96v-32c0-7.766 16-16 16-16m288 0s16 8.234 16 16v32h-32v-32c0-7.766 16-16 16-16\"/>", "forest": "<path d=\"M169.92 15.654c-10.512 16.697-22.392 34.058-41.688 50.473c.46.447.934.89 1.405 1.336l23.55-.406l-3.527 10.7a71 71 0 0 1-1.678 4.552a184 184 0 0 0 8.872 5.788l25.052 15.33l-45.99-.793c-1.954 2.474-4.06 4.9-6.305 7.275c8.8 11.517 22.045 22.713 38.675 32.766l-12.404-.365l-.015 5.678c8.53 6.358 17.792 12.448 27.162 18.48c18.11-11.568 31.79-24.5 39.51-37.616l-57.353.99l25.052-15.33c8.97-5.488 16.525-11.115 23.082-16.867c-5.098-5.475-9-10.962-11.257-16.69l-4.04-10.246l29.742-1.823C205.14 54.41 182.44 38.31 169.92 15.654m234.605 13.223c-6.537 12.962-13.88 29.016-23.638 44.63c10.927 18.367 24.428 35.997 46.773 52.382l20.42 14.97l-52.51-1.085c6.956 12.136 19.936 26.858 34.58 40.047c19.157 17.254 40.928 32.572 53.907 39.914l11.34 6.418c.005-4.163.005-7.382.015-13.972c-17.176-11.938-29.767-25.795-36.322-42.2l-4.115-10.298l43.605-2.58c-9.91-4.358-19.747-8.263-28.723-12.06c-8.498-3.594-16.23-7.107-22.724-11.23c-6.495-4.122-12.102-8.954-14.858-15.943l-3.93-9.962l36.077-3.178c-24.245-20.226-47.223-48.756-59.897-75.853M84.027 34.62c-12.52 22.656-35.22 38.757-57.843 53.234l29.738 1.822l-4.037 10.244c-4.78 12.125-16.815 24.123-33.182 36.873c-.295 11.21-.392 17.66-.385 17.732c.005.044.19 1.1.29 3.127c.038.742.04 3.177.066 4.358l13.828.797l-.004.55l-3.906 9.778c-1.18 2.955-2.498 6.07-4.16 9.232l11.525-7.05c37.376-22.87 50.42-48.163 67.395-74.833l-.233 6.366l4.474-1.875a72 72 0 0 1-3.305-8.25l-3.528-10.7l26.582.46C107.068 69.66 94.836 51.787 84.027 34.618zM263.06 61.036c-10.808 17.168-23.04 35.04-43.314 51.86l26.582-.458l-3.527 10.7c-6.657 20.188-22.772 37.89-44.874 52.91l17.916 11.573l18.273.688l-4.127 10.5c-2.305 5.863-5.355 11.4-9.01 16.65l8.737-6.19c17.913-12.69 36.773-27.495 51.8-41.534c10.026-9.365 17.978-18.52 23.083-25.914l-50.537-3.715l16.5-12.773c10.37-8.027 20.973-15.94 30.924-24.178c-15.49-11.246-29.53-24.024-38.423-40.12zm93.07.68c-12.76 26.805-36.227 46.04-59.107 63.506l31.39 2.306l-3.194 9.726c-4.503 13.7-16.983 27.412-32.783 42.172c-10.794 10.083-23.245 20.29-35.896 29.926l49.278 3.494l-3.26 9.78c-11.273 33.806-46.845 56.924-75.816 75.597c13.487 8.056 27.67 15.44 39.813 22.318c68.34 18.82 147.594 6.972 200.924-16c-13.19-7.554-23.844-14.547-32.748-23.006c-11.805-11.216-20.072-24.96-26.377-44.183l-3.017-9.208l51.97-6.61c-11.874-8.21-25.17-18.39-37.867-29.825c-20.11-18.113-38.394-38.003-43.915-58.067L372.68 123.3l27.867.577c-21.174-20.07-33.542-41.485-44.416-62.16zM108.78 121.84c-10.807 17.168-23.038 35.04-43.313 51.86l26.582-.456l-3.53 10.697c-8.24 24.998-30.974 46.186-61.625 63.185l52.94 1.99l-4.126 10.496c-11.05 28.11-29.76 52.974-61.038 71.585c73.885 22.566 156.574 31.568 231.582-3.572c-12.908-7.055-26.9-14.653-40.33-23.56c-18.07-11.983-34.525-25.736-41.71-43.713l-4.116-10.3l48.4-2.864c-11.828-7.625-23.415-15.48-33.557-23.383c-16.245-12.663-29.06-24.086-34.02-36.664l-4.04-10.247l29.74-1.823c-22.62-14.476-45.318-30.576-57.84-53.23zm-40.52 67.816l-49.016.844c-.168.218-.32.44-.492.656c-.276 21.495-.448 33.384-.502 42.38c23.342-13.057 40.863-28.338 50.01-43.88m105.674 12.403a190 190 0 0 0 10.845 9.124a360 360 0 0 0 11.14 8.308c5.44-5.177 10.084-10.545 13.692-16.092zm41.658 20.428a113 113 0 0 1-5.947 6.504a619 619 0 0 0 28.38 17.815l17.645 10.427c11.34-9.42 21.135-19.423 27.215-29.972zm279.803 10.334l-68.383 8.698c4.666 11.45 10.047 19.75 17.28 26.992l-.21-9.6c17.455-.996 34.705-3.352 51.4-7.363c-.065-7.174-.084-12.42-.087-18.728zm-243.96 27.852l-66.394 3.928c3.903 5.187 9.085 10.326 15.097 15.314a496 496 0 0 0 19.455 3.504c10.638-7.12 21.72-14.713 31.842-22.746m-219.744 2.64l-.29 35.618c10.746-10.37 18.692-21.97 24.83-34.694zm413.947 66.534c-14.262 4.577-29.517 8.396-45.38 11.222l5.55 132.18h42.978zm-181.83 7.002a257 257 0 0 1-8.018 4.046l-.927 114.274h52.682l-2.426-110.496c-13.946-1.552-27.788-4.123-41.313-7.824zm120.54 6.693c-15.085 1.992-30.582 3.05-46.18 2.994l-.386 139.742h52.56zm-353.38 9.146l-.924 114.04H74.31l1.975-104.398c-15.362-2.464-30.51-5.75-45.318-9.643zm174.72 6.27c-11.576 2.87-23.226 4.935-34.898 6.284l3.915 66.195h33.065l-2.084-72.48zm-113.443 5.628l-2.508 132.56l72.692-2.287l-7.584-128.21c-20.97 1.29-41.936.424-62.6-2.062z\"/>", "waves": "<path d=\"M400.9 104.8c-12 30-41 47.9-99.7 43.9c-13.7-1.8-27.6-4.1-41.6-6.7c-119.1-37.2-236.24-37.2-236.24 37.2c33.48-37.2 117.74-30.8 225.04-4c116.8 29.2 241.8 41.2 241.8-51.8c-18.4 19.3-53.4 28.6-96.6 30.4c10-10.4 12.5-26.7 7.3-49M147 187.5c-70.75-.3-123.64 16.1-123.64 66.1c33.48-37.2 117.74-34.8 225.04-8c116.8 29.2 241.8 45.2 241.8-47.8c-35.4 37.2-130.2 39.6-230.6 8c-37.7-11.9-78-18.2-112.6-18.3m-23.9 69.6c-58.44-.2-99.74 15.6-99.74 70.9c33.48-37.2 122.34-44.3 225.04-18.6c121 30.2 241.8 37.2 241.8-37.2c-35.4 37.2-132.1 22.6-230.6 4c-48.4-7.5-96.5-19.1-136.5-19.1m0 74.3c-58.44-.1-99.74 15.8-99.74 71c19.03-21.1 55.52-30.3 102.54-30.8c-10.4 10.4-12.9 26.9-7.7 49.4c13.9-34.8 52-51.8 130.3-37.2c122.6 22.8 241.7 37.2 241.7-37.2c-35.4 37.2-132.1 18.6-230.6 0c-48.4-7.6-96.5-15.1-136.5-15.2\"/>", "paper-lantern": "<path d=\"M48.32 20.4v24.47h99.88V20.4zM372 24.68c-30.3.91-53 48.3-54.3 75.09c0 21.53 7.4 40.83 18.7 54.53c-61.6 11.6-66.3 115.4-66.3 188.3h30.3l-10.1-11.4c-.4-51.8 1.8-95.2 24-135.5c-6.1 99.9 3.2 208.7 9.9 299.1h85.2l-65-11.8c-11.9-104.4-18.9-205.7-4.5-308.5c0 0 9.5-6.1 24.3-13.4c-14.2-12.1-23.6-33.3-23.6-57.4c0-37.59 22.8-68.04 50.9-68.04c8.9 0 17.2 3.04 24.5 8.39c-10.4-11.98-24.3-19.26-39.4-19.26c-1.6 0-3.2-.14-4.6-.11M43.24 63.56C29.11 81.97 20.35 107.5 20.35 135.8c0 29.9 9.79 56.8 25.36 75.4H149.1c15.6-18.6 25.3-45.5 25.3-75.4c0-28.3-8.7-53.83-22.8-72.24zM441.2 196l1.7 147.2l22.3-.3c-4.9-51.7-3.2-107.2-24-146.9M48.32 229.8v24.5h99.88v-24.5z\"/>", "palm-tree": "<path d=\"M179.125 20.625c-28.052.12-54.046 5.813-66.72 9.78c0 0 114.968 19.51 124.532 98.876C149.573 3.32 54.28 155.657 54.28 155.657c19.868-5.212 76.76-20.682 114.75-14.156c25.992 4.465 51.33 28.03 50.236 27.733c-61.943 15.24-160.35 290.92-143.64 313.308c14.9 17.12 29.816 11.28 44.718 2.595c7.376-58.425 64.938-314.765 135.375-294.072c.01.003.02-.003.03 0c5.93 2.03 11.54 5.59 11.844 11.03c.58 10.363-6.11 27.3-4.53 39.063c3.662 27.296 9.007 36.79 16.78 46.313c18.564-10.435 36.326-48.057 40-67.564c16.634 7.284 43.373 24.155 65.187 86.813c11.404-58.716-5.042-105.03-59.03-125.595c23.38-10.105 125.142 41.03 137.563 69.53C475.648 199.264 390.167 136.378 319 139.72c13.644-3.56 28.638.6 42.906-9.907c19.146-14.098 41.474-26.24 62.28-39.282c-69.972-30.435-134.545-15.407-139.092 16.095c-3.573-69.916-57.83-86.204-105.97-86z\"/>", "sinking-ship": "<path d=\"M279.816 85.93L269.3 100.465l28.06 27.111l8.694-16.3zm-21.175 29.267l-42.282 58.436l37.246 35.984l34.946-65.525zM153.455 137.9l-46.816 29.192L306.46 360.15c4.08-1.929 8.605-3.15 13.539-3.15c3.881 0 7.508.76 10.867 2.02l-1.55-1.499l12.503-12.945L354.682 357l-10.268 10.63c4.31 3.924 8.02 8.35 11.486 12.745l11.077-11.465l12.859 12.426l-12.508 12.945c3.62 4.436 8.724 9.265 13.916 10.43l10.908-11.293l5.016 4.846c3.702-3.574 7.58-8.457 11.63-13.664zm-98.623 4.168c-4.078 8.773-3.407 19.566-.8 32.7c3.406 17.167 10.435 36.207 10.222 54.75c-.075 6.474-1.264 12.54-2.803 18.23l116.563 112.615C182.208 358.31 186.885 357 192 357c9.367 0 17.28 4.373 23.41 9.713s11.027 11.762 15.694 17.762c4.666 6 9.103 11.577 13.306 15.238S252.033 405 256 405s7.387-1.627 11.59-5.287s8.64-9.238 13.306-15.238c3.429-4.408 6.985-9.042 11.06-13.309zm106.947 28.569l12.862 12.425l-12.508 12.946l-12.862-12.426zm208.06 2.263l-10.517 14.536l28.059 27.109l8.693-16.299zM187.5 195.486l12.86 12.424l-12.504 12.945l-12.86-12.423zm161.165 6.682l-42.283 58.436l37.246 35.982l34.945-65.524zM213.22 220.334l12.861 12.424l-12.504 12.945l-12.861-12.424zm25.722 24.85l12.86 12.423l-12.508 12.946l-12.86-12.424zm221.084 15.191l-10.517 14.537l28.06 27.11l8.694-16.301zM55.56 267.084a67 67 0 0 0-.627 2.52c-2.532 11.232-2.865 18.802 7.882 29.185l89.479 86.453c.203-.26.4-.506.603-.767c3.338-4.292 6.802-8.794 10.743-12.967zm209.103 2.947l12.86 12.424l-12.508 12.945l-12.86-12.423zm174.188 19.612l-42.145 58.246l23.654 22.855a69 69 0 0 1 4.23-4.031c6.13-5.34 14.044-9.713 23.41-9.713c.082 0 .162.005.244.006l20.516-38.469zm-148.467 5.236l12.86 12.426l-12.509 12.945l-12.859-12.426zm25.72 24.85l12.86 12.423l-12.508 12.946l-12.86-12.424zM64 375c-19.807 5.72-33.274 18.147-46 31.898v30.579l.01-.006C31.525 428.62 47.7 419 64 419s27.881 10.654 37.842 19.154S120.144 453 128 453s16.197-6.346 26.158-14.846S175.7 419 192 419s27.881 10.654 37.842 19.154S248.144 453 256 453s16.197-6.346 26.158-14.846S303.7 419 320 419s27.881 10.654 37.842 19.154S376.144 453 384 453s16.197-6.346 26.158-14.846S431.7 419 448 419s32.475 9.62 45.99 18.47l.01.007v-30.578c-9.969-10.693-33.06-31.31-46-31.899c-3.967 0-7.387 1.627-11.59 5.287C419.78 396.286 407.425 422.591 384 423c-27.151-1.916-36.8-28.488-52.41-42.713c-4.203-3.66-7.623-5.287-11.59-5.287s-7.387 1.627-11.59 5.287C291.78 396.286 279.425 422.591 256 423c-27.151-1.916-36.8-28.488-52.41-42.713c-4.203-3.66-7.623-5.287-11.59-5.287s-7.387 1.627-11.59 5.287C163.78 396.286 151.425 422.591 128 423c-27.151-1.916-36.8-28.488-52.41-42.713C71.387 376.627 67.967 375 64 375m0 62c-18.195 3.791-32.267 12.364-46 22.385V494h476v-34.615c-11.752-8.054-32.671-21.938-46-22.385c-24.766 6.02-41.304 33.45-64 34c-23.532 2.01-46.008-36.297-64-34c-25.282 3.227-41.304 33.45-64 34c-23.532 2.01-46.008-36.297-64-34c-25.282 3.227-41.304 33.45-64 34c-23.532 2.01-45.87-33.455-64-34\"/>", "saint-basil-cathedral": "<path d=\"M208 22.81c-7.636 5.524-21.8 17.4-22.885 24.467c2.354 3.189 6.509 5.994 9.506 7.723h26.758c3.704-2.789 7.49-4.404 9.506-7.723c-4.548-11.043-13.671-18-22.885-24.466zM199.027 73l-11.5 46h40.946l-11.5-46zM304 95.5c-16.026 21.362-36.332 41.846-53.34 60.555c-9.89 10.88-18.644 21.146-24.672 30.187C219.961 195.283 217 203 217 208c0 2.1.177 4.112.488 6.045c45.098-28.37 81.492-70.44 97.188-105.135c-3.697-4.426-7.289-8.895-10.676-13.41m23.549 28.225c-19.266 37.932-56.702 78.784-103.026 107.134c4.64 6.573 10.415 11.207 14.297 13.85c51.58-32.122 85.075-67.773 103.881-104.494c-5.012-5.389-10.115-10.892-15.152-16.49M184.219 137l-7.928 87.21l7.197 10.798c14.228 21.341 31.924 36.144 47.512 49.674v-23.537c-10.063-6.447-32-23.84-32-53.145c0-11 5.04-21.283 12.012-31.742c5.927-8.891 13.506-17.983 21.853-27.34L231.781 137zm171.416 17.197c-18.216 32.977-47.038 64.315-87.65 92.803h31.363c37.622-26.747 59.943-50.916 68.187-79.42c-4.276-4.942-7.984-9.125-11.9-13.383M416 159.312c-5.616 7.226-11.495 13.663-17.357 19.52c.883 1.39 1.744 2.78 2.543 4.168h36.427c-7.252-6.935-14.636-14.711-21.613-23.688m-35.309 25.022c-9.618 22.973-27.145 43.002-51.459 62.666h36.293c4.093-2.312 25.475-15.387 25.475-39c0-5-2.96-12.717-8.988-21.758c-.417-.625-.878-1.27-1.32-1.908zM87 198.852c-7.35 15.662-12.948 29.163-16.316 41.515c-5.113 18.745-5.594 34.937-.026 54.633H87zm18 0V295h4.45c5.076-4.732 9.897-8.9 14.782-13.13c2.197-14.161 1.018-27.08-2.916-41.503c-3.368-12.352-8.967-25.852-16.316-41.515M408.32 201c.88 4.77.795 9.509.248 14h64.584c-5.438-5.327-10.16-9.445-15.427-14zm-346.054 9.043C48.463 223.324 25.822 239.658 25 256c0 23.613 21.382 36.688 25.475 39h1.615c-4.93-20.694-4.132-39.721 1.226-59.367c2.265-8.302 5.289-16.737 8.95-25.59m67.468 0c3.661 8.853 6.685 17.288 8.95 25.59c2.67 9.79 4.206 19.429 4.466 29.195c6.809-6.576 13.539-13.79 19.786-22.01c-9.535-13.514-21.75-22.732-33.202-32.775M403.111 233c-2.678 5.38-6.028 10.04-9.53 14h92.763c.417-2.222.656-4.551.656-7a22.3 22.3 0 0 0-1.12-7zM176 255.313c-15.3 19.685-32.57 33.644-46.074 45.46c-7.88 6.896-14.44 13.092-18.694 18.834C106.98 325.35 105 330.25 105 336c0 23.613 21.382 36.688 25.475 39h89.144c1.898-23.248 4.381-44.682 11.381-66.104c-2.715-2.604-5.702-5.301-8.926-8.123c-13.504-11.816-30.773-25.775-46.074-45.46M249 265v46h110v-46zm128 0v14h84.525c2.295-1.296 10.023-5.978 16.371-14zm0 32v19.723c2.677 3.802 3.82 8.068 5.166 13.164c1.74 6.588 3.111 14.563 4.281 23.668c2.744 25.07 4.156 47.613 4.983 69.445H455V297zM57 313v126h62v-49.855c-10.063-6.447-32-23.84-32-53.145c0-8.494 2.766-16.195 6.982-23zm188.361 16c-3.624 9.431-4.982 21.037-6.05 30h129.658c-1.956-10.184-2.672-21.785-6.201-30zm-7.845 48c-1.072 12.843-1.899 27.011-2.524 41.39c-.698 16.054-1.138 31.855-1.424 46.393L259.902 377zm45.463 0L304 482.104L325.021 377zm65.119 0l26.484 88.283c-.25-14.696-.655-30.688-1.334-46.951c-.6-14.36-1.405-28.51-2.473-41.332zM137 393v46h78v-46zm133.252 12.152L243.598 494h44.423zm67.496 0L319.978 494h44.424zM392.025 441c.552 19.69.777 37.785.881 53h89.56c-4.867-18.226-10.506-38.14-22.66-53zM51.803 457c-11.084 11.094-20.588 21.15-24.643 37h68.145c3.994-12.66 9.09-26.375 15.052-37zm80.488 0c-8.132 12.682-14.35 25.025-18.12 37h100.993c.105-11.106.267-23.524.576-37z\"/>", "mountains": "<path d=\"M256.22 18.375c-132.32 0-239.783 107.43-239.783 239.75S123.9 497.905 256.22 497.905S496 390.446 496 258.126S388.54 18.375 256.22 18.375m0 17.875c102.773 0 189.092 69.664 214.374 164.406l-79.313-81.47l-6.967-7.155l-6.688 7.47l-77.22 86.438a1913 1913 0 0 0-34.467-30.063l-6.563-5.625l-6.125 6.156a3510 3510 0 0 0-55.438 57.094l-76.437-83.375l-6.875-7.5l-6.875 7.5l-71.188 77.313C51.364 119.34 143.983 36.25 256.22 36.25m102.25 147.28l-3.845 35.376l21.563-32l10.75 16.688l9.968-8.47l27.188 26.814L417 187.344l19.5 5.062l39.188 40.25l.843-.812a224 224 0 0 1 1.564 26.28c0 37.033-9.06 71.917-25.063 102.595c-46.25-53.48-92.512-100.116-138.75-142.283l11-12.312l33.19-22.594zm-220.16 22.75l26.438 18.782l20.22 22.032c-39.47 42.024-78.63 85.836-115.94 130.344c-21.98-34.443-34.718-75.38-34.718-119.313v-.78l16.25-17.658L87.81 219.5l-17.187 54.063l41.813-51.22l27.312 32.72l-1.438-48.782zm141.375 61.657l53.157 60.938l-7.688-54.563L386.312 315a1632 1632 0 0 1 56.75 62.78l.188-.186C403.853 439.216 334.868 480.03 256.22 480.03c-71.76 0-135.483-33.992-176.033-86.75c19.135-22.91 38.775-45.645 58.72-68.06l56.155-33.814l-29.312 76.75l61.53-73.375l6.25 32.19l19.532-36.783l47.844 69.5l-21.22-91.75z\"/>", "bonsai-tree": "<path d=\"M313.855 22.996c-7.295.079-14.557 1.466-20.17 4.879c-14.94 9.337-25.194 26.421-31.78 46.44c-4.886 14.848-7.68 31.083-9.196 46.066c8.425-4.05 17.058-8.196 26.43-11.4c14.46-4.946 30.995-6.997 48.527-.313a209 209 0 0 0 11.607 4.053c13.558-5.851 25.199-16.345 19.864-30.526l16.758-6.572c4.236 17.727 1.561 30.805-10.41 41.97c5.96.004 10.677-1.024 15.03-2.5c10.804-3.659 21.354-12.202 40.548-15.507l.134-.023l.133-.018c13.112-1.854 26.27 2.807 39.649 8.65c8.066 3.523 16.15 7.546 24.12 11.516c-3.352-16.9-8.173-32.674-14.86-45.324c-8.888-16.811-19.954-31.776-36.561-31.332c-13.537.361-21.692 16.917-29.047 26.195c-7.187-7.136-14.978-14.337-21.16-19.492c-17.344-14.997-39.11-22.998-59.8-26.125a67 67 0 0 0-9.816-.637m-195.626 4.92c-36.94 17.743-59.982 47.47-76.069 79.227c4.4-2.216 9.161-4.536 14.24-6.84c21.45-9.73 47.08-19.661 68.795-17.377c21.305 4.606 37.179 16.64 52.618 29.803c19.434-14.15 39.593-20.789 60.562-18.985c2.79-13.395 5.96-25.18 10.81-36.808a131 131 0 0 0-11.513-12.676c-18.848 3.19-39.323 7.858-58.053 5.767c-22.19-3.572-51.913-17.924-61.39-22.111m-79.586 4.273l-5.647 17.092l20.783 6.867a182 182 0 0 1 13.489-14.502zm95.562 72.415c-22.86 13.855-52.34 19.241-75.13 25.789l5.013 17.287c30.804-10.214 63.275-13.42 86.584-33.332c-5.38-3.731-11.248-7.232-16.467-9.744m101.354 6.98c-29.82.14-59.985 19.317-60.74 42.838c-1.296 11.765-.39 20.892 2.119 28.314c-10.083 6.72-20.753 12.95-31.403 17.475c2.306 5.979 3.803 11.986 4.865 17.777c13.262-5.688 24.489-12.277 35.803-19.8c11.692 11.044 28.007 17.546 40.639 21.119c16.17 4.484 33.773 7.234 49.101 11.265s29.76 9.09 36.344 22.44c4.302 8.721 4.97 18.099 2.11 26.142c-1.867 5.248-4.974 9.809-8.848 13.846h79.28c3.47-5.477 7.028-11.61 9.72-16.783c16.093 1.362 39.012 1.136 50.289-6.764c10.685-7.845 14.988-20.988 18.422-32.299c1.838-6.055 3.103-11.559 3.918-15.504c-9.547-.727-18.629 1.973-21.14 10.276c-3.03 9.98-8.66 20.674-11.852 23.017c-11.061 4.13-21.17 4.523-31.961 3.846c2.602-9.484 4.553-24.164 1.273-31.351c-19.526-2.43-35.248 4.886-53.982 18.957l-12.52-12.71c6.48-8.364 10.299-19.316 15.47-30.984c-15.41-2.257-32.64-3.183-49.335-3.992c-22.548-1.093-43.936-1.832-60.336-6.637c-8.2-2.402-15.6-5.863-20.615-12.433c-5.016-6.57-6.072-15.876-3.336-24.852c2.69-8.825 8.03-16.201 14.869-22.48c.378-6.55.95-13.502 1.846-20.723m20.455 27.29c-6.154 2.583-11.775 7.785-15.48 12.667c36.757 17.824 60.688 14.013 83.644 14.777l.6-17.99c-23.287-.775-40.336 2.689-68.764-9.455zm149.113 35.66c-23.502 9.163-30.364 21.4-38.447 41.009c26.435-9.058 43.83-4.78 70.468-3.793l19.569-9.033l44.492 3.709c-7.616-12.583-15.323-23.51-26.361-30.072l-28.784 7.548zm-357.48 4.884c-14.784 9.357-20.022 22.386-25.518 36.531l27.084 1.244c9.544-6.37 22.595-12.786 31.803-11.105c15.139 4.72 24.451 16.888 32.244 28.375l18.627-16.795c-2.681-13.262-7.079-24.392-21.43-34.555c-21.84 6.982-43.206 5.069-62.81-3.695M20 311v18h472v-18zm23.527 34l23.5 94h377.946l23.5-94zm-15.04 112l10 30h435.027l10-30H28.486z\"/>", "evil-tower": "<path d=\"m64 22.683l64 27.632l16-16zm384 0l-80 11.632l16 16zm-204.908 5.902c-17.084 3.209-34.355 12.056-48.1 21.219c-11.706 7.804-19.017 14.13-23.594 18.302c7.8 12.21 20.963 24.967 35.594 34.721c12.313 8.209 25.698 14.22 37.088 16.912l-13.445-53.783zm25.816 0l12.457 37.371l-13.445 53.783c11.39-2.692 24.775-8.703 37.088-16.912c14.631-9.754 27.793-22.512 35.594-34.72c-4.577-4.173-11.888-10.5-23.594-18.303c-13.745-9.163-31.016-18.01-48.1-21.219M256 46.771l-6.635 19.904L256 93.214l6.635-26.54zM128 66.315l-96 16l112 16zm256 0l-16 32l112-16zm-224 48l-80 48l96-32zm192 0l-16 16l96 32zm-152.178 29.928l-25.834 297.074h27.594l13.174-289.845c-4.634-2.16-9.539-4.546-14.934-7.229m112.356 0c-5.395 2.683-10.3 5.069-14.934 7.229l13.174 289.845h27.594zm-79.739 14.608L219.6 441.317h72.8l-12.84-282.466c-8.328 2.898-15.853 4.462-23.56 4.462s-15.232-1.564-23.56-4.462zm-85.943 300.462l-50.008 30.004H199.4l1.364-30.004zm72.285 0l-1.363 30.004h77.164l-1.363-30.004zm92.455 0l1.364 30.004h102.912l-50.004-30.004z\"/>"};
+  var STEPS = [
+    'Tu rêves de <em>Montpellier</em> : un premier bout de terre apparaît.',
+    'La gare est tout près : la terre grandit d’un seul tenant.',
+    'La cabane de la sorcière se soude à la même terre.',
+    '<em>Sète</em> : la côte s’allonge vers l’ouest (son phare est sur la terre : rien n’est deviné d’après le dessin).',
+    '<em>Paris</em> est trop loin : c’est une autre terre, séparée par la mer.',
+    'La <em>Cité de verre</em> fait naître un continent imaginaire à l’est.',
+    'Le palais d’ambre agrandit les Contrées de verre.',
+    'La forêt bleue aussi.',
+    'Le <em>Lac miroir</em> est marqué « Eau » : il creuse une mer intérieure.',
+    'L’<em>Île aux lanternes</em> est marquée « Île » : elle reste seule.',
+    'L’<em>Île jumelle</em>, juste à côté, ne se soude pas à sa voisine.',
+    'L’<em>Épave des songes</em> est marquée « Eau » : elle reste en pleine mer.',
+    '<em>Lyon</em> s’attache à Paris…',
+    '… et <em>Clermont</em> fait le pont : Montpellier et Paris sont maintenant sur la même terre.',
+    'L’<em>Îlot du lac</em> : une île au milieu d’un lac, au milieu d’un continent.',
+    'La tour des songes : le monde de démonstration est complet.'
+  ];
+  // Noms donnés aux terres et aux mers (dans l'app : par toi, en touchant la terre ou l'eau).
+  // moods : les rêves faits dans chaque lieu (leur nombre sert à trouver le lieu le plus rêvé).
+  var WORLD_W = 1000, WORLD_H = 620, T = 0.5;
+
+  var state = { n: 16, gen: 0.8, names: true, cut: true };
+
+  // ---------------------------------------------------------------- Bruit (côtes irrégulières, toujours les mêmes)
+  function h2(x, y) {
+    var s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  }
+  function vnoise(x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = h2(xi, yi), b = h2(xi + 1, yi), c = h2(xi, yi + 1), d = h2(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm(x, y) {
+    return (vnoise(x / 70, y / 70) - 0.5) * 0.16 + (vnoise(x / 26 + 9, y / 26 + 3) - 0.5) * 0.09 + (vnoise(x / 11 + 4, y / 11 + 7) - 0.5) * 0.04;
+  }
+
+  // ---------------------------------------------------------------- Le champ de terre
+  // Chaque lieu « Terre » dégage une flaque de terre ; deux flaques proches fusionnent. Une île creuse un fossé de mer
+  // autour d'elle (dans le continent et dans les autres îles). Un lieu « Eau » creuse la terre.
+  function radius(p) { return state.gen * (28 + 11 * p.size); }
+  function gauss(dx, dy, r) { return Math.exp(-(dx * dx + dy * dy) / (r * r)); }
+  function computeField(cell) {
+    var gw = Math.ceil(WORLD_W / cell) + 1, gh = Math.ceil(WORLD_H / cell) + 1;
+    var f = new Float32Array(gw * gh);
+    var shown = PLACES.slice(0, state.n);
+    var lands = shown.filter(function (p) { return p.terrain === 'land'; });
+    var isles = shown.filter(function (p) { return p.terrain === 'island'; });
+    var waters = shown.filter(function (p) { return p.terrain === 'water'; });
+    for (var j = 0; j < gh; j++) {
+      for (var i = 0; i < gw; i++) {
+        var x = i * cell, y = j * cell, nz = fbm(x, y);
+        var cont = 0, k;
+        for (k = 0; k < lands.length; k++) cont += gauss(x - lands[k].x, y - lands[k].y, radius(lands[k]));
+        // Fossé autour des îles : large pour le continent, plus étroit entre deux îles (sinon elles s'effacent).
+        var moats = [], moatSum = 0, isleMoatSum = 0;
+        for (k = 0; k < isles.length; k++) {
+          var ddx = x - isles[k].x, ddy = y - isles[k].y;
+          moatSum += gauss(ddx, ddy, radius(isles[k]) * 1.35);
+          var m = gauss(ddx, ddy, radius(isles[k]));
+          moats.push(m);
+          isleMoatSum += m;
+        }
+        var wet = 0;
+        for (k = 0; k < waters.length; k++) wet += gauss(x - waters[k].x, y - waters[k].y, radius(waters[k]) * 0.95);
+        var v = cont > 0.02 ? cont + nz - 1.3 * moatSum - 1.5 * wet : -1;
+        for (k = 0; k < isles.length; k++) {
+          var own = gauss(x - isles[k].x, y - isles[k].y, radius(isles[k]) * 0.9) + nz - 1.3 * (isleMoatSum - moats[k]);
+          if (own > v) v = own;
+        }
+        f[j * gw + i] = v;
+      }
+    }
+    return { f: f, gw: gw, gh: gh, cell: cell };
+  }
+
+  // Lignes de niveau (carrés marchants) : la côte, et les lignes d'eau autour.
+  function contour(F, level) {
+    var f = F.f, gw = F.gw, gh = F.gh, c = F.cell, segs = [];
+    function lerp(a, b) { return (level - a) / (b - a); }
+    for (var j = 0; j < gh - 1; j++) {
+      for (var i = 0; i < gw - 1; i++) {
+        var a = f[j * gw + i], b = f[j * gw + i + 1], d = f[(j + 1) * gw + i], e = f[(j + 1) * gw + i + 1];
+        var idx = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (e > level ? 2 : 0) | (d > level ? 1 : 0);
+        if (idx === 0 || idx === 15) continue;
+        var x = i * c, y = j * c;
+        var top = [x + lerp(a, b) * c, y], right = [x + c, y + lerp(b, e) * c], bottom = [x + lerp(d, e) * c, y + c], left = [x, y + lerp(a, d) * c];
+        switch (idx) {
+          case 1: case 14: segs.push(left, bottom); break;
+          case 2: case 13: segs.push(bottom, right); break;
+          case 3: case 12: segs.push(left, right); break;
+          case 4: case 11: segs.push(top, right); break;
+          case 6: case 9: segs.push(top, bottom); break;
+          case 7: case 8: segs.push(left, top); break;
+          case 5: segs.push(left, top, bottom, right); break;
+          case 10: segs.push(top, right, left, bottom); break;
+        }
+      }
+    }
+    return segs;
+  }
+  // Masque de la terre (bords doux), dessiné à l'échelle de la planche.
+  function landMask(F) {
+    var cv = document.createElement('canvas');
+    cv.width = F.gw;
+    cv.height = F.gh;
+    var g = cv.getContext('2d'), img = g.createImageData(F.gw, F.gh);
+    for (var k = 0; k < F.f.length; k++) {
+      var t = (F.f[k] - (T - 0.025)) / 0.05;
+      img.data[k * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, t)));
+      img.data[k * 4] = img.data[k * 4 + 1] = img.data[k * 4 + 2] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return cv;
+  }
+  // Terres d'un seul tenant (pour écrire leur nom au milieu).
+  function landmasses(F) {
+    var seen = new Uint8Array(F.f.length), out = [];
+    for (var s = 0; s < F.f.length; s++) {
+      if (seen[s] || F.f[s] <= T) continue;
+      var stack = [s], sx = 0, sy = 0, n = 0, cells = [];
+      seen[s] = 1;
+      while (stack.length) {
+        var k = stack.pop(), i = k % F.gw, j = (k - i) / F.gw;
+        sx += i; sy += j; n++; cells.push(k);
+        var nb = [k - 1, k + 1, k - F.gw, k + F.gw];
+        for (var q = 0; q < 4; q++) {
+          var m = nb[q];
+          if (m < 0 || m >= F.f.length || seen[m] || F.f[m] <= T) continue;
+          if ((q === 0 && i === 0) || (q === 1 && i === F.gw - 1)) continue;
+          seen[m] = 1;
+          stack.push(m);
+        }
+      }
+      out.push({ x: (sx / n) * F.cell, y: (sy / n) * F.cell, n: n, cells: cells });
+    }
+    return out;
+  }
+  function cellOf(F, x, y) { return Math.round(y / F.cell) * F.gw + Math.round(x / F.cell); }
+
+  // ---------------------------------------------------------------- Dessin
+  var canvases = ['cE', 'cD', 'cA', 'cB', 'cC'].map(function (id) { return document.getElementById(id); });
+  var stars = [];
+  for (var s = 0; s < 420; s++) stars.push({ x: h2(s, 1) * WORLD_W, y: h2(s, 2) * WORLD_H, r: 0.3 + h2(s, 3) * 1.1, a: 0.15 + h2(s, 4) * 0.6 });
+
+  function strokeSegs(g, segs) {
+    g.beginPath();
+    for (var i = 0; i < segs.length; i += 2) {
+      g.moveTo(segs[i][0], segs[i][1]);
+      g.lineTo(segs[i + 1][0], segs[i + 1][1]);
+    }
+    g.stroke();
+  }
+  function fillMask(g, mask, color, blur) {
+    var tmp = document.createElement('canvas');
+    tmp.width = WORLD_W;
+    tmp.height = WORLD_H;
+    var t = tmp.getContext('2d');
+    t.imageSmoothingEnabled = true;
+    t.drawImage(mask, 0, 0, WORLD_W, WORLD_H);
+    t.globalCompositeOperation = 'source-in';
+    t.fillStyle = color;
+    t.fillRect(0, 0, WORLD_W, WORLD_H);
+    g.save();
+    if (blur) g.filter = 'blur(' + blur + 'px)';
+    g.drawImage(tmp, 0, 0);
+    g.restore();
+    return tmp;
+  }
+  function clipToLand(g, mask, draw) {
+    var tmp = document.createElement('canvas');
+    tmp.width = WORLD_W;
+    tmp.height = WORLD_H;
+    var t = tmp.getContext('2d');
+    draw(t);
+    t.globalCompositeOperation = 'destination-in';
+    t.drawImage(mask, 0, 0, WORLD_W, WORLD_H);
+    g.drawImage(tmp, 0, 0);
+  }
+
+  // Même calcul que la carte de l'app (iconPixels, tache d'aquarelle stainSvg) : ici, zoom d'une vue de région.
+  var MAP_ZOOM = 8.8;
+  function iconPx(size) {
+    var factor = Math.min(1.7, Math.max(0.42, Math.pow(2, (MAP_ZOOM - 12) * 0.3)));
+    return Math.round(Math.min(180, Math.max(16, (22 + 12 * size) * factor)));
+  }
+  function strHash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    var st = seed || 1;
+    return function () {
+      st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+      return st / 4294967296;
+    };
+  }
+  function stainSvg(place) {
+    var cols = place.colors && place.colors.length ? place.colors.slice(0, 4) : null;
+    var r = rng(strHash(place.name));
+    var out = '<svg class="stain" viewBox="0 0 200 200" aria-hidden="true">';
+    var list = cols || ['#b8955c'];
+    for (var i = 0; i < list.length; i++) {
+      var cx = 100 + (r() - 0.5) * 44, cy = 100 + (r() - 0.5) * 44, rad = 50 + r() * 18, pts = [], n = 10;
+      for (var k = 0; k < n; k++) {
+        var a = (k / n) * Math.PI * 2, rr = rad * (0.7 + r() * 0.35);
+        pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+      }
+      var d = 'M' + ((pts[0][0] + pts[n - 1][0]) / 2).toFixed(1) + ' ' + ((pts[0][1] + pts[n - 1][1]) / 2).toFixed(1);
+      for (var q = 0; q < n; q++) {
+        var p = pts[q], o = pts[(q + 1) % n];
+        d += ' Q' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' ' + ((p[0] + o[0]) / 2).toFixed(1) + ' ' + ((p[1] + o[1]) / 2).toFixed(1);
+      }
+      out += '<path d="' + d + 'Z" fill="' + list[i] + '" fill-opacity="' + (cols ? 0.5 - i * 0.05 : 0.16) + '" filter="url(#wc)"/>';
+    }
+    return out + '</svg>';
+  }
+  function esc(t) {
+    return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function placesHtml(cssW, part) {
+    var k = cssW / WORLD_W, html = '';
+    PLACES.slice(0, state.n).forEach(function (p) {
+      var wet = p.terrain === 'water';
+      if ((part === 'land' && wet) || (part === 'water' && !wet)) return;
+      var base = iconPx(p.size), px = Math.max(12, Math.round(base * k));
+      var font = Math.max(10, Math.round(Math.max(12, Math.min(22, base * 0.2)) * Math.min(1, k * 1.15)));
+      html += '<div class="pl ' + (p.real ? 'real' : 'dream') + '" style="left:' + (p.x / WORLD_W * 100) + '%;top:' + (p.y / WORLD_H * 100) + '%;width:' + px + 'px;height:' + px + 'px">' +
+        (part !== 'icons' ? '<div class="stainWrap">' + stainSvg(p) + '</div>' :
+        '<svg class="ico" viewBox="0 0 512 512" role="img" aria-label="' + esc(p.name) + '">' + ICONS[p.icon] + '</svg>' +
+        (base >= 28 ? '<div class="lbl" style="font-size:' + font + 'px">' + esc(p.name) + '</div>' : '')) + '</div>';
+    });
+    return html;
+  }
+
+  // Étendues d'eau d'un seul tenant : celle qui touche le bord de la carte est l'océan, les autres sont des lacs
+  // (ou des mers intérieures si elles sont grandes).
+  function waters(F) {
+    var seen = new Uint8Array(F.f.length), out = [];
+    for (var s0 = 0; s0 < F.f.length; s0++) {
+      if (seen[s0] || F.f[s0] > T) continue;
+      var stack = [s0], cells = [], border = false, sx = 0, sy = 0, minY = 1e9;
+      seen[s0] = 1;
+      while (stack.length) {
+        var k = stack.pop(), i = k % F.gw, j = (k - i) / F.gw;
+        cells.push(k); sx += i; sy += j; if (j < minY) minY = j;
+        if (i === 0 || j === 0 || i === F.gw - 1 || j === F.gh - 1) border = true;
+        var nb = [i > 0 ? k - 1 : -1, i < F.gw - 1 ? k + 1 : -1, k - F.gw, k + F.gw];
+        for (var q = 0; q < 4; q++) {
+          var m = nb[q];
+          if (m < 0 || m >= F.f.length || seen[m] || F.f[m] > T) continue;
+          seen[m] = 1;
+          stack.push(m);
+        }
+      }
+      out.push({ cells: cells, set: new Set(cells), ocean: border, n: cells.length, x: (sx / cells.length) * F.cell, y: (sy / cells.length) * F.cell, top: minY * F.cell });
+    }
+    return out;
+  }
+  // « de » devant un nom : de Paris, d'Occitanie, de la Cité de verre, du Palais d'ambre, de l'Île aux lanternes.
+  // Pour un lieu imaginaire, le genre est deviné (on pourra toujours renommer).
+  var FEM = ['tour', 'forêt', 'foret', 'cité', 'cite', 'mer', 'île', 'ile', 'cabane', 'gare', 'montagne', 'vallée', 'ville', 'plage', 'maison', 'grotte', 'tour'];
+  function deName(name, proper) {
+    var first = name.split(/[\s'’-]/)[0], low = first.toLowerCase();
+    var vowel = /^[aeiouyàâéèêëîïôöûüh]/i.test(first);
+    if (proper) return (vowel ? 'd’' : 'de ') + name;
+    var art = name.match(/^(le|la|les) (.*)$/i), elided = name.match(/^l['’](.*)$/i);
+    if (art) return { le: 'du ', la: 'de la ', les: 'des ' }[art[1].toLowerCase()] + art[2];
+    if (elided) return 'de l’' + elided[1];
+    if (vowel) return 'de l’' + name;
+    var fem = FEM.indexOf(low) >= 0 || /(e|é|ée|ion|té|ure|ière|ette|esse|ance|ence)$/.test(low);
+    return (fem ? 'de la ' : 'du ') + name;
+  }
+  var WATER_WORDS = /^(lac|mer|océan|ocean|golfe|baie|étang|etang|lagune|fjord)\b/i;
+  function dreams(p) { return p.moods.length; }
+  function mostDreamed(list) {
+    return list.slice().sort(function (a, b) { return dreams(b) - dreams(a) || b.size - a.size; })[0];
+  }
+  function autoNames(F) {
+    var shown = PLACES.slice(0, state.n), out = [];
+    var masses = landmasses(F).map(function (m) {
+      var set = new Set(m.cells);
+      m.places = shown.filter(function (p) { return p.terrain !== 'water' && set.has(cellOf(F, p.x, p.y)); });
+      m.isle = m.places.length > 0 && m.places.every(function (p) { return p.terrain === 'island'; });
+      return m;
+    });
+    var lands = masses.filter(function (m) { return !m.isle && m.places.length >= 2; });
+    // 1. Les terres. Avec de vrais lieux : leur région commune (Occitanie…) ; à cheval sur plusieurs régions :
+    //    le pays, ou s'il a plusieurs terres, leur place l'une par rapport à l'autre (Midi, Nord, Levant, Ponant).
+    //    Que des lieux imaginaires : le lieu le plus rêvé (« Terres de la Cité de verre »).
+    lands.forEach(function (m) {
+      var real = m.places.filter(function (p) { return p.region; }), text;
+      if (real.length) {
+        var regions = uniq(real.map(function (p) { return p.region; })), country = real[0].country;
+        if (regions.length === 1) text = 'Terres ' + deName(regions[0], true);
+        else {
+          var sameCountry = lands.filter(function (o) { return o.places.some(function (p) { return p.country === country; }); });
+          text = sameCountry.length > 1 ? 'Terres ' + direction(m, sameCountry) : 'Terres ' + deName(country, true);
+        }
+      } else {
+        var top = mostDreamed(m.places);
+        text = 'Terres ' + deName(top.name, false);
+      }
+      out.push({ kind: 'land', text: text, x: m.x, y: m.y, n: m.n, spots: cellsToPoints(F, m.cells, 2) });
+    });
+    // 2. Les lacs : le nom du lieu « Eau » qui s'y trouve s'il en est un (Lac miroir), sinon « Lac de » + le lieu
+    //    le plus rêvé sur sa rive.
+    waters(F).forEach(function (wtr) {
+      if (wtr.ocean || wtr.n < 25) return;
+      var inside = shown.filter(function (p) { return p.terrain === 'water' && wtr.set.has(cellOf(F, p.x, p.y)); });
+      var named = inside.filter(function (p) { return WATER_WORDS.test(p.name); })[0], text;
+      if (named) text = named.name;
+      else {
+        var shore = shown.filter(function (p) { return p.terrain !== 'water' && Math.hypot(p.x - wtr.x, p.y - wtr.y) < 160; });
+        if (!shore.length) return;
+        var t = mostDreamed(shore);
+        text = (wtr.n > 900 ? 'Mer ' : 'Lac ') + deName(t.name, !!t.region);
+      }
+      out.push({ kind: 'lake', text: text, x: wtr.x, y: wtr.y, spots: ring(wtr.x, wtr.y, 45) });
+    });
+    // 3. Les archipels : d'après leur plus grande île (« Île aux lanternes » → « Îles aux lanternes »).
+    var isles = masses.filter(function (m) { return m.isle; }), done = new Set();
+    isles.forEach(function (a) {
+      if (done.has(a)) return;
+      var group = isles.filter(function (b) { return !done.has(b) && Math.hypot(a.x - b.x, a.y - b.y) < 150; });
+      if (group.length < 2) return;
+      group.forEach(function (b) { done.add(b); });
+      var all = [];
+      group.forEach(function (b) { all = all.concat(b.places); });
+      var big = mostDreamed(all);
+      var text = /^île /i.test(big.name) ? 'Îles ' + big.name.slice(4) : 'Archipel ' + deName(big.name, false);
+      var top = Math.min.apply(null, group.map(function (b) { return b.y; }));
+      var cx = group.reduce(function (t, b) { return t + b.x; }, 0) / group.length;
+      out.push({ kind: 'isles', text: text, x: cx, y: top - 48, spots: ring(cx, top, 90) });
+    });
+    // 4. La mer : d'après sa place sur la carte (Mer du Nord, du Midi, du Levant, du Ponant ; au milieu des terres :
+    //    Mer du Milieu).
+    var ocean = waters(F).filter(function (w) { return w.ocean; })[0];
+    if (ocean && shown.length >= 3) out.push({ kind: 'ocean', text: 'Mer du Milieu', x: 500, y: 310, spots: cellsToPoints(F, ocean.cells, 4) });
+    placeLabels(out, shown, F);
+    out.forEach(function (l) {
+      if (l.kind !== 'ocean') return;
+      var cx = 0, cy = 0;
+      shown.forEach(function (p) { cx += p.x; cy += p.y; });
+      cx /= shown.length; cy /= shown.length;
+      var dx = (l.x - cx) / WORLD_W, dy = (l.y - cy) / WORLD_H;
+      if (Math.hypot(dx, dy) > 0.18) l.text = 'Mer ' + (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'du Levant' : 'du Ponant') : dy > 0 ? 'du Midi' : 'du Nord');
+    });
+    return out;
+  }
+  function uniq(list) {
+    return list.filter(function (v, i) { return list.indexOf(v) === i; });
+  }
+  // Place d'une terre par rapport aux autres terres du même pays.
+  function direction(m, others) {
+    var cx = 0, cy = 0;
+    others.forEach(function (o) { cx += o.x; cy += o.y; });
+    cx /= others.length; cy /= others.length;
+    var dx = m.x - cx, dy = m.y - cy;
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'du Levant' : 'du Ponant') : dy > 0 ? 'du Midi' : 'du Nord';
+  }
+  function cellsToPoints(F, cells, stride) {
+    var pts = [];
+    for (var c = 0; c < cells.length; c += stride) {
+      var k = cells[c];
+      pts.push({ x: (k % F.gw) * F.cell, y: Math.floor(k / F.gw) * F.cell });
+    }
+    return pts;
+  }
+  function ring(cx, cy, r) {
+    var pts = [];
+    for (var y = -r; y <= r; y += 8) for (var x = -r * 1.4; x <= r * 1.4; x += 8) pts.push({ x: cx + x, y: cy + y });
+    return pts;
+  }
+  function labelStyle(l) {
+    if (l.kind === 'land') return { size: Math.min(22, 13 + Math.sqrt(l.n) * 0.22), upper: true, em: 0.24 };
+    if (l.kind === 'ocean') return { size: 19, upper: true, em: 0.3 };
+    return { size: l.kind === 'isles' ? 15 : 13, upper: false, em: 0.1 };
+  }
+  function overlap(a, b) {
+    var w = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1), h = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+  // Chaque nom va là où il couvre le moins de dessins, de noms de lieux et d'autres noms (en restant sur sa terre,
+  // dans son océan, près de son lac ou de son archipel). Les petits d'abord : ils ont moins de choix.
+  function placeLabels(labels, shown, F) {
+    var obstacles = [];
+    shown.forEach(function (p) {
+      var px = iconPx(p.size), lw = p.name.length * 6.2 + 8;
+      obstacles.push({ x1: p.x - px / 2, x2: p.x + px / 2, y1: p.y - px / 2, y2: p.y + px / 2, w: 1.5 });
+      obstacles.push({ x1: p.x - lw / 2, x2: p.x + lw / 2, y1: p.y + px / 2, y2: p.y + px / 2 + 16, w: 1 });
+    });
+    var order = { lake: 0, isles: 1, land: 2, ocean: 3 };
+    labels.slice().sort(function (a, b) { return order[a.kind] - order[b.kind]; }).forEach(function (l) {
+      var st = labelStyle(l), text = st.upper ? l.text.toUpperCase() : l.text;
+      var w = text.length * st.size * (0.62 + st.em) + 10, h = st.size + 6, best = null;
+      l.spots.forEach(function (pt) {
+        if (pt.x - w / 2 < 8 || pt.x + w / 2 > WORLD_W - 8 || pt.y - h / 2 < 6 || pt.y + h / 2 > WORLD_H - 6) return;
+        var r = { x1: pt.x - w / 2, x2: pt.x + w / 2, y1: pt.y - h / 2, y2: pt.y + h / 2 }, cost = Math.hypot(pt.x - l.x, pt.y - l.y) * (l.kind === 'ocean' ? 0.05 : 0.4);
+        for (var o = 0; o < obstacles.length; o++) cost += overlap(r, obstacles[o]) * obstacles[o].w;
+        // Le nom d'une eau reste sur l'eau.
+        if (l.kind === 'ocean') {
+          for (var sy = r.y1; sy <= r.y2; sy += 8) for (var sx = r.x1; sx <= r.x2; sx += 10) if (F.f[cellOf(F, sx, sy)] > T) cost += 60;
+        }
+        if (!best || cost < best.cost) best = { cost: cost, x: pt.x, y: pt.y, r: r };
+      });
+      if (!best) best = { x: l.x, y: l.y, r: { x1: l.x - w / 2, x2: l.x + w / 2, y1: l.y - h / 2, y2: l.y + h / 2 } };
+      l.x = best.x;
+      l.y = best.y;
+      obstacles.push({ x1: best.r.x1, x2: best.r.x2, y1: best.r.y1, y2: best.r.y2, w: 4 });
+    });
+  }
+  // Le coin le plus dégagé de l'océan, pour y écrire son nom.
+  function oceanSpot(F, wtr, shown) {
+    var best = { x: 500, y: 560, d: -1e9 };
+    for (var y = 60; y <= WORLD_H - 50; y += 16) {
+      for (var x = 140; x <= WORLD_W - 140; x += 16) {
+        if (!wtr.set.has(cellOf(F, x, y))) continue;
+        var d = 1e9;
+        shown.forEach(function (p) { d = Math.min(d, Math.hypot((x - p.x) / 2.2, y - p.y) - radius(p)); });
+        if (d > best.d) best = { x: x, y: y, d: d };
+      }
+    }
+    return best;
+  }
+  function drawLabels(g, labels, style) {
+    g.save();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    labels.forEach(function (l) {
+      var st = labelStyle(l), size = st.size, upper = st.upper, em = st.em, color;
+      if (l.kind === 'land') {
+        color = style === 'C' || style === 'E' ? 'rgba(232,196,143,0.55)' : style === 'B' || style === 'D' ? 'rgba(250,222,200,0.55)' : 'rgba(232,196,143,0.6)';
+      } else if (l.kind === 'ocean') {
+        color = style === 'C' || style === 'E' ? 'rgba(232,196,143,0.5)' : 'rgba(196,186,230,0.7)';
+      } else {
+        color = style === 'C' || style === 'E' ? 'rgba(232,196,143,0.6)' : 'rgba(214,204,240,0.85)';
+      }
+      g.font = 'italic ' + size + 'px "IM Fell English", Georgia, serif';
+      g.fillStyle = color;
+      var text = upper ? l.text.toUpperCase() : l.text;
+      spaced(g, text, l.x, l.y, em);
+    });
+    g.restore();
+  }
+  function spaced(g, text, x, y, em) {
+    var size = parseFloat(g.font.match(/(\d+(?:\.\d+)?)px/)[1]);
+    var gap = size * em, widths = [], total = 0;
+    for (var i = 0; i < text.length; i++) {
+      var w = g.measureText(text[i]).width;
+      widths.push(w);
+      total += w + (i ? gap : 0);
+    }
+    var cx = x - total / 2;
+    g.textAlign = 'left';
+    for (var j = 0; j < text.length; j++) {
+      g.fillText(text[j], cx, y);
+      cx += widths[j] + gap;
+    }
+    g.textAlign = 'center';
+  }
+
+  function paperNoise(g, alpha) {
+    for (var i = 0; i < 1600; i++) {
+      g.fillStyle = (i % 2 ? 'rgba(220,200,255,' : 'rgba(5,3,15,') + (h2(i, 9) * alpha).toFixed(3) + ')';
+      g.fillRect(h2(i, 7) * WORLD_W, h2(i, 8) * WORLD_H, 1 + h2(i, 6) * 1.5, 1 + h2(i, 5) * 1.5);
+    }
+  }
+
+  function drawA(g, F, mask) {
+    seaA(g, F);
+    landA(g, F, mask);
+  }
+  function seaA(g, F) {
+    g.fillStyle = '#17142f';
+    g.fillRect(0, 0, WORLD_W, WORLD_H);
+    paperNoise(g, 0.08);
+    waterLinesA(g, F);
+  }
+  function waterLinesA(g, F, light) {
+    var k0 = light ? 0.75 : 1;
+    // Lignes de vent d'une rose des vents, en pleine mer.
+    g.save();
+    g.strokeStyle = 'rgba(184,149,92,' + (0.13 * k0) + ')';
+    g.lineWidth = 0.8;
+    for (var k = 0; k < 16; k++) {
+      var a = (k / 16) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(560, 360);
+      g.lineTo(560 + Math.cos(a) * 1200, 360 + Math.sin(a) * 1200);
+      g.stroke();
+    }
+    g.restore();
+    // Lignes d'eau qui suivent la côte.
+    var levels = [0.07, 0.14, 0.22, 0.31];
+    for (var l = 0; l < levels.length; l++) {
+      g.strokeStyle = 'rgba(212,143,82,' + ((0.42 - l * 0.09) * k0) + ')';
+      g.lineWidth = light ? 0.7 : 0.9;
+      strokeSegs(g, contour(F, T - levels[l]));
+    }
+  }
+  function landA(g, F, mask) {
+    fillMask(g, mask, '#2b2552', 0);
+    clipToLand(g, mask, function (t) {
+      // Hachures fines dans les terres.
+      t.strokeStyle = 'rgba(239,229,207,0.06)';
+      t.lineWidth = 1;
+      for (var x = -WORLD_H; x < WORLD_W; x += 7) {
+        t.beginPath();
+        t.moveTo(x, WORLD_H);
+        t.lineTo(x + WORLD_H, 0);
+        t.stroke();
+      }
+    });
+    g.strokeStyle = '#d9a96f';
+    g.lineWidth = 1.7;
+    g.lineJoin = g.lineCap = 'round';
+    strokeSegs(g, contour(F, T));
+  }
+
+  function drawB(g, F, mask) {
+    var grad = g.createRadialGradient(500, 300, 60, 500, 310, 650);
+    grad.addColorStop(0, '#1d1840');
+    grad.addColorStop(1, '#0f0c22');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, WORLD_W, WORLD_H);
+    paperNoise(g, 0.06);
+    // Eaux peu profondes : un halo clair près des côtes.
+    fillMask(g, mask, 'rgba(120,96,190,0.45)', 22);
+    fillMask(g, mask, 'rgba(150,120,210,0.25)', 9);
+    landB(g, F, mask);
+  }
+  function landB(g, F, mask, light) {
+    // Terre : lavis (plus transparent pour le style E).
+    fillMask(g, mask, light ? 'rgba(75,58,108,0.55)' : '#4b3a6c', 1.5);
+    clipToLand(g, mask, function (t) {
+      t.filter = 'blur(16px)';
+      t.globalAlpha = light ? 0.6 : 1;
+      var tints = ['rgba(214,143,130,0.16)', 'rgba(240,190,150,0.12)', 'rgba(140,110,200,0.18)', 'rgba(212,143,82,0.12)'];
+      for (var i = 0; i < 60; i++) {
+        t.fillStyle = tints[i % tints.length];
+        t.beginPath();
+        t.arc(h2(i, 21) * WORLD_W, h2(i, 22) * WORLD_H, 30 + h2(i, 23) * 90, 0, Math.PI * 2);
+        t.fill();
+      }
+    });
+    if (light) return;
+    // Bord de la goutte qui fonce en séchant.
+    g.save();
+    g.filter = 'blur(1.4px)';
+    g.strokeStyle = 'rgba(24,16,44,0.75)';
+    g.lineWidth = 3.2;
+    g.lineJoin = g.lineCap = 'round';
+    strokeSegs(g, contour(F, T + 0.01));
+    g.restore();
+    g.save();
+    g.strokeStyle = 'rgba(250,215,190,0.28)';
+    g.lineWidth = 1;
+    strokeSegs(g, contour(F, T + 0.06));
+    g.restore();
+  }
+
+  function drawC(g, F, mask) {
+    seaC(g, F);
+    landC(g, F, mask);
+  }
+  // E : la mer étoilée du C avec les lignes d'eau du A ; la terre d'aquarelle du D en plus léger ;
+  // la côte, un trait d'or fin.
+  function drawE(g, F, mask) {
+    seaC(g, F);
+    waterLinesA(g, F);
+    landB(g, F, mask, true);
+    g.save();
+    g.shadowColor = 'rgba(232,196,143,0.45)';
+    g.shadowBlur = 3;
+    g.strokeStyle = 'rgba(232,196,143,0.9)';
+    g.lineWidth = 1.1;
+    g.lineJoin = g.lineCap = 'round';
+    strokeSegs(g, contour(F, T));
+    g.restore();
+  }
+  function seaC(g, F) {
+    g.fillStyle = '#110e25';
+    g.fillRect(0, 0, WORLD_W, WORLD_H);
+    for (var i = 0; i < stars.length; i++) {
+      var st = stars[i], v = F.f[cellOf(F, st.x, st.y)];
+      if (v > T - 0.04) continue; // pas d'étoiles sur la terre
+      g.fillStyle = 'rgba(239,229,207,' + st.a.toFixed(2) + ')';
+      g.beginPath();
+      g.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  function landC(g, F, mask) {
+    fillMask(g, mask, 'rgba(232,196,143,0.06)', 0);
+    g.save();
+    g.shadowColor = 'rgba(232,196,143,0.8)';
+    g.shadowBlur = 6;
+    g.strokeStyle = '#e8c48f';
+    g.lineWidth = 1.8;
+    g.lineCap = 'round';
+    g.setLineDash([0.5, 5.5]);
+    strokeSegs(g, contour(F, T));
+    g.restore();
+  }
+
+  function drawD(g, F, mask) {
+    seaA(g, F);
+    landB(g, F, mask);
+  }
+  var DRAW = { A: drawA, B: drawB, C: drawC, D: drawD, E: drawE };
+  function render() {
+    var cssW = canvases[0].getBoundingClientRect().width || 1000;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var cell = cssW < 500 ? 6 : 4;
+    var F = computeField(cell);
+    var mask = landMask(F);
+    var labels = state.names ? autoNames(F) : [];
+    ['E', 'D', 'A', 'B', 'C'].forEach(function (style, i) {
+      var cv = canvases[i];
+      cv.width = Math.round(cssW * dpr);
+      cv.height = Math.round(cssW * dpr * WORLD_H / WORLD_W);
+      var g = cv.getContext('2d');
+      g.setTransform(cv.width / WORLD_W, 0, 0, cv.height / WORLD_H, 0, 0);
+      DRAW[style](g, F, mask);
+      drawLabels(g, labels, style);
+    });
+    var icons = placesHtml(cssW, 'icons'), landStains = placesHtml(cssW, 'land'), waterStains = placesHtml(cssW, 'water');
+    var landUrl = 'none', seaUrl = 'none';
+    if (state.cut) {
+      landUrl = 'url(' + mask.toDataURL() + ')';
+      var inv = document.createElement('canvas');
+      inv.width = mask.width;
+      inv.height = mask.height;
+      var ig = inv.getContext('2d');
+      ig.fillStyle = '#fff';
+      ig.fillRect(0, 0, inv.width, inv.height);
+      ig.globalCompositeOperation = 'destination-out';
+      ig.drawImage(mask, 0, 0);
+      seaUrl = 'url(' + inv.toDataURL() + ')';
+    }
+    ['E', 'D', 'A', 'B', 'C'].forEach(function (L) {
+      var t = document.getElementById('t' + L), w = document.getElementById('w' + L);
+      t.innerHTML = landStains;
+      w.innerHTML = waterStains;
+      t.style.webkitMaskImage = t.style.maskImage = landUrl;
+      w.style.webkitMaskImage = w.style.maskImage = seaUrl;
+      document.getElementById('l' + L).innerHTML = icons;
+    });
+    document.getElementById('countOut').textContent = state.n + ' / ' + PLACES.length;
+    document.getElementById('step').innerHTML = STEPS[state.n - 1];
+    var gv = state.gen;
+    document.getElementById('genOut').textContent = (gv < 0.85 ? 'très serrée' : gv < 0.95 ? 'plutôt serrée' : gv <= 1.05 ? 'normale' : 'généreuse') + ' · ' + Math.round(gv * 100);
+  }
+
+  var count = document.getElementById('count'), gen = document.getElementById('gen');
+  var pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () {
+      pending = false;
+      render();
+    });
+  }
+  count.addEventListener('input', function () { state.n = +count.value; stop(); schedule(); });
+  gen.addEventListener('input', function () { state.gen = +gen.value; schedule(); });
+  var cutBtn = document.getElementById('cut');
+  cutBtn.addEventListener('click', function () {
+    state.cut = !state.cut;
+    cutBtn.setAttribute('aria-pressed', String(state.cut));
+    cutBtn.textContent = 'Taches : ' + (state.cut ? 'coupées à la côte' : 'débordent sur l’eau');
+    schedule();
+  });
+  var namesBtn = document.getElementById('names');
+  namesBtn.addEventListener('click', function () {
+    state.names = !state.names;
+    namesBtn.setAttribute('aria-pressed', String(state.names));
+    namesBtn.textContent = 'Noms automatiques : ' + (state.names ? 'oui' : 'non');
+    schedule();
+  });
+  var timer = null, playBtn = document.getElementById('play');
+  function stop() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    playBtn.textContent = '▶ Voir le monde grandir';
+  }
+  playBtn.addEventListener('click', function () {
+    if (timer) return stop();
+    state.n = 1;
+    count.value = 1;
+    schedule();
+    playBtn.textContent = '❚❚ Pause';
+    timer = setInterval(function () {
+      if (state.n >= PLACES.length) return stop();
+      state.n++;
+      count.value = state.n;
+      schedule();
+    }, 1400);
+  });
+  window.addEventListener('resize', schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  render();
+})();
+</script>

@@ -102,16 +102,34 @@ export async function searchNominatim(q: string, fetchImpl: Fetch = fetch): Prom
         lon: Number(r.lon),
         osmKey: r.category,
         osmType: r.addresstype || r.type,
-        admin: clean({
-          district: r.address?.suburb ?? r.address?.quarter ?? r.address?.neighbourhood,
-          city: r.address?.city ?? r.address?.town ?? r.address?.village ?? r.address?.municipality,
-          county: r.address?.county,
-          state: r.address?.state,
-          country: r.address?.country,
-        }),
+        admin: nominatimAdmin(r.address),
       };
     }),
   );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function nominatimAdmin(a: any): PlaceAdmin {
+  return clean({
+    district: a?.suburb ?? a?.quarter ?? a?.neighbourhood,
+    city: a?.city ?? a?.town ?? a?.village ?? a?.municipality,
+    county: a?.county,
+    state: a?.state,
+    country: a?.country,
+  });
+}
+
+/**
+ * Quartier, ville, département, région, pays d'un vrai lieu, d'après ses coordonnées (pour les lieux créés
+ * avant qu'on les retienne). On demande à la précision de sa taille : une ville n'a pas de quartier.
+ */
+export async function reverseAdmin(lat: number, lon: number, size: number, fetchImpl: Fetch = fetch): Promise<PlaceAdmin> {
+  const zoom = size >= 7 ? 5 : size >= 6 ? 8 : size >= 5 ? 10 : size >= 4 ? 13 : 18;
+  const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&zoom=${zoom}&format=jsonv2&accept-language=fr&addressdetails=1`;
+  const res = await fetchImpl(url, { headers: geoHeaders() });
+  if (!res.ok) throw new Error(`Nominatim ${res.status}`);
+  const data = await res.json();
+  return nominatimAdmin(data?.address);
 }
 
 function dedupe(list: GeoResult[]): GeoResult[] {

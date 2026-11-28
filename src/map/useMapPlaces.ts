@@ -1,8 +1,7 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { appStore, useStoreVersion } from '../data/appStore';
-import type { Place, PlaceAdmin } from '../data/types';
-import { adminFromAddress } from './cluster';
-import { pointOnPath, pointOnRoute } from './geometry';
+import type { Place } from '../data/types';
+import { placeAncestry, type AreaNode } from './cluster';
 import { iconBody } from './icons';
 
 /** Ce que la page de la carte reçoit pour chaque lieu. */
@@ -18,23 +17,33 @@ export interface MapPlace {
   icon: string;
   colors: string[];
   draggable: boolean;
-  /** Vrais lieux : quartier, ville… pour nommer les regroupements au dézoom. */
-  admin?: PlaceAdmin;
+  /** Zones dont le lieu fait partie (pays → … → lui-même), pour les regroupements au dézoom. Vide pour un véhicule. */
+  groups: AreaNode[];
+  /** Continents : terre (par défaut), île, ou dans l'eau. */
+  terrain: 'land' | 'island' | 'water';
+  /** Nombre de rêves faits ici (le lieu le plus rêvé donne son nom aux terres imaginaires). */
+  dreams: number;
+  /** Vrais lieux : région et pays (pour nommer les terres : « Terres d'Occitanie »). */
+  region?: string;
+  country?: string;
+  /** Véhicule : son trajet ([lat, lon]…) ; la carte le fait voyager dessus, d'après l'heure. */
+  path?: [number, number][];
 }
 
 /**
  * Prépare les lieux pour la carte : couleurs d'aquarelle (couleurs des rêves où le lieu apparaît, les plus
- * récents d'abord), position des véhicules (tirée au hasard sur le trajet à chaque ouverture de la carte).
+ * récents d'abord), trajet des véhicules (la carte les fait voyager dessus, voir scripts/map/runtime.js).
  */
 export function useMapPlaces(filterDreamId?: string | null, dragId?: string | null): MapPlace[] {
   const version = useStoreVersion();
-  const routeT = useRef(new Map<string, number>());
 
   return useMemo(() => {
     const dreams = appStore.list('dreams').sort((a, b) => b.dreamDate.localeCompare(a.dreamDate));
     const colorsByPlace = new Map<string, string[]>();
+    const dreamCount = new Map<string, number>();
     for (const d of dreams) {
       for (const pid of d.placeIds ?? []) {
+        dreamCount.set(pid, (dreamCount.get(pid) ?? 0) + 1);
         const list = colorsByPlace.get(pid) ?? [];
         for (const c of d.colors ?? []) if (!list.includes(c) && list.length < 4) list.push(c);
         colorsByPlace.set(pid, list);
@@ -43,8 +52,12 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
     const onlyIds = filterDreamId ? new Set(appStore.get('dreams', filterDreamId)?.placeIds ?? []) : null;
     const all = appStore.list('places');
     const byId = new Map(all.map((p) => [p.id, p]));
+    const get = (id: string) => byId.get(id);
     const out: MapPlace[] = [];
-    const toMap = (p: Place, lat: number, lon: number): MapPlace => ({
+    const toMap = (p: Place, lat: number, lon: number): MapPlace => {
+      const groups = p.kind === 'place' ? placeAncestry(p, get) : [];
+      const zone = (level: string) => (p.real ? groups.find((n) => n.key.startsWith(level + ':'))?.label : undefined);
+      return {
       id: p.id,
       name: p.name,
       lat,
@@ -57,25 +70,29 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
       colors: colorsByPlace.get(p.id) ?? [],
       // On ne peut déplacer un lieu imaginaire qu'après avoir touché son bouton « glisser » (évite les erreurs).
       draggable: p.kind === 'place' && !p.real && p.id === dragId,
-      admin: p.real ? (p.admin ?? adminFromAddress(p.name, p.address)) : undefined,
-    });
+      groups,
+      terrain: p.terrain ?? 'land',
+      dreams: dreamCount.get(p.id) ?? 0,
+      region: zone('state'),
+      country: zone('country'),
+    };
+    };
     for (const p of all) {
       if (onlyIds && !onlyIds.has(p.id)) continue;
       if (p.kind === 'vehicle') {
-        // Position tirée au hasard sur TOUT le trajet (dessiné à la main, sinon la ligne entre les deux lieux).
-        if (!routeT.current.has(p.id)) routeT.current.set(p.id, 0.02 + Math.random() * 0.96);
-        const t = routeT.current.get(p.id)!;
+        // Trajet dessiné à la main, sinon la ligne entre les deux lieux.
         const drawn = p.route?.points;
-        if (drawn && drawn.length >= 2) {
-          const pt = pointOnPath(drawn, t);
-          out.push(toMap(p, pt.lat, pt.lon));
-          continue;
+        let path: [number, number][] | null = drawn && drawn.length >= 2 ? drawn : null;
+        if (!path) {
+          const a = p.route ? byId.get(p.route.fromId) : undefined;
+          const b = p.route ? byId.get(p.route.toId) : undefined;
+          if (!a || !b || a.lat === undefined || a.lon === undefined || b.lat === undefined || b.lon === undefined) continue;
+          path = [
+            [a.lat, a.lon],
+            [b.lat, b.lon],
+          ];
         }
-        const a = p.route ? byId.get(p.route.fromId) : undefined;
-        const b = p.route ? byId.get(p.route.toId) : undefined;
-        if (!a || !b || a.lat === undefined || a.lon === undefined || b.lat === undefined || b.lon === undefined) continue;
-        const pt = pointOnRoute({ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }, t);
-        out.push(toMap(p, pt.lat, pt.lon));
+        out.push({ ...toMap(p, path[0][0], path[0][1]), path });
       } else if (p.lat !== undefined && p.lon !== undefined) {
         out.push(toMap(p, p.lat, p.lon));
       }

@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 9;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -134,6 +134,30 @@ export interface Place extends BaseRecord {
   route?: { fromId: string; toId: string; points?: [number, number][] };
   /** (v5) Lieux réels : quartier, ville, département, région, pays (pour regrouper sur la carte au dézoom). */
   admin?: PlaceAdmin;
+  /**
+   * (v8) Lieu dont celui-ci fait partie (« la gare Saint-Roch est dans Montpellier ») : sert à ranger les lieux
+   * dans des regroupements au dézoom. Absent = deviné (« dans X » → X ; « au nord de X » → le parent de X) ;
+   * null = choisi « aucun ».
+   */
+  parentId?: string | null;
+  /**
+   * (v9) Sur la carte des continents : « land » = terre (par défaut, si absent), « island » = île (entourée d'eau,
+   * ne se soude pas aux terres voisines), « water » = dans l'eau (creuse la terre : lac, mer intérieure).
+   */
+  terrain?: PlaceTerrain;
+}
+
+export type PlaceTerrain = 'land' | 'island' | 'water';
+
+/**
+ * (v9) Nom donné à la main à une terre ou une étendue d'eau de la carte (sinon : nom automatique).
+ * Terre : le nom suit la terre où se trouve le lieu `placeId`. Eau : il remplace le nom automatique `autoName`.
+ */
+export interface MapArea extends BaseRecord {
+  kind: 'land' | 'water';
+  placeId?: string;
+  autoName?: string;
+  name: string;
 }
 
 export interface PlaceAdmin {
@@ -176,8 +200,8 @@ export interface Sleep extends BaseRecord {
 }
 
 /** Noms des collections. On peut en ajouter, jamais en renommer. */
-export type CollectionName = 'dreams' | 'people' | 'places' | 'sleeps';
-export const COLLECTIONS: CollectionName[] = ['dreams', 'people', 'places', 'sleeps'];
+export type CollectionName = 'dreams' | 'people' | 'places' | 'sleeps' | 'areas';
+export const COLLECTIONS: CollectionName[] = ['dreams', 'people', 'places', 'sleeps', 'areas'];
 
 /**
  * Un « morceau » (shard) d'une collection = un fichier.
