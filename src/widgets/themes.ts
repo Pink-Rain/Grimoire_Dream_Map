@@ -7,6 +7,15 @@
 export type WidgetName = 'Micro' | 'Lune' | 'MicroLune' | 'Sommeil' | 'SommeilSimple';
 export const WIDGET_NAMES: WidgetName[] = ['Micro', 'Lune', 'MicroLune', 'Sommeil', 'SommeilSimple'];
 
+/** Noms affichés (liste des widgets du téléphone : app.json ; Réglages › Widgets). */
+export const WIDGET_TITLES: Record<WidgetName, string> = {
+  Micro: 'Micro',
+  Lune: 'Lune',
+  MicroLune: 'Micro et lune',
+  Sommeil: 'Sommeil',
+  SommeilSimple: 'Sommeil (icônes simples)',
+};
+
 /** « Couleur des icônes » : seulement pour les widgets 1, 2, 3 et 5 (pas le 4, décision de la personne). */
 export const ICON_COLOR_WIDGETS: WidgetName[] = ['Micro', 'Lune', 'MicroLune', 'SommeilSimple'];
 
