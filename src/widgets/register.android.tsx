@@ -2,14 +2,14 @@
  * Widgets de l'écran d'accueil Android (5 widgets, voir AGENTS.md › Widgets).
  * `registerWidgets` est appelé par index.ts ; `installWidgetRefresh` par l'app une fois lancée.
  */
-import { registerWidgetConfigurationScreen, registerWidgetTaskHandler } from 'react-native-android-widget';
+import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import { appStore } from '../data/appStore';
 import { refreshSleepWidgets, refreshWidgets, widgetTaskHandler } from './handler';
-import { WidgetConfigScreen } from './WidgetConfigScreen';
 
 export function registerWidgets(): void {
+  // Pas d'écran de réglage du widget (Android l'ouvrait à la pose et l'app plantait) : tout se règle dans
+  // Réglages › Widgets de l'écran d'accueil.
   registerWidgetTaskHandler(widgetTaskHandler);
-  registerWidgetConfigurationScreen(WidgetConfigScreen);
 }
 
 /**

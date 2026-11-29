@@ -1,6 +1,5 @@
 /**
- * Les réglages d'apparence d'un widget (coloris, bordure, couleur des icônes) : utilisés par Réglages › Widgets
- * et par l'écran « Paramètres » du widget (appui long sur le widget).
+ * Les réglages d'apparence d'un widget (coloris, bordure, couleur des icônes) : Réglages › Widgets de l'écran d'accueil.
  */
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { colors, fonts } from '../ui/theme';
