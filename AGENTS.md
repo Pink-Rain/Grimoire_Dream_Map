@@ -445,6 +445,39 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Petits groupes (« peu de nuits » / « peu de rêves ») grisés et exclus des phrases ; phrases de repli quand
   l'écart est trop faible. Toucher → liste des nuits ou des rêves → page de lecture.
 
+## Maquettes (canvas Design) : consignes de la personne — À RELIRE AVANT CHAQUE ÉTAPE
+
+Canvas des maquettes de statistiques : https://claude.ai/artifact/BHqjGRtpzzAXr8dNMSqbqG ; atlas des graphiques :
+https://claude.ai/artifact/Rn1sgKNWWaLDy4bdkMzvtT. La personne ne veut pas avoir à répéter ces consignes.
+
+- **Parler avant d'agir** : montrer les images (rendu local vérifié) AVANT de publier ; publier seulement après accord.
+- **Ne modifier QUE ce qui est demandé.** Ne jamais changer la forme d'un module validé, ne rien « améliorer » au passage.
+  « C'est moche » = refaire le style DANS la même forme (sauf demande d'autres formes).
+- **Vérifier soi-même** chaque planche (capture) avant de la montrer : pas de chevauchement, rien qui déborde.
+- **Méthode des propositions** (comme Rêves / Sommeil / Croisées) : une planche par module ; lignes A / B / C = propositions
+  complètes ; colonnes = 30 jours, 6 mois, 1 an, Tout ; chaque proposition a une forme VRAIMENT différente selon la période ;
+  une phrase à gauche de chaque ligne ; menus « croiser avec ».
+- **Atlas** : le fouiller en profondeur avant chaque planche ; ne pas réutiliser en boucle les mêmes graphiques ni ceux déjà
+  présents dans Rêves / Sommeil / Croisées / Lieux. Propositions nouvelles, riches, plus de stats, analyses plus poussées,
+  visuellement au niveau de Rêves / Sommeil / Croisées. Vaut pour TOUT.
+- **Données** : partir des données réellement enregistrées par l'app (src/data/types.ts : Dream, Sleep, Person, Place) et
+  chercher ce qui est intéressant à croiser ; ne rien inventer qui n'existe pas dans l'app.
+- **DA** (celle de Rêves / Sommeil / Croisées et de src/ui/stats/) : bandeau de l'app, onglets en pastilles abricot,
+  chiffres clés ; cartes sombres titre IM Fell, mosaïque 2 colonnes sans module déformé ; **plat et mat** (aucun reflet,
+  halo, dégradé brillant, aucune « boule ») ; couleurs de la palette (MOODS, QCOL, ECOL, cuivre / lavande) ; grilles et
+  fils fins, **toujours SOUS les couleurs** ; surfaces comparées = voile transparent 0,22 + trait plein 3 px (rose
+  #f4b6d2 = le sujet, bleu #a9c1f2 = les habitudes) ; ronds pleins ou fond de carte + contour fin ; étiquettes en texte
+  simple gris-lavande ≥ 13 px, sans cadre ; pas de traits fins pointillés ; phrase résumé dorée.
+- **Validé (Lieux)** : page Tout 1 A, 2 A, 3 A, 5 B, 8 A, podium, nuage sans halos, papillon A, fleurs + nuancier + bulles.
+  Fiche lieu : en-tête A + médaillon B sans taches, en bref au-dessus, spirale à points plats, radar rose/bleu contour fin,
+  nuage C, orbite (anneaux en aplats + ronds pleins), constellation A, sa place : réel = poupées russes à anneaux séparés,
+  imaginaire = **boussole d'origine (ne pas toucher)**, véhicule = A ; recette sans taches ; cartes A.
+- **Validé (Personnes, page Tout)** : 1 A, 2 C hémicycle, 3 B et C, 6 A constellation, podium, nuage, papillon, fleurs /
+  nuancier / bulles. Retirés : 5, 9, 10. À refaire : 4 (nouveaux visages) et 11 (nuits).
+- **Ordre** : 1) Personnes 4 et 11 (A/B/C × périodes) ; 2) page Tout Personnes dans la DA de Sommeil ; 3) fiche d'une
+  personne SEULEMENT après 1 et 2 (en-tête modifiable, icônes de personnes, croisements personne × lieux / rêves /
+  humeur (très important) / sommeil).
+
 ## Synchro Google Drive
 
 - Un fichier Drive par morceau local (`dreams.2026-11.json`) dans `appDataFolder`.
