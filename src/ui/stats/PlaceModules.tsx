@@ -65,9 +65,17 @@ export interface PlaceCtxT {
   phone: boolean;
   /** Liste des rêves concernés → page du rêve. */
   open: (title: string, ids: string[]) => void;
+  /**
+   * Onglet : les lieux, ou les personnes (onglet Personnes « Tout », src/ui/stats/PersonModules.tsx), qui réutilise les
+   * modules communs d'ici : constellation, podium, nuage, papillon, fleurs, nuancier, bulles.
+   */
+  who: 'places' | 'people';
+  /** Les lieux (ou les personnes) d'un rêve. */
+  idsOf: (d: PDream) => string[];
 }
-const PlaceCtx = createContext<PlaceCtxT | null>(null);
-const usePlace = () => useContext(PlaceCtx)!;
+export const PlaceCtx = createContext<PlaceCtxT | null>(null);
+export const usePlace = () => useContext(PlaceCtx)!;
+const isPeople = (s: PlaceCtxT) => s.who === 'people';
 type W = { w: number };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
@@ -82,11 +90,34 @@ const dshort = (t: number, today: string) => {
   const d = new Date(t);
   return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}${String(d.getUTCFullYear()) === today.slice(0, 4) ? '' : ' ' + d.getUTCFullYear()}`;
 };
-const kindLegend = (): LegendItem[] => [
-  { label: 'lieu réel', color: KIND_COLORS.real, round: true },
-  { label: 'lieu imaginaire', color: KIND_COLORS.imag, ring: true },
-  { label: 'véhicule', color: KIND_COLORS.veh, dia: true },
-];
+const kindLegend = (who: PlaceCtxT['who'] = 'places'): LegendItem[] =>
+  who === 'people'
+    ? [
+        { label: 'vraie personne', color: KIND_COLORS.real, round: true },
+        { label: 'personnage imaginaire', color: KIND_COLORS.imag, ring: true },
+      ]
+    : [
+        { label: 'lieu réel', color: KIND_COLORS.real, round: true },
+        { label: 'lieu imaginaire', color: KIND_COLORS.imag, ring: true },
+        { label: 'véhicule', color: KIND_COLORS.veh, dia: true },
+      ];
+
+/** Médaillon d'une personne : son initiale dans un rond sombre bordé de sa couleur (vraie / imaginaire). */
+export function PersonMed(props: { e: Pick<PPlace, 'name' | 'kind'>; size: number }) {
+  const c = KIND_COLORS[props.e.kind];
+  const s = props.size;
+  return (
+    <View style={{ width: s, height: s, borderRadius: s / 2, backgroundColor: '#1d1940', borderWidth: s > 24 ? 2 : 1.5, borderColor: c, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: c, fontFamily: fonts.display, fontSize: s * 0.5, lineHeight: s * 0.62 }}>{(props.e.name.trim()[0] ?? '?').toUpperCase()}</Text>
+    </View>
+  );
+}
+
+/** La marque d'un lieu (selon sa nature) ou d'une personne (médaillon). */
+function EntMark(props: { e: PPlace; size?: number }) {
+  const s = usePlace();
+  return isPeople(s) ? <PersonMed e={props.e} size={(props.size ?? 14) + 10} /> : <KindMark kind={props.e.kind} size={props.size} />;
+}
 
 /** Place une étiquette près d'un point, là où elle ne chevauche rien (sinon : pas d'étiquette). */
 function labelSpot(boxes: number[][], W: number, H: number, x: number, y: number, r: number, name: string): { x: number; y: number; anchor: 'start' | 'end' | 'middle' } | null {
@@ -385,7 +416,7 @@ export function QuestModule({ w }: W) {
 /** Les lieux qui vont ensemble — constellation. */
 export function ConstModule({ w }: W) {
   const s = usePlace();
-  const { L, links } = placeLinks(s.st, s.cur);
+  const { L, links } = placeLinks(s.st, s.cur, 12, s.idsOf);
   const W0 = 540;
   const H = 440;
   const cx = 270;
@@ -402,13 +433,13 @@ export function ConstModule({ w }: W) {
   const top = [...links].sort((a, b) => b.n - a.n)[0];
   return (
     <Card testID="mod-place-const">
-      <ModuleHead title="Les lieux qui vont ensemble" form="constellation" />
+      <ModuleHead title={isPeople(s) ? 'Qui apparaît avec qui' : 'Les lieux qui vont ensemble'} form="constellation" />
       <Legend
         items={[
           { label: 'trait doré = souvent ensemble', color: GOLD, line: 'solid', lineW: 3 },
           { label: '2 rêves ou plus', color: '#cbbdfa', line: 'solid' },
           { label: 'une fois', color: DIM, line: 'dashed' },
-          ...kindLegend(),
+          ...kindLegend(s.who),
         ]}
       />
       {!N ? (
@@ -463,7 +494,15 @@ export function ConstModule({ w }: W) {
           }
         </Stage>
       )}
-      <Phrase>{top ? `${L[top.i].e.name} et ${low(L[top.j].e.name)} reviennent ensemble dans ${top.n} rêve${top.n > 1 ? 's' : ''}.` : N ? 'Pas encore de lieux liés sur cette période.' : ''}</Phrase>
+      <Phrase>
+        {top
+          ? `${L[top.i].e.name} et ${low(L[top.j].e.name)} ${isPeople(s) ? 'apparaissent' : 'reviennent'} ensemble dans ${top.n} rêve${top.n > 1 ? 's' : ''}.`
+          : N
+            ? isPeople(s)
+              ? 'Pas encore de duo sur cette période.'
+              : 'Pas encore de lieux liés sur cette période.'
+            : ''}
+      </Phrase>
     </Card>
   );
 }
@@ -524,17 +563,23 @@ export function PodiumModule(_: W) {
   );
   return (
     <Card testID="mod-place-podium">
-      <ModuleHead title="L’humeur de chaque lieu" form="podium" />
+      <ModuleHead title={isPeople(s) ? 'L’humeur avec chacun' : 'L’humeur de chaque lieu'} form="podium" />
       {nS < 1 ? (
-        <Empty>Il faut au moins deux lieux avec 3 rêves dont l’humeur est notée.</Empty>
+        <Empty>{isPeople(s) ? 'Il faut au moins deux personnes avec 3 rêves dont l’humeur est notée.' : 'Il faut au moins deux lieux avec 3 rêves dont l’humeur est notée.'}</Empty>
       ) : (
         <View style={{ flexDirection: s.phone ? 'column' : 'row', gap: 22 }}>
           {side(ok.slice(0, nS), GOLD, ['#4a3d2a', '#3a3150', '#2f2a4a'], 'LES PLUS DOUX')}
           {side(ok.slice(-nS).reverse(), ROSE, ['#4a2a3a', '#3a2a48', '#2f2a4a'], 'LES PLUS DURS')}
         </View>
       )}
-      {nS >= 1 && <Hint>Seulement les lieux d’au moins 3 rêves avec une humeur. Sous chaque nom : humeur moyenne sur 5 et nombre de rêves.</Hint>}
-      <Phrase>{ok.length >= 2 ? `Le lieu le plus doux : ${ok[0].x.e.name}. Le plus dur : ${low(ok[ok.length - 1].x.e.name)}.` : ''}</Phrase>
+      {nS >= 1 && <Hint>Seulement les {isPeople(s) ? 'personnes' : 'lieux'} d’au moins 3 rêves avec une humeur. Sous chaque nom : humeur moyenne sur 5 et nombre de rêves.</Hint>}
+      <Phrase>
+        {ok.length < 2
+          ? ''
+          : isPeople(s)
+            ? `Avec ${low(ok[0].x.e.name)}, tes rêves sont les plus doux ; avec ${low(ok[ok.length - 1].x.e.name)}, les plus durs.`
+            : `Le lieu le plus doux : ${ok[0].x.e.name}. Le plus dur : ${low(ok[ok.length - 1].x.e.name)}.`}
+      </Phrase>
     </Card>
   );
 }
@@ -572,8 +617,8 @@ export function LucClaModule({ w }: W) {
   ];
   return (
     <Card testID="mod-place-luccla">
-      <ModuleHead title="Lucidité et clarté de chaque lieu" form="nuage" />
-      <Legend items={kindLegend()} />
+      <ModuleHead title={isPeople(s) ? 'Lucidité et clarté avec chacun' : 'Lucidité et clarté de chaque lieu'} form="nuage" />
+      <Legend items={kindLegend(s.who)} />
       {!L.length ? (
         <Empty>Ni lucidité ni clarté notées dans les rêves de cette période.</Empty>
       ) : (
@@ -618,9 +663,15 @@ export function LucClaModule({ w }: W) {
               <StageText x={cx - 14} y={cy + 16} s={k} anchor="end" size={11} italic color={GOLD}>
                 ton habitude
               </StageText>
-              {P.map((p) => (
-                <KindDot key={p.y.x.e.id} kind={p.y.x.e.kind} x={p.px} y={p.py} s={k} size={p.sz} opacity={few(p.y.x.n) ? 0.45 : 1} label={p.y.x.e.name} onPress={() => s.open(p.y.x.e.name, ids(p.y.x))} />
-              ))}
+              {P.map((p) =>
+                isPeople(s) ? (
+                  <StageDot key={p.y.x.e.id} x={p.px} y={p.py} s={k} size={p.sz + 8} color="transparent" opacity={few(p.y.x.n) ? 0.45 : 1} label={p.y.x.e.name} onPress={() => s.open(p.y.x.e.name, ids(p.y.x))}>
+                    <PersonMed e={p.y.x.e} size={p.sz + 8} />
+                  </StageDot>
+                ) : (
+                  <KindDot key={p.y.x.e.id} kind={p.y.x.e.kind} x={p.px} y={p.py} s={k} size={p.sz} opacity={few(p.y.x.n) ? 0.45 : 1} label={p.y.x.e.name} onPress={() => s.open(p.y.x.e.name, ids(p.y.x))} />
+                ),
+              )}
               {labels.map(({ p, spot }) =>
                 spot ? (
                   <StageText key={p.y.x.e.id} x={spot.x} y={spot.y} s={k} anchor={spot.anchor} width={170} size={12} color={few(p.y.x.n) ? DIM : colors.text}>
@@ -632,7 +683,7 @@ export function LucClaModule({ w }: W) {
           )}
         </Stage>
       )}
-      <Phrase>{best && best.sc > 0 ? `Dans « ${best.y.x.e.name} », tes rêves sont à la fois plus lucides et plus nets que d’habitude.` : ''}</Phrase>
+      <Phrase>{best && best.sc > 0 ? `${isPeople(s) ? `Avec ${low(best.y.x.e.name)}` : `Dans « ${best.y.x.e.name} »`}, tes rêves sont à la fois plus lucides et plus nets que d’habitude.` : ''}</Phrase>
     </Card>
   );
 }
@@ -648,7 +699,7 @@ export function WakeModule(_: W) {
     .sort((a, b) => b.sc - a.sc)[0];
   return (
     <Card testID="mod-place-wake">
-      <ModuleHead title="Le réveil après chaque lieu" form="papillon" />
+      <ModuleHead title={isPeople(s) ? 'Le réveil après chacun' : 'Le réveil après chaque lieu'} form="papillon" />
       {!rows.length ? (
         <Empty>Aucun réveil noté après les rêves de cette période (il faut lier le rêve à sa nuit).</Empty>
       ) : (
@@ -702,7 +753,7 @@ export function WakeModule(_: W) {
           </View>
         </View>
       )}
-      <Phrase>{best && best.sc > 0 ? `Après un rêve dans « ${best.r.x.e.name} », tu te réveilles de meilleure humeur et avec plus d’énergie que d’habitude.` : ''}</Phrase>
+      <Phrase>{best && best.sc > 0 ? `Après un rêve ${isPeople(s) ? `avec ${low(best.r.x.e.name)}` : `dans « ${best.r.x.e.name} »`}, tu te réveilles de meilleure humeur et avec plus d’énergie que d’habitude.` : ''}</Phrase>
     </Card>
   );
 }
@@ -715,7 +766,7 @@ export function FlowersModule({ w }: W) {
   const top = L[0] ? emos.map((k, j) => ({ k, sh: L[0].shares[j] })).sort((a, b) => b.sh - a.sh)[0] : null;
   return (
     <Card testID="mod-place-flowers">
-      <ModuleHead title="Les émotions de chaque lieu" form="fleurs" />
+      <ModuleHead title={isPeople(s) ? 'Les émotions avec chacun' : 'Les émotions de chaque lieu'} form="fleurs" />
       {!L.length || !emos.length ? (
         <Empty>Aucune émotion notée dans les rêves de cette période.</Empty>
       ) : (
@@ -739,7 +790,7 @@ export function FlowersModule({ w }: W) {
                   <Circle cx={85} cy={74} r={8} fill={KIND_COLORS[x.e.kind]} stroke={colors.paper} strokeWidth={2} />
                 </Svg>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
-                  <KindMark kind={x.e.kind} size={12} />
+                  <EntMark e={x.e} size={12} />
                   <Txt size={14} numberOfLines={2} style={{ textAlign: 'center', flexShrink: 1 }}>
                     {x.e.name}
                   </Txt>
@@ -770,7 +821,7 @@ export function SwatchModule(_: W) {
   const L = swatches(s.st);
   return (
     <Card testID="mod-place-colors">
-      <ModuleHead title="Les couleurs de chaque lieu" form="nuancier" />
+      <ModuleHead title={isPeople(s) ? 'Les couleurs avec chacun' : 'Les couleurs de chaque lieu'} form="nuancier" />
       {!L.length ? (
         <Empty>Aucune couleur choisie dans les rêves de cette période.</Empty>
       ) : (
@@ -780,7 +831,7 @@ export function SwatchModule(_: W) {
             return (
               <Pressable key={x.e.id} onPress={() => s.open(x.e.name, ids(x))} style={({ hovered }: PressState) => [styles.rankRow, hovered && { backgroundColor: colors.surfaceHover }]}>
                 <View style={[styles.rankName, { width: s.phone ? 130 : 190 }]}>
-                  <KindMark kind={x.e.kind} size={12} />
+                  <EntMark e={x.e} size={12} />
                   <Txt size={15} numberOfLines={1} style={{ flex: 1 }}>
                     {x.e.name}
                   </Txt>
@@ -799,7 +850,7 @@ export function SwatchModule(_: W) {
           })}
         </View>
       )}
-      <Phrase>{L.length ? 'Les couleurs que tu donnes aux rêves de chaque lieu : ce sont elles qui peignent ses taches sur la carte.' : ''}</Phrase>
+      <Phrase>{!L.length ? '' : isPeople(s) ? 'Les couleurs que tu donnes aux rêves où chacun apparaît.' : 'Les couleurs que tu donnes aux rêves de chaque lieu : ce sont elles qui peignent ses taches sur la carte.'}</Phrase>
     </Card>
   );
 }
@@ -820,9 +871,9 @@ export function OthersModule(_: W) {
   return (
     <Card testID="mod-place-others">
       <ModuleHead title="Genre, type, météo, moment, étiquettes" form="bulles" />
-      <Pills label="lieux ×" value={ck} onChange={setCk} options={OTHER_OPTS} testID="place-others" strong />
+      <Pills label={isPeople(s) ? 'personnes ×' : 'lieux ×'} value={ck} onChange={setCk} options={OTHER_OPTS} testID="place-others" strong />
       {!m.rows.length || !m.cols.length ? <Empty>Rien de noté sur cette période.</Empty> : <BubbleMatrix m={m} onCell={(i, j) => s.open(`${m.rows[i].label} × ${m.cols[j].label}`, m.ids[i][j])} testID="place-bubbles" />}
-      <Phrase>{best ? `« ${best.cat} » revient ${fmt1(best.r)} fois plus souvent dans « ${best.place} » que dans l’ensemble de tes rêves.` : ''}</Phrase>
+      <Phrase>{best ? `« ${best.cat} » revient ${fmt1(best.r)} fois plus souvent ${isPeople(s) ? `avec ${low(best.place)}` : `dans « ${best.place} »`} que dans l’ensemble de tes rêves.` : ''}</Phrase>
     </Card>
   );
 }
@@ -867,6 +918,8 @@ export function PlacesAllPage(props: {
     setHomeId: props.setHomeId,
     phone: props.phone,
     open: props.open,
+    who: 'places',
+    idsOf: (d) => d.places,
   };
   const twoCols = !props.phone && props.width >= 900;
   const colW = twoCols ? (props.width - 18) / 2 : props.width;

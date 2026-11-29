@@ -53,6 +53,7 @@ import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModul
 import { EntityTab } from './EntityStats';
 import { PlacesAllPage } from './PlaceModules';
 import { PlaceSheetPage } from './PlaceSheetModules';
+import { PeopleAllPage } from './PersonModules';
 import type { EntityKind } from '../../stats/entityStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
@@ -235,6 +236,21 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                         places={ctx.places}
                         homeId={placeHome}
                         setHomeId={setPlaceHome}
+                        open={(title, ids) => {
+                          if (ids.length) setSheet({ title, ids });
+                        }}
+                      />
+                    ) : tab === 'people' && sel === 'all' ? (
+                      <PeopleAllPage
+                        width={w}
+                        phone={props.phone}
+                        kind={kind}
+                        range={range}
+                        prev={prev}
+                        today={today}
+                        dreams={all}
+                        nights={linked}
+                        people={ctx.people}
                         open={(title, ids) => {
                           if (ids.length) setSheet({ title, ids });
                         }}

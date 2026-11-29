@@ -473,6 +473,16 @@ site/                     page de présentation (GitHub Pages) + politique de co
   véhicule : ses ports), les nuits qui y mènent (recette), ses rêves (6 cartes + « Tout voir »).
   **Changer la nature** (réel / imaginaire / véhicule) rouvre `PlaceEditor` avec `changeMode` : les choix
   d'emplacement de la nouvelle nature repartent de zéro, comme pour un nouveau lieu (demande de la personne).
+- **Personnes — « Tout » : fait (v0.14.0)** d'après « Personnes · page validée (« Tout ») — DA de Sommeil » (même
+  canevas, composant `project/Personnes.dc.html`, modules choisis : liste `FIN`). Écran : `src/ui/stats/PersonModules.tsx`
+  (`PeopleAllPage`) ; calculs : `src/stats/personStats.ts` (+ tests). Ordre : 6 chiffres clés (3 par rangée), puis la
+  mosaïque : qui revient le plus (hémicycle + 6 premiers), vraies et imaginaires (dans le temps ; quelle différence =
+  haltères), nouveaux visages et retours (frise : retour = 2 mois ou plus de silence), qui apparaît avec qui
+  (constellation), humeur (podium), lucidité et clarté (nuage, médaillons), réveil (papillon), émotions (fleurs),
+  couleurs (nuancier), bulles, les nuits où ils viennent (quadrants durée × qualité, 4 personnes les plus rêvées).
+  **Les modules communs aux lieux et aux personnes sont les mêmes composants** (PlaceModules.tsx, contexte
+  `who: 'places' | 'people'` + `idsOf`) : une seule façon de les coder. Personne = médaillon `PersonMed` (initiale ;
+  orangé = vraie, mauve = imaginaire, comme la maquette). **Fiche d'une personne : la personne la prépare** (« Bientôt »).
 - Calculs de la liste : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les
   deux onglets marchent pareil). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des autres
   onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
@@ -482,7 +492,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
   sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
   lilas = imaginaire, or = véhicule). « Tout » en haut de la liste.
-- À droite, sauf Lieux « Tout » : pour l'instant seulement le nom + « Bientôt » (`Soon`). Branchement : prop `renderPage`
+- À droite : Lieux « Tout », fiche d'un lieu, Personnes « Tout » ; la fiche d'une personne : nom + « Bientôt » (`Soon`). Branchement : prop `renderPage`
   d'`EntityTab` (StatsScreen).
 
 ### Onglet Croisées (rêves × sommeil)

@@ -36,6 +36,8 @@ export interface PDream {
   wakeMood: number | null;
   energy: number | null;
   quality: number | null;
+  /** Minutes de sommeil de la nuit liée. */
+  sleepMin: number | null;
   factors: string[];
   sleepPlaces: string[];
 }
@@ -90,6 +92,7 @@ export function prepPlaceDreams(dreams: SDream[], nights: XNight[]): PDream[] {
       wakeMood: x?.s.mood ?? null,
       energy: x?.s.energy ?? null,
       quality: x?.s.quality ?? null,
+      sleepMin: x?.s.sleep ?? null,
       factors: x?.s.factors ?? [],
       sleepPlaces: x?.s.places ?? [],
     };
@@ -238,13 +241,13 @@ export function questStops(places: Map<string, PPlace>, kind: PeriodKind, r: Dat
   return { news, grouped: true, stops };
 }
 
-/** Paires de lieux notés dans les mêmes rêves (parmi les 12 plus rêvés). */
-export function placeLinks(st: PStat[], cur: PDream[], max = 12) {
+/** Paires de lieux (ou de personnes : `idsOf`) notés dans les mêmes rêves (parmi les 12 plus rêvés). */
+export function placeLinks(st: PStat[], cur: PDream[], max = 12, idsOf: (d: PDream) => string[] = (d) => d.places) {
   const L = st.slice(0, max);
   const links: { i: number; j: number; n: number; ids: string[] }[] = [];
   for (let i = 0; i < L.length; i++)
     for (let j = i + 1; j < L.length; j++) {
-      const ds = cur.filter((d) => d.places.includes(L[i].e.id) && d.places.includes(L[j].e.id));
+      const ds = cur.filter((d) => idsOf(d).includes(L[i].e.id) && idsOf(d).includes(L[j].e.id));
       if (ds.length) links.push({ i, j, n: ds.length, ids: ds.map((d) => d.id) });
     }
   return { L, links };
