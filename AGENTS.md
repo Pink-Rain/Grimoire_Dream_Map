@@ -460,6 +460,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
   - Récits : longueur des récits + notes rapides complétées (`completedAt`, format v7) ; croiser jour → moyenne.
   - Types de rêve, Genre/ambiance/atmosphère, Lieux et personnes, Médias, Quand tu notes : sans croisement.
 - Ordre Rêves : chiffres clés, Rêves notés, Humeur, Quand tu notes tes rêves (pleine largeur), puis la mosaïque.
+- **Barre du haut des stats au pixel près au même endroit sur tous les onglets et toutes les périodes** (demande de la
+  personne, v0.15.0) : sur PC elle est hors du défilement (la barre de défilement ne la décale pas), place vide à la
+  place des flèches ‹ › sur « Tout », nom de la période en largeur fixe (240 px), boutons choisis en gras sans changer
+  de largeur (`SteadyText`). Vérifié par mesure Playwright (5 onglets × 4 périodes).
 - **Mise en page PC = mosaïque** (les deux onglets) : deux colonnes indépendantes, chaque module garde sa hauteur
   (pas étiré à la hauteur du voisin) ; chaque module va dans la colonne la plus courte. La répartition n'est
   recalculée qu'au changement d'onglet / période / largeur (ouvrir un croisement ne fait pas sauter les modules

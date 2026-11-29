@@ -4,7 +4,7 @@
  * la liste (EntityStats.tsx) avec leur propre période (« Tout » au départ) ; « Tout » et les fiches : à venir.
  */
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { appStore, useStoreVersion } from '../../data/appStore';
 import { localDateString } from '../../data/records';
@@ -13,7 +13,7 @@ import { addDays, periodLabel, periodRange, previousName, previousRange, shiftAn
 import { AppIcon, type AppIconName } from '../AppIcon';
 import { IconButton, Title, Txt, type PressState } from '../components';
 import { DetailSheet } from '../DetailSheet';
-import { colors, fonts, MOOD_GRID } from '../theme';
+import { colors, fonts, MOOD_GRID, TOUCH } from '../theme';
 import {
   ColorsModule,
   EmotionsModule,
@@ -175,7 +175,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
       <View style={[styles.row, { flexShrink: 1, maxWidth: '100%' }]}>
         {TABS.map((t) => (
           <Pressable key={t.value} onPress={() => setTab(t.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.value }} testID={`stats-tab-${t.value}`} style={({ hovered }: PressState) => [styles.tab, tab === t.value && styles.tabOn, tab !== t.value && hovered && { backgroundColor: colors.surfaceHover }]}>
-            <Text style={[styles.tabText, tab === t.value && { color: colors.accentText, fontFamily: fonts.bodySemi }]}>{t.label}</Text>
+            <SteadyText label={t.label} style={styles.tabText} on={tab === t.value} onStyle={{ color: colors.accentText, fontFamily: fonts.bodySemi }} />
           </Pressable>
         ))}
       </View>
@@ -185,16 +185,18 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
           <View style={styles.seg}>
             {PERIODS.map((p) => (
               <Pressable key={p.value} onPress={() => setKind(p.value)} accessibilityRole="button" accessibilityState={{ selected: kind === p.value }} testID={`stats-period-${p.value}`} style={[styles.segItem, kind === p.value && styles.segOn]}>
-                <Text style={[styles.segText, kind === p.value && { color: colors.text, fontFamily: fonts.bodySemi }]}>{p.label}</Text>
+                <SteadyText label={p.label} style={styles.segText} on={kind === p.value} onStyle={{ color: colors.text, fontFamily: fonts.bodySemi }} />
               </Pressable>
             ))}
           </View>
           <View style={styles.row}>
-            {kind !== 'all' && <IconButton image="chevron-gauche" size={14} label="Période précédente" onPress={() => setAnchor(shiftAnchor(kind, range.start, -1))} testID="stats-prev" />}
-            <Title size={19} style={{ minWidth: 150, textAlign: 'center' }} testID="stats-period-label">
+            {/* Flèches remplacées par une place vide sur « Tout », et nom de la période à largeur fixe (PC) :
+                la barre reste au pixel près à la même place sur toutes les pages (demande de la personne). */}
+            {kind !== 'all' ? <IconButton image="chevron-gauche" size={14} label="Période précédente" onPress={() => setAnchor(shiftAnchor(kind, range.start, -1))} testID="stats-prev" /> : <View style={styles.arrowSlot} />}
+            <Title size={19} numberOfLines={1} style={[{ minWidth: 150, textAlign: 'center' }, !props.phone && { width: 240 }]} testID="stats-period-label">
               {periodLabel(kind, range)}
             </Title>
-            {kind !== 'all' && <IconButton image="chevron-droit" size={14} label="Période suivante" onPress={() => setAnchor(shiftAnchor(kind, range.start, 1))} testID="stats-next" />}
+            {kind !== 'all' ? <IconButton image="chevron-droit" size={14} label="Période suivante" onPress={() => setAnchor(shiftAnchor(kind, range.start, 1))} testID="stats-next" /> : <View style={styles.arrowSlot} />}
           </View>
           <Pressable onPress={() => setPhrases(!phrases)} accessibilityRole="switch" accessibilityState={{ checked: phrases }} testID="stats-phrases" style={[styles.toggle, phrases && styles.toggleOn]}>
             <Text style={[styles.segText, phrases && { color: '#e8c48f' }]}>{phrases ? '✦ Phrases résumé : oui' : 'Phrases résumé : non'}</Text>
@@ -303,9 +305,16 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
           </View>
         </View>
       ) : (
-      <ScrollView contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 16, paddingBottom: 60 + (props.bottomInset ?? 0), alignItems: 'center' }}>
+      <View style={styles.fill}>
+      {/* Sur PC, la barre est posée hors du défilement, comme dans Lieux / Personnes : la barre de défilement ne la décale pas. */}
+      {!props.phone && (
+        <View style={{ paddingHorizontal: pad, paddingTop: 16, alignItems: 'center' }}>
+          <View style={{ width: '100%', maxWidth: 1280 }}>{bar}</View>
+        </View>
+      )}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: pad, paddingTop: props.phone ? 16 : 18, paddingBottom: 60 + (props.bottomInset ?? 0), alignItems: 'center' }}>
         <View style={{ width: '100%', maxWidth: 1280, gap: 18 }}>
-          {bar}
+          {props.phone && bar}
 
           {tab === 'sleep' ? (
             width === 0 ? null : (
@@ -350,6 +359,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
           )}
         </View>
       </ScrollView>
+      </View>
       )}
       <DetailSheet visible={!!sheet} title={sheet?.title ?? ''} phone={props.phone} onClose={() => setSheet(null)} testID={sheet?.sleep ? 'stats-sleeps-sheet' : 'stats-dreams-sheet'}>
         {sheet?.sleep
@@ -515,6 +525,21 @@ function SleepRow(props: { s: SSleep; onPress: () => void }) {
     </Pressable>
   );
 }
+/**
+ * Texte d'un bouton qui passe en gras quand il est choisi, sans changer de largeur : la place du gras est toujours
+ * réservée (copie invisible), pour que rien ne bouge d'un pixel dans la barre.
+ */
+function SteadyText(props: { label: string; style: TextStyle; on: boolean; onStyle: TextStyle }) {
+  return (
+    <View>
+      <Text style={[props.style, props.onStyle, { opacity: 0 }]} aria-hidden>
+        {props.label}
+      </Text>
+      <Text style={[props.style, props.on && props.onStyle, StyleSheet.absoluteFill, { textAlign: 'center' }]}>{props.label}</Text>
+    </View>
+  );
+}
+
 const clockText = (m: number) => {
   const v = ((m % 1440) + 1440) % 1440;
   return `${Math.floor(v / 60)} h ${String(v % 60).padStart(2, '0')}`;
@@ -531,6 +556,7 @@ const styles = StyleSheet.create({
   segItem: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 9 },
   segOn: { backgroundColor: colors.surfaceActive },
   segText: { color: colors.muted, fontFamily: fonts.body, fontSize: 15 },
+  arrowSlot: { width: TOUCH, height: TOUCH },
   toggle: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   toggleOn: { borderColor: colors.ochre, backgroundColor: 'rgba(210,166,75,0.12)' },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
