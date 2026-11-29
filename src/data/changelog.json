@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.15.5",
+    "date": "2026-11-29",
+    "changes": [
+      "Widgets : correction du vrai problème trouvé grâce au diagnostic. Ils se dessinent maintenant tout seuls quand tu les poses ou changes leur taille, et leurs boutons répondent (le micro, la lune, et les heures du sommeil notées sans ouvrir l’app)."
+    ]
+  },
+  {
     "version": "0.15.4",
     "date": "2026-11-29",
     "changes": [
