@@ -373,6 +373,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
   (src/widgets/WidgetsSection.android.tsx, + bouton « Redessiner mes widgets ») + tous les widgets redessinés à chaque
   retour dans l'app (`installWidgetRefresh`). Section **temporaire** : à retirer quand les widgets marchent (promis à
   la personne). Si le journal reste vide après une pose : la tâche de fond ne démarre pas (côté natif / WorkManager).
+  **Constaté en v0.15.3 : journal vide** (seuls les redessins demandés par l'app y figurent). v0.15.4 : bouton
+  « Tester les widgets (diagnostic) » : `pokeWidgets` (module natif, envoie APPWIDGET_UPDATE aux widgets posés = même
+  chemin que le téléphone → WorkManager → tâche de fond), attend 8 s, puis affiche le journal des widgets et le
+  **journal technique d'Android** (`readLogs` = logcat de l'app, filtré par `technicalLog`). À lire sur la capture.
 - Micro → lien `dreammap://note` (app.json `scheme`) : l'app ouvre une note rapide et **l'enregistrement démarre
   tout seul** (`autoRecord`). Lune → `dreammap://reve` (rêve complet). Pas d'appui long possible sur un widget.
 - Boutons du sommeil (src/widgets/sleepSteps.ts, testé) : l'heure est notée **sans ouvrir l'app** (tâche de fond,
@@ -724,6 +728,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [x] v0.15.4 : diagnostic des widgets (test + journal technique d'Android).
 - [x] v0.15.3 : widgets 4 × 4 coloris (plus de réglages, plus de widget 5), ronds, journal des widgets.
 - [x] v0.15.2 : plus d'écran de réglage des widgets (plantage) ; taches de couleur sur toute la terre des lieux.
 - [x] v0.15.1 : widgets posés tout de suite, visuel choisi dans Réglages › Widgets.
