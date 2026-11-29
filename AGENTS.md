@@ -477,6 +477,8 @@ https://claude.ai/artifact/Rn1sgKNWWaLDy4bdkMzvtT. La personne ne veut pas avoir
 - **Validé (Personnes, page Tout)** : 1 A, 2 C hémicycle, 3 B et C, 4 = frise (version A 30 jours) sur toutes les périodes,
   6 A constellation (pointillés gardés), podium (le même que Lieux, gardé), nuage, papillon, fleurs / nuancier / bulles,
   11 = quadrants durée × qualité (version C 6 mois) sur toutes les périodes, À LA FIN de la page. Retirés : 5, 9, 10.
+- **Fiche d'une personne** : en-tête A (camée) aimé ; B et C refaits en nouvelles propositions (anneau d'humeur, fil de vie) ;
+  « ses rêves » = reprendre les cartes de la fiche lieu.
 - **Ordre** : 1) et 2) faits (Personnes 4 et 11, page Tout Personnes) ; 3) EN COURS : fiche d'une
   personne (en-tête modifiable, icônes de personnes, croisements personne × lieux / rêves /
   humeur (très important) / sommeil).
