@@ -63,6 +63,8 @@ function hasContent(d: Draft) {
 export function DreamEditor(props: {
   dreamId: string;
   initialKind?: 'quick' | 'full';
+  /** Note rapide ouverte par le bouton micro d'un widget : l'enregistrement démarre tout seul. */
+  autoRecord?: boolean;
   /** Nouveau rêve créé depuis un sommeil : lié à lui, à sa date. */
   initialSleepId?: string;
   initialDate?: string;
@@ -141,7 +143,7 @@ export function DreamEditor(props: {
 
         {quick ? (
           <>
-            <MediaSection value={draft.media} onChange={(media) => commit({ media })} voiceOnly />
+            <MediaSection value={draft.media} onChange={(media) => commit({ media })} voiceOnly autoRecord={props.autoRecord} />
             <Field
               multiline
               value={draft.text}

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dream Map",
     "slug": "grimoire-dream-map",
-    "version": "0.14.1",
+    "version": "0.15.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.pinkrain.grimoire.dreammap",
-      "versionCode": 27,
+      "versionCode": 28,
       "allowBackup": true,
       "softwareKeyboardLayoutMode": "resize",
       "backgroundColor": "#0f0d1a",
@@ -44,7 +44,84 @@
         }
       ],
       "expo-font",
-      "./plugins/withBackupRules.js"
-    ]
+      "./plugins/withBackupRules.js",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/eb-garamond/400Regular/EBGaramond_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/eb-garamond/600SemiBold/EBGaramond_600SemiBold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Micro",
+              "label": "Micro",
+              "description": "Note rapide au micro",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-micro.png"
+            },
+            {
+              "name": "Lune",
+              "label": "Lune",
+              "description": "Nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-lune.png"
+            },
+            {
+              "name": "MicroLune",
+              "label": "Micro et lune",
+              "description": "Note rapide ou nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-microlune.png"
+            },
+            {
+              "name": "Sommeil",
+              "label": "Sommeil",
+              "description": "Coucher, endormi, note, réveil, lever",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-sommeil.png"
+            },
+            {
+              "name": "SommeilSimple",
+              "label": "Sommeil (icônes simples)",
+              "description": "Coucher, endormi, note, réveil, lever",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-sommeilsimple.png"
+            }
+          ]
+        }
+      ]
+    ],
+    "scheme": "dreammap"
   }
 }

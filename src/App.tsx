@@ -8,9 +8,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { appStore } from './data/appStore';
+import { appStore, ensureLoaded } from './data/appStore';
+import { installWidgetRefresh } from './widgets/register';
 import { desktop } from './platform/desktop';
 import { syncManager } from './sync/syncManager';
 import { DreamEditor } from './ui/DreamEditor';
@@ -33,7 +34,7 @@ import { useLayoutMode } from './ui/useLayoutMode';
 type Tab = 'map' | 'journal' | 'sleep' | 'stats';
 /** Une entrée s'ouvre en page de lecture (« read ») ; « Modifier » ou un nouvel ajout ouvre le formulaire (« edit »). */
 type Overlay =
-  | { kind: 'dream'; id: string; mode: 'read' | 'edit'; initialKind?: 'quick' | 'full'; initialSleepId?: string; initialDate?: string }
+  | { kind: 'dream'; id: string; mode: 'read' | 'edit'; initialKind?: 'quick' | 'full'; initialSleepId?: string; initialDate?: string; autoRecord?: boolean }
   | { kind: 'sleep'; id: string; mode: 'read' | 'edit'; initialDate?: string }
   | { kind: 'settings' }
   | null;
@@ -61,14 +62,19 @@ function Root() {
   });
 
   useEffect(() => {
-    appStore.load().then(
+    const offWidgets = installWidgetRefresh();
+    ensureLoaded().then(
       () => {
         setReady(true);
         void syncManager.start();
       },
       (e) => setError(String(e)),
     );
-    return installAutoFlush();
+    const offFlush = installAutoFlush();
+    return () => {
+      offFlush();
+      offWidgets();
+    };
   }, []);
 
   if (error) {
@@ -148,6 +154,20 @@ function Main() {
     setFocus({ id: placeId, n: Date.now() });
   };
 
+  // Boutons des widgets Android : dreammap://note (note rapide, le micro démarre) et dreammap://reve (rêve complet).
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const open = (url: string | null | undefined) => {
+      if (!url) return;
+      const what = url.replace(/^dreammap:\/\/+/, '').split(/[/?#]/)[0];
+      if (what === 'note') setOverlay({ kind: 'dream', id: appStore.newId(), mode: 'edit', initialKind: 'quick', autoRecord: true });
+      else if (what === 'reve') setOverlay({ kind: 'dream', id: appStore.newId(), mode: 'edit', initialKind: 'full' });
+    };
+    void Linking.getInitialURL().then(open, () => {});
+    const sub = Linking.addEventListener('url', (e) => open(e.url));
+    return () => sub.remove();
+  }, []);
+
   // Bouton « retour » d'Android : ferme l'écran ouvert.
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -189,6 +209,7 @@ function Main() {
           key={overlay.id}
           dreamId={overlay.id}
           initialKind={overlay.initialKind}
+          autoRecord={overlay.autoRecord}
           initialSleepId={overlay.initialSleepId}
           initialDate={overlay.initialDate}
           onDeleted={close}

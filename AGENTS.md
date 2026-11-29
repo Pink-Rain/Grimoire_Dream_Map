@@ -132,6 +132,8 @@ src/sync/                 synchro Drive : drive.ts (API Drive appDataFolder), en
 desktop/google.js         connexion Google de l'app PC (navigateur système + serveur local 127.0.0.1 + PKCE),
                           jeton chiffré (safeStorage) dans userData/google-auth.json, requêtes Drive faites par
                           le processus principal (pas de souci CORS)
+src/widgets/              widgets de l'écran d'accueil Android (voir « Widgets ») ; register.ts = rien hors Android
+modules/dynamic-colors/   petit module natif Expo (Kotlin) : couleurs Material You du téléphone pour les widgets
 site/                     page de présentation (GitHub Pages) + politique de confidentialité ; __VERSION__ et
                           __REPO__ sont remplacés au déploiement
 ```
@@ -290,7 +292,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   - En-tête : logo (titre), carte/journal (+ -encre actifs), sommeil, micro (note rapide) / micro-encre (bouton
     abricot), nouveau-reve-b / nouveau-reve-b-encre (nouveau rêve), telephone (passer en vue mobile) / vue-pc
     (revenir en vue PC), reglages-sans-fond, retour.
-  - lune-crepuscule = rêve complet (badge de l'éditeur, lune à gauche dans le journal) ; lune-contour = note
+  - lune-crepuscule = rêve complet (badge de l'éditeur, lune à gauche dans le journal ; et bouton « nouveau rêve » des widgets, choix de la personne) ; lune-contour = note
     rapide pas encore complétée (lune à gauche dans le journal).
   - Carte : zoom-plus-fin, zoom-moins-fin, recentrer-fin (voir tous les lieux, « Centrer » de la fiche lieu),
     boussole-sans-fond (rose des vents décorative, coin bas gauche).
@@ -340,6 +342,39 @@ site/                     page de présentation (GitHub Pages) + politique de co
   (~107 dessins, catégories Personnes · Métiers et rôles · Fantastique · Animaux, libellés et mots-clés FR), généré
   dans `PERSON_ICONS` (icons.generated.ts) ; `getPersonIcon`, `personIconXml`, `searchPersonIcons` dans
   src/map/icons.ts. Peu de gens « ordinaires » chez game-icons (surtout des rôles / personnages typés).
+
+## Widgets de l'écran d'accueil (v0.15.0, Android seulement)
+
+- Maquettes validées par la personne : canevas « Widgets Dream Map », https://claude.ai/artifact/ANRFPzNF8XwxAvRKEVn485.
+- Bibliothèque `react-native-android-widget` (le widget est dessiné en image par la bibliothèque ; boutons = zones
+  cliquables). Config dans app.json (plugin : 5 widgets, polices EB Garamond, aperçus `assets/widgets/preview-*.png`
+  faits d'après la maquette). `index.ts` appelle `registerWidgets` (src/widgets/register.android.tsx : tâche de fond
+  `widgetTaskHandler` + écran de réglage `WidgetConfigScreen`). Aucun widget sur PC ni sur le web.
+- Les 5 widgets, dans l'ordre choisi par la personne (noms techniques = `WidgetName`, ne pas les changer) :
+  1 `Micro` (note rapide) · 2 `Lune` (nouveau rêve, icône lune-crepuscule : **choix de la personne**, elle remplace le +)
+  · 3 `MicroLune` (les deux côte à côte ; empilés en 1 case de large) · 4 `Sommeil` (Coucher, Endormi, micro, Réveil,
+  Lever avec ses icônes dessinées) · 5 `SommeilSimple` (pareil avec des icônes simples au trait, plus petites).
+  Dessins : src/widgets/WidgetViews.tsx. Largeur et hauteur réglables séparément ; en 1 case de haut, les widgets
+  de sommeil sont une **barre fine** (60 / 50 dp) sans rien sous les icônes (un point « étape suivante » a été
+  retiré à la demande de la personne : il décentrait la ligne) ; en 2 cases : nom + heure sous chaque icône.
+- Micro → lien `dreammap://note` (app.json `scheme`) : l'app ouvre une note rapide et **l'enregistrement démarre
+  tout seul** (`autoRecord`). Lune → `dreammap://reve` (rêve complet). Pas d'appui long possible sur un widget
+  (Android le garde pour déplacer / redimensionner).
+- Boutons du sommeil (src/widgets/sleepSteps.ts, testé) : l'heure est notée **sans ouvrir l'app** (tâche de fond,
+  même `appStore`, `ensureLoaded` + `flush`). 2e appui = efface l'heure (moins de 3 h après) ; sommeil vidé = supprimé ;
+  « Coucher » alors que la nuit a un réveil / lever = nouvelle nuit ; étape sans les précédentes = nuit créée quand
+  même ; widget remis à zéro 1 h après « Lever » ; coucher 11 h-19 h = sieste (règle de l'app). Étape notée = halo
+  doux derrière l'icône. Les widgets de sommeil se redessinent quand les sommeils changent dans l'app
+  (`installWidgetRefresh`), et toutes les 30 min (Android, minimum possible).
+- Réglages par widget (src/widgets/storage.ts, fichier `Paths.document/dreammap-widgets.json`, jamais synchronisé) :
+  coloris (`THEMES` : Nuit indigo, Or rose, Crépuscule, Parchemin, Transparent, Verre, Couleurs du fond d'écran),
+  case **Bordure** (pour tous les coloris), **Couleur des icônes** seulement pour les widgets 1, 2, 3 et 5 (pas le 4 ;
+  sur le 5 elle colore aussi le rond du micro). Les `id` de THEMES / ICON_COLORS sont enregistrés : ne pas les changer.
+  Le verre ne peut pas flouter le fond d'écran (impossible sur Android) ; un « verre dépoli » avec grain a été essayé
+  et refusé par la personne.
+- Icônes dessinées teintées : silhouettes (src/widgets/iconMasks.ts, généré par scripts/widget-masks.py) colorées en
+  PNG par src/widgets/tint.ts (testé). Couleurs du fond d'écran : module natif `DynamicColors` (Android 12+), sinon
+  des couleurs par défaut ; Transparent / Verre / fond d'écran suivent le mode clair / sombre du téléphone.
 
 ## Journal et pages de lecture (v0.9.0, maquette validée par la personne)
 
@@ -425,6 +460,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
   - Récits : longueur des récits + notes rapides complétées (`completedAt`, format v7) ; croiser jour → moyenne.
   - Types de rêve, Genre/ambiance/atmosphère, Lieux et personnes, Médias, Quand tu notes : sans croisement.
 - Ordre Rêves : chiffres clés, Rêves notés, Humeur, Quand tu notes tes rêves (pleine largeur), puis la mosaïque.
+- **Barre du haut des stats au pixel près au même endroit sur tous les onglets et toutes les périodes** (demande de la
+  personne, v0.15.0) : sur PC elle est hors du défilement (la barre de défilement ne la décale pas), place vide à la
+  place des flèches ‹ › sur « Tout », nom de la période en largeur fixe (240 px), boutons choisis en gras sans changer
+  de largeur (`SteadyText`). Vérifié par mesure Playwright (5 onglets × 4 périodes).
 - **Mise en page PC = mosaïque** (les deux onglets) : deux colonnes indépendantes, chaque module garde sa hauteur
   (pas étiré à la hauteur du voisin) ; chaque module va dans la colonne la plus courte. La répartition n'est
   recalculée qu'au changement d'onglet / période / largeur (ouvrir un croisement ne fait pas sauter les modules
@@ -677,6 +716,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [x] v0.15.0 : 5 widgets Android (voir « Widgets »).
 - [x] v0.14.0 : liste des onglets Lieux et Personnes,
   Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout » et fiche
   d'une personne (format v14 : `people.link`), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
