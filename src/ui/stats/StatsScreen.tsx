@@ -1,7 +1,7 @@
 /**
  * Écran « Statistiques » : onglets (Rêves, Sommeil, Croisées, Lieux, Personnes), période (30 jours, 6 mois,
  * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules (mosaïque sur PC). Lieux et Personnes :
- * liste + vue « Tout » + fiche (EntityStats.tsx), avec leur propre période (« Tout » au départ).
+ * la liste (EntityStats.tsx) avec leur propre période (« Tout » au départ) ; « Tout » et les fiches : à venir.
  */
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -68,7 +68,7 @@ const PERIODS: { value: PeriodKind; label: string }[] = [
   { value: 'all', label: 'Tout' },
 ];
 
-export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void; onShowOnMap?: (placeId: string) => void }) {
+export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void }) {
   useStoreVersion();
   const today = localDateString();
   const [tab, setTab] = useState<StatsTab>('dreams');
@@ -212,21 +212,10 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                   width={innerW}
                   all={all}
                   cur={cur}
-                  range={range}
-                  today={today}
                   places={ctx.places}
                   people={ctx.people}
                   selected={picked[tab as EntityKind]}
                   onSelect={(id) => setPicked((p) => ({ ...p, [tab]: id }))}
-                  onOther={(k, id) => {
-                    setPicked((p) => ({ ...p, [k]: id }));
-                    setTab(k);
-                  }}
-                  open={(title, ids) => {
-                    if (ids.length) setSheet({ title, ids });
-                  }}
-                  onOpenDream={props.onOpenDream}
-                  onShowOnMap={props.onShowOnMap}
                   bottomInset={props.bottomInset ?? 0}
                 />
               </Ctx.Provider>

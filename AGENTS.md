@@ -417,26 +417,21 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Dans chaque module, les croisements rangés ailleurs sont affichés grisés avec le nom du module où les trouver.
   Jamais de croisement avec les lieux ou personnes des rêves, ni rêves ↔ sommeil ici (onglet Croisées).
 
-### Onglets Lieux et Personnes (v0.14.0)
+### Onglets Lieux et Personnes (v0.14.0 : la liste seulement)
 
-- Calculs : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les deux onglets
-  marchent pareil, demande de la personne). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des
-  autres onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
+- **La personne choisit elle-même le contenu de « Tout » et des fiches** et l'enverra : ne RIEN inventer. Une
+  première version avec un contenu inventé par l'agent a été retirée à sa demande (elle reste dans l'historique git,
+  commit e5c1c38, si jamais elle veut y piocher — seulement si elle le demande).
+- Calculs de la liste : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les
+  deux onglets marchent pareil). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des autres
+  onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
 - Liste (PC : colonne de 330 px à gauche, qui défile seule ; téléphone : plein écran, la fiche s'ouvre en plein écran
   avec « ‹ Tous les lieux ») : **du plus rêvé au moins rêvé sur la période ; à égalité, le dernier rêvé au-dessus**
   (`sortRows`). Recherche sans accents + bouton filtres (Ionicons `options-outline`, pas d'icône dessinée) : Montrer
   Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
   sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
-  lilas = imaginaire, or = véhicule).
-- « Tout » en haut de la liste : chiffres clés (rêvés, nouveaux = premier rêve dans la période, qui reviennent ≥ 2,
-  part des rêves avec un lieu / quelqu'un), Nouveaux et retours (par semaine / mois / année : `buckets`), Humeur
-  selon le lieu / la personne (MeanView, humeur · lucidité · clarté, ≥ 2 rêves ; toucher = fiche), Un lieu ou
-  plusieurs / Seul·e ou entouré·e, Duos qui reviennent.
-- Fiche : en-tête (type, adresse / taille, « Voir sur la carte » → `showOnMap` d'App.tsx, « Ses rêves »), en tout,
-  1er / dernier rêve, rang, écart moyen entre deux rêves ; Au fil du temps, Ses rêves et les autres (moyennes),
-  Humeur, Émotions (▲▼ = écart à l'habitude), Qui tu y croises / Où tu la croises (ouvre la fiche dans l'autre
-  onglet), Lieux des mêmes rêves / Avec qui elle apparaît, Couleurs et Étiquettes (seulement s'il y en a), liste des
-  rêves. Pas encore de maquette validée par la personne : à ajuster selon ses retours.
+  lilas = imaginaire, or = véhicule). « Tout » en haut de la liste.
+- À droite (« Tout » ou une fiche) : pour l'instant seulement le nom + « Bientôt » (`Soon`).
 
 ### Onglet Croisées (rêves × sommeil)
 
@@ -584,8 +579,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : statistiques Lieux et Personnes, taches de
-  couleur toujours coupées à la côte, pas de tache sans couleur choisie.
+- [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes
+  (contenu à venir, choisi par la personne), taches de couleur toujours coupées à la côte, pas de tache sans couleur.
 - [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.
 - [x] v0.12.2 : échelle réaliste des terres et des lacs.
 - [x] v0.12.1 : zoom fluide.

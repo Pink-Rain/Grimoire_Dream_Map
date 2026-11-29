@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Dream, Person, Place } from '../data/types';
 import { prepareDreams } from './dreamStats';
-import { buckets, crowd, discoveries, entityDetail, entityRows, filterRows, meanByEntity, overview, pairs, personEntities, placeEntities, sortRows } from './entityStats';
+import { entityRows, filterRows, personEntities, placeEntities, sortRows } from './entityStats';
 
 const base = { createdAt: '2026-11-01T07:00:00.000Z', updatedAt: '2026-11-01T07:00:00.000Z', deleted: false };
 let n = 0;
@@ -47,53 +47,5 @@ describe('liste des lieux et personnes', () => {
   it('lieux : réels, imaginaires, véhicules', () => {
     const e = placeEntities([place('p', 'Paris', { real: true }), place('v', 'Bateau', { kind: 'vehicle' }), place('x', 'Cité de verre'), place('gone', 'Supprimé', { deleted: true })]);
     expect(e.map((x) => x.type)).toEqual(['real', 'vehicle', 'imaginary']);
-  });
-});
-
-describe('vue « Tout »', () => {
-  it('chiffres clés', () => {
-    const o = overview(rows, 'people', cur, nov);
-    expect(o.used).toBe(3);
-    expect(o.byType).toEqual({ real: 2, imaginary: 1, vehicle: 0 });
-    expect(o.discovered).toBe(2); // b et c rêvés pour la première fois en novembre
-    expect(o.recurring).toBe(2);
-    expect(o.withAny).toBe(3);
-    expect(o.dreams).toBe(4);
-  });
-  it('nouveaux et retours, par semaine sur un mois', () => {
-    expect(buckets(nov).length).toBe(5);
-    const b = discoveries(rows, 'people', cur, nov, '2026-11-29');
-    expect(b[0]).toMatchObject({ fresh: 1, back: 1 }); // 1-7 nov. : b nouveau, a revient
-    expect(b[2]).toMatchObject({ fresh: 1, back: 0 }); // 15-21 nov. : c
-  });
-  it('seul ou entouré, duos, humeur par personne', () => {
-    const c = crowd('people', cur, new Set(ents.map((e) => e.id)));
-    expect(c.map((x) => x.n)).toEqual([1, 1, 2, 0, 0]);
-    expect(c[2].mood).toBe(4.5);
-    const p = pairs(rows, 'people', cur);
-    expect(p).toHaveLength(1);
-    expect([p[0].a.id, p[0].b.id].sort()).toEqual(['a', 'b']);
-    const m = meanByEntity(rows, 'people', cur, 'humeur');
-    expect(m.map((r) => r.cat.key)).toEqual(['a', 'b']); // c : un seul rêve, pas de moyenne
-    expect(m[0].avg).toBe(4.5);
-  });
-});
-
-describe('fiche', () => {
-  it('rang, écart, comparaison, compagnons', () => {
-    const d = entityDetail('a', 'people', dreams, cur, rows, [], ents);
-    expect(d.dreams).toHaveLength(2);
-    expect(d.rank).toBe(1);
-    expect(d.gap).toBe(28); // 10 sept. → 5 nov. : 56 jours, 2 écarts
-    expect(d.share).toBe(0.5);
-    const mood = d.compare.find((c) => c.scale === 'humeur')!;
-    expect(mood.here).toBe(4.5);
-    expect(mood.others).toBe(1);
-    expect(d.sameKind.map((c) => c.id)).toEqual(['b']);
-    expect(d.emotions[0]).toMatchObject({ label: 'Joie', n: 2 });
-    expect(d.emotions[0].lift).toBe(2);
-    const z = entityDetail('z', 'people', dreams, cur, rows, [], ents);
-    expect(z.rank).toBeNull();
-    expect(z.gap).toBeNull();
   });
 });

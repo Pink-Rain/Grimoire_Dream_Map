@@ -3,9 +3,7 @@
     "version": "0.14.0",
     "date": "2026-11-29",
     "changes": [
-      "Statistiques : les onglets Lieux et Personnes sont arrivés. À gauche, tous tes lieux (ou toutes les personnes), du plus rêvé au moins rêvé ; à égalité, le dernier rêvé passe devant. Une barre de recherche et un bouton de filtres : réels ou imaginaires, les plus récents, ou par ordre alphabétique.",
-      "En haut de la liste, « Tout » montre l’ensemble : les nouveaux venus et ceux qui reviennent, l’humeur selon le lieu ou la personne, les rêves seul·e ou entouré·e, les duos qui reviennent.",
-      "Touche un lieu ou une personne pour ouvrir sa fiche : quand il apparaît, l’humeur, la lucidité et la clarté de ses rêves comparées aux autres, ses émotions, qui tu y croises (ou où tu la croises), ses couleurs, ses étiquettes et la liste de ses rêves.",
+      "Statistiques : les onglets Lieux et Personnes ont leur liste. Tous tes lieux (ou toutes les personnes), du plus rêvé au moins rêvé ; à égalité, le dernier rêvé passe devant. Une barre de recherche et un bouton de filtres : réels ou imaginaires, les plus récents, ou par ordre alphabétique. Les statistiques elles-mêmes arrivent bientôt.",
       "Carte : les taches de couleur s’arrêtent maintenant toujours au bord de l’eau, même quand on dézoome.",
       "Carte : un lieu n’a plus de tache quand ses rêves n’ont aucune couleur. Les couleurs ne s’affichent que si tu les choisis."
     ]
