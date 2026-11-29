@@ -128,8 +128,14 @@ export function SizePicker(props: { value: number; onChange: (v: number) => void
         <View pointerEvents="none" style={[styles.sizeThumb, { left: `${frac * 100}%` }]} />
       </View>
       <View style={styles.sizeEnds} pointerEvents="none">
-        <Txt faint size={13}>Minuscule</Txt>
-        <Txt faint size={13}>Gigantesque</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <AppIcon name="taille-petite" size={22} />
+          <Txt faint size={13}>Minuscule</Txt>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Txt faint size={13}>Gigantesque</Txt>
+          <AppIcon name="taille-grande" size={22} />
+        </View>
       </View>
     </View>
   );
@@ -627,6 +633,6 @@ const styles = StyleSheet.create({
   sizeLineOn: { position: 'absolute', left: 0, top: 23, height: 2, borderRadius: 1, backgroundColor: colors.ochre },
   sizeStep: { position: 'absolute', top: 24, backgroundColor: colors.faint },
   sizeThumb: { position: 'absolute', top: 24, width: 26, height: 26, marginLeft: -13, marginTop: -13, borderRadius: 13, borderWidth: 2, borderColor: colors.ochre, backgroundColor: 'rgba(212,143,82,0.18)' },
-  sizeEnds: { flexDirection: 'row', justifyContent: 'space-between' },
+  sizeEnds: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sizeLabel: { color: colors.muted, fontFamily: fonts.body, fontSize: 13 },
 });

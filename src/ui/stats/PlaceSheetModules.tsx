@@ -297,7 +297,7 @@ function Medal(props: { icon: string; cols: string[]; id: string }) {
   );
 }
 
-export function Chip(props: { label: string; on?: boolean; onPress: () => void; small?: boolean; testID?: string }) {
+export function Chip(props: { label: string; on?: boolean; onPress: () => void; small?: boolean; image?: AppIconName; testID?: string }) {
   return (
     <Pressable
       onPress={props.onPress}
@@ -306,6 +306,7 @@ export function Chip(props: { label: string; on?: boolean; onPress: () => void; 
       testID={props.testID}
       style={({ hovered }: PressState) => [styles.chip, props.on ? styles.chipOn : hovered && { backgroundColor: colors.surfaceHover }]}
     >
+      {!!props.image && <AppIcon name={props.image} size={18} />}
       <Text style={[styles.chipText, props.small && { fontSize: 12 }, props.on && { color: colors.accentText }]}>{props.label}</Text>
     </Pressable>
   );
@@ -322,6 +323,9 @@ export function EditRow(props: { label: string; children: ReactNode; note?: stri
     </View>
   );
 }
+
+/** Icônes dessinées de la nature d'un lieu (les mêmes que dans le formulaire). */
+const NATURE_IMG = { real: 'lieu-reel', imag: 'imaginaire', veh: 'vehicule' } as const;
 
 const savePlace = (id: string, fields: Partial<Place>) => appStore.save('places', id, fields);
 
@@ -424,7 +428,8 @@ function Postcard() {
           ))}
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => setEdit(!edit)} accessibilityRole="button" accessibilityState={{ expanded: edit }} testID="place-sheet-edit" style={[styles.editBtn, edit && styles.editBtnOn]}>
-            <Text style={[styles.editBtnText, edit && { color: colors.accentText }]}>{edit ? 'Fermer' : '✎ Modifier'}</Text>
+            {!edit && <AppIcon name="modifier" size={18} />}
+            <Text style={[styles.editBtnText, edit && { color: colors.accentText }]}>{edit ? 'Fermer' : 'Modifier'}</Text>
           </Pressable>
         </View>
       </View>
@@ -439,7 +444,7 @@ function Postcard() {
                 ['veh', 'Véhicule'],
               ] as const
             ).map(([k, l]) => (
-              <Chip key={k} label={l} on={kind === k} onPress={() => k !== kind && setEditor({ change: toMode[k] })} testID={`place-nature-${k}`} />
+              <Chip key={k} label={l} image={NATURE_IMG[k]} on={kind === k} onPress={() => k !== kind && setEditor({ change: toMode[k] })} testID={`place-nature-${k}`} />
             ))}
           </EditRow>
           <EditRow label="TERRE OU EAU" phone={s.phone} note={kind === 'veh' ? 'un véhicule voyage : ni terre ni eau' : ''}>
@@ -447,6 +452,7 @@ function Postcard() {
               (Object.keys(TERR_L) as PlaceTerrain[]).map((t) => <Chip key={t} label={TERR_L[t]} on={terrain === t} onPress={() => savePlace(p.id, { terrain: t })} testID={`place-terrain-${t}`} />)}
           </EditRow>
           <EditRow label="TAILLE SUR LA CARTE" phone={s.phone} note={placeSizeLabel(p.size)} noteGold>
+            <AppIcon name="taille-petite" size={22} />
             {sizes.map((lv) => {
               const d = 6 + (lv - 1) * 2.6;
               return (
@@ -462,6 +468,7 @@ function Postcard() {
                 </Pressable>
               );
             })}
+            <AppIcon name="taille-grande" size={22} />
           </EditRow>
           <EditRow
             label="DANS TA VIE"
@@ -495,7 +502,7 @@ function Postcard() {
           </EditRow>
         </View>
       )}
-      <Phrase>{edit ? 'Tout se modifie ici, sans quitter la page.' : `La tache = ${p.stainColor ? 'la couleur fixée' : 'les couleurs de tes rêves dans ce lieu'}. « ✎ Modifier » ouvre les réglages ; le nom se change directement.`}</Phrase>
+      <Phrase>{edit ? 'Tout se modifie ici, sans quitter la page.' : `La tache = ${p.stainColor ? 'la couleur fixée' : 'les couleurs de tes rêves dans ce lieu'}. « Modifier » ouvre les réglages ; le nom se change directement.`}</Phrase>
       <PlaceEditor visible={!!editor} placeId={p.id} changeMode={editor?.change} onClose={() => setEditor(null)} />
     </View>
   );
@@ -1193,7 +1200,6 @@ function NightsModule(_: W) {
   );
 }
 
-const LUCM = ['', '◔', '◑', '◕', '●', '●'];
 
 /** Ses rêves — cartes (les 6 derniers). */
 export function DreamsModule({ w }: W) {
@@ -1236,10 +1242,11 @@ export function DreamsModule({ w }: W) {
                     ))}
                   </Svg>
                 )}
-                <Txt faint size={12}>
-                  {dstr(d.t)}
-                  {d.lucid ? ` · ${LUCM[level(d.lucid)]} lucide` : ''}
-                </Txt>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <Txt faint size={12}>{dstr(d.t)}</Txt>
+                  {!!d.lucid && <AppIcon name={`lucidite-b-${level(d.lucid)}` as AppIconName} size={18} />}
+                  {!!d.lucid && <Txt faint size={12}>lucide</Txt>}
+                </View>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                   <Text style={styles.dcTitle} numberOfLines={2}>
                     {d.title.trim() || 'Rêve sans titre'}
@@ -1365,7 +1372,7 @@ const styles = StyleSheet.create({
   kindTxt: { fontFamily: fonts.body, fontSize: 13, letterSpacing: 1 },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#100e22bb', borderWidth: 1 },
   badgeText: { fontFamily: fonts.body, fontSize: 12 },
-  editBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: '#100e22cc', borderWidth: 1, borderColor: GOLD + '88' },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: '#100e22cc', borderWidth: 1, borderColor: GOLD + '88' },
   editBtnOn: { backgroundColor: GOLD, borderColor: GOLD },
   editBtnText: { fontFamily: fonts.body, fontSize: 14, color: GOLD },
   editPanel: { gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
@@ -1374,7 +1381,7 @@ const styles = StyleSheet.create({
   editOpts: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   editNote: { fontFamily: fonts.bodyItalic, fontSize: 13, color: MUTE, marginLeft: 4 },
   whereNote: { flexShrink: 1, fontFamily: fonts.body, fontSize: 14, color: colors.text, marginLeft: 4 },
-  chip: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: GOLD, borderColor: GOLD },
   chipText: { fontFamily: fonts.body, fontSize: 13, color: colors.text },
   cloud: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 16, rowGap: 4, paddingVertical: 10, paddingHorizontal: 6 },

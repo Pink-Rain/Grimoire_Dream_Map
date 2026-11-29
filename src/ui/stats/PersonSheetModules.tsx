@@ -155,7 +155,8 @@ function Cameo(props: { p: Person }) {
             ))}
             <View style={{ flex: 1 }} />
             <Pressable onPress={() => setEdit(!edit)} accessibilityRole="button" accessibilityState={{ expanded: edit }} testID="person-sheet-edit" style={[styles.editBtn, edit && styles.editBtnOn]}>
-              <Text style={[styles.editBtnText, edit && { color: colors.accentText }]}>{edit ? 'Fermer' : '✎ Modifier'}</Text>
+              {!edit && <AppIcon name="modifier" size={18} />}
+            <Text style={[styles.editBtnText, edit && { color: colors.accentText }]}>{edit ? 'Fermer' : 'Modifier'}</Text>
             </Pressable>
           </View>
         </View>
@@ -163,8 +164,8 @@ function Cameo(props: { p: Person }) {
       {edit && (
         <View style={styles.editPanel} testID="person-sheet-panel">
           <EditRow label="NATURE" phone={s.phone}>
-            <Chip label="Vraie personne" on={p.real} onPress={() => savePerson(p.id, { real: true })} testID="person-nature-real" />
-            <Chip label="Imaginaire" on={!p.real} onPress={() => savePerson(p.id, { real: false })} testID="person-nature-imag" />
+            <Chip label="Vraie personne" image="personne" on={p.real} onPress={() => savePerson(p.id, { real: true })} testID="person-nature-real" />
+            <Chip label="Imaginaire" image="imaginaire" on={!p.real} onPress={() => savePerson(p.id, { real: false })} testID="person-nature-imag" />
           </EditRow>
           <EditRow label="DANS TA VIE" phone={s.phone}>
             {PERSON_LINKS.map(([k, l]) => (
@@ -793,6 +794,9 @@ function PeopleModule({ w }: W) {
   );
 }
 
+/** Icônes des trois mesures (les mêmes que dans l'onglet Sommeil). */
+const NIGHT_IMG: AppIconName[] = ['qualite-4', 'energie-4', 'humeur-amour'];
+
 /** Les nuits avec elle·lui — horloge polaire (qualité, énergie, humeur au réveil). */
 function NightsModule({ w }: W) {
   const s = useSheet();
@@ -839,6 +843,9 @@ function NightsModule({ w }: W) {
           {(k) =>
             rings.map((r, i) => (
               <View key={r.lab} style={StyleSheet.absoluteFill} pointerEvents="none">
+                <View style={{ position: 'absolute', left: 366 * k, top: 80 * k + i * 70 * k - 14 }}>
+                  <AppIcon name={NIGHT_IMG[i]} size={26} />
+                </View>
                 <StageText x={400} y={80 + i * 70} s={k} anchor="start" size={15} color={RC[i]} width={190}>
                   {r.lab}
                 </StageText>
@@ -1068,7 +1075,7 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 6 },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#100e22bb', borderWidth: 1 },
   badgeText: { fontFamily: fonts.body, fontSize: 12 },
-  editBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: '#100e22cc', borderWidth: 1, borderColor: GOLD + '88' },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: '#100e22cc', borderWidth: 1, borderColor: GOLD + '88' },
   editBtnOn: { backgroundColor: GOLD, borderColor: GOLD },
   editBtnText: { fontFamily: fonts.body, fontSize: 14, color: GOLD },
   editPanel: { gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },

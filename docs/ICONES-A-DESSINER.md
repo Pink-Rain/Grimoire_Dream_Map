@@ -1,5 +1,9 @@
 # Icônes à dessiner — Grimoire · Dream Map
 
+> Reçues et en place : commande n° 3 (annuler, dessiner-trajet, dessiner-riviere, retirer-point, taille-petite,
+> taille-grande, voir-lieu-carte, proposition, zoom-poignee). Une vraie icône « étiquette » arrive : `proposition`
+> sert seulement aux propositions pendant la frappe, jamais pour une étiquette.
+
 Même direction artistique que les autres : **or rose, émail crépuscule**, fond transparent, PNG carrés en
 16, 24, 32, 48, 64, 128, 256 et 512 px (comme le zip du pinceau). Quand un bouton est **abricot** (bouton
 principal), il faut aussi une version **« -encre »** (dessin à l'encre sombre).
@@ -13,14 +17,8 @@ Le nom de fichier proposé est entre crochets : `[nom]` → `nom-64.png`, etc.
 | Carte › menu du pinceau | **Terre** : peindre de la terre | `[pinceau-terre]` |
 | Carte › menu du pinceau | **Eau** : creuser de l'eau | `[pinceau-eau]` |
 | Carte › menu du pinceau | **Gomme** : effacer les coups de pinceau | `[gomme]` |
-| Carte › menu du pinceau | **Annuler** le dernier coup de pinceau | `[annuler]` |
 | Carte › menu du pinceau | Petit rond devant le curseur **taille du pinceau** | `[taille-pinceau]` |
-| Fiche d'un véhicule | **Dessiner le trajet** à la main | `[dessiner-trajet]` |
-| Fiche d'une rivière | **Dessiner le cours** de la rivière à la main | `[dessiner-riviere]` |
 | Fiche d'une rivière | **Revenir au cours automatique** | `[cours-auto]` |
-| Fiche d'un véhicule / rivière, pendant le dessin | **Retirer le dernier point** | `[retirer-point]` |
-| Formulaire du rêve › lieux | **Voir ce lieu sur la carte** (petit bouton à droite d'un lieu du rêve) — ou dis-moi si `voir-carte` peut servir ici aussi | `[voir-lieu-carte]` |
-| Étiquettes (émotions, genres, ambiances…) | Les **propositions** qui apparaissent pendant qu'on tape | `[proposition]` |
 | Médias d'un rêve | **Note vocale** dans la liste des médias (l'enregistreur a déjà son micro) | `[note-vocale]` |
 
 ## 2. Facultatives (aujourd'hui du texte seul ; une icône rendrait les choix plus lisibles)
@@ -29,8 +27,6 @@ Le nom de fichier proposé est entre crochets : `[nom]` → `nom-64.png`, etc.
 |---|---|---|
 | Fiche d'un lieu › « Terre ou eau » | Terre · Île · Rivage · Eau | `[terrain-terre]`, `[terrain-ile]`, `[terrain-rivage]`, `[terrain-eau]` |
 | Fiche d'un lieu Eau › « Forme » | Lac ou mer · Rivière | `[forme-lac]`, `[forme-riviere]` |
-| Fiche d'un lieu › « Taille sur la carte » | Les deux bouts du curseur : minuscule · gigantesque | `[taille-petite]`, `[taille-grande]` |
-| Carte | Poignée de la **barre de zoom** (aujourd'hui une perle cuivrée) | `[zoom-poignee]` |
 | Carte (PC) | Cadre de la **mini-carte** (vue d'ensemble) | `[mini-carte]` |
 | Nom d'une terre ou d'une eau | Titre de la fiche « Nom de cette terre / eau » | `[nommer-terre]`, `[nommer-eau]` |
 
@@ -64,10 +60,10 @@ Les « en bref » de Rêves et Sommeil ont une icône par tuile ; ceux des autre
 ### Lieux · Tout
 | Où | Ce que montre l'icône | Nom proposé |
 |---|---|---|
-| En bref › Lieux visités | nombre de lieux | **déjà dessinée : `compte-lieux`** (à confirmer) |
+| En bref › Lieux visités | nombre de lieux | déjà dessinée : `compte-lieux` (✓ en place) |
 | En bref › Nouveaux | un lieu rêvé pour la 1re fois | `[nouveau-lieu]` |
 | En bref › Rêves avec un lieu | un rêve qui a un lieu | `[reve-avec-lieu]` |
-| En bref › Imaginaires | **déjà dessinée : `imaginaire`** (à confirmer) | — |
+| En bref › Imaginaires | déjà dessinée : `imaginaire` (✓ en place) | — |
 | En bref › Le plus visité (et Personnes › La plus présente) | le premier, le favori | `[le-plus]` |
 | En bref › Le plus lointain | la distance, au loin | `[le-plus-loin]` |
 | Cible des distances (le centre) + « Dans ta vie » › Chez moi | chez toi | `[chez-moi]` |
@@ -81,33 +77,33 @@ Les « en bref » de Rêves et Sommeil ont une icône par tuile ; ceux des autre
 | En bref › Première fois | la première fois | `[stat-premiere-fois]` |
 | En bref › Dernière fois | la dernière fois | `[stat-derniere-fois]` |
 | En bref › Rythme | le temps entre deux rêves | `[stat-rythme]` |
-| Bouton « ✎ Modifier » de l'en-tête | **déjà dessinée : `modifier`** (aujourd'hui le signe ✎) | — |
-| Cartes « Ses rêves » / « Vos rêves » | la lucidité (aujourd'hui ◔ ◑ ●) : **déjà dessinées : `lucidite-b-1…5`** | — |
+| Bouton « ✎ Modifier » de l'en-tête | déjà dessinée : `modifier` (✓ en place) | — |
+| Cartes « Ses rêves » / « Vos rêves » | la lucidité : déjà dessinées : `lucidite-b-1…5` (✓ en place) | — |
 
 ### Fiche d'un lieu
 | Où | Choix | Nom proposé |
 |---|---|---|
-| Réglages › Nature | Réel · Imaginaire · Véhicule : **déjà dessinées : `lieu-reel`, `imaginaire`, `vehicule`** | — |
+| Réglages › Nature | Réel · Imaginaire · Véhicule : déjà dessinées (✓ en place) | — |
 | Réglages › Dans ta vie | Chez moi · Ancien chez moi · Lieu régulier · De passage | `[chez-moi]`, `[ancien-chez-moi]`, `[lieu-regulier]`, `[de-passage]` |
 | Réglages › Terre ou eau | voir partie 2 (`terrain-…`) | — |
 
 ### Personnes · Tout
 | Où | Ce que montre l'icône | Nom proposé |
 |---|---|---|
-| En bref › Personnes croisées | nombre de personnes | **déjà dessinée : `compte-personnes`** (à confirmer) |
+| En bref › Personnes croisées | nombre de personnes | déjà dessinée : `compte-personnes` (✓ en place) |
 | En bref › Nouvelles | une personne vue pour la 1re fois | `[nouvelle-personne]` |
 | En bref › Rêves avec quelqu'un | un rêve habité | `[reve-avec-quelquun]` |
-| En bref › Imaginaires | **déjà dessinée : `imaginaire`** (à confirmer) | — |
+| En bref › Imaginaires | déjà dessinée : `imaginaire` (✓ en place) | — |
 | En bref › La plus présente | (le même que `le-plus` ?) | `[le-plus]` |
 | En bref › Par rêve | combien de personnes par rêve | `[par-reve]` |
 
 ### Fiche d'une personne
 | Où | Choix | Nom proposé |
 |---|---|---|
-| Réglages › Nature | Vraie personne · Imaginaire : **déjà dessinées : `personne`, `imaginaire`** | — |
+| Réglages › Nature | Vraie personne · Imaginaire : déjà dessinées (✓ en place) | — |
 | Réglages › Dans ta vie | Famille · Ami·e · Amour · Travail, école · Animal · Inconnu·e · Personnage | `[lien-famille]`, `[lien-ami]`, `[lien-amour]`, `[lien-travail]`, `[lien-animal]`, `[lien-inconnu]`, `[lien-personnage]` |
 | Réglages › Icône | tes propres dessins de personnes (aujourd'hui ceux de game-icons) | une série à toi, autant que tu veux |
-| Les nuits avec elle·lui | qualité, énergie, humeur au réveil : **déjà dessinées (`qualite-4`, `energie-4`, humeurs)** | — |
+| Les nuits avec elle·lui | qualité, énergie, humeur au réveil : déjà dessinées (✓ en place) | — |
 | Quels types de rêves | les mêmes que Rêves › Types (`type-…`) | — |
 
 ### Partout dans Lieux et Personnes

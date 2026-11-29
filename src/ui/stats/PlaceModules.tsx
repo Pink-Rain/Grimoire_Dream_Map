@@ -153,11 +153,11 @@ function PlaceKpis() {
     if (Math.abs(d) < (isPct ? 0.01 : 0.5)) return { text: `= vs ${pn}`, color: MUTE };
     return { text: `${d > 0 ? '▲' : '▼'} ${isPct ? `${Math.round(Math.abs(d) * 100)} pts` : Math.round(Math.abs(d))} vs ${pn}`, color: d > 0 ? GREEN : ROSE };
   };
-  const tiles: { title: string; value: string; sub: { text: string; color: string } | null }[] = [
-    { title: 'LIEUX VISITÉS', value: String(k.visited), sub: dl(k.visited, k.prevVisited) },
+  const tiles: { title: string; value: string; image?: AppIconName; sub: { text: string; color: string } | null }[] = [
+    { title: 'LIEUX VISITÉS', value: String(k.visited), image: 'compte-lieux', sub: dl(k.visited, k.prevVisited) },
     { title: 'NOUVEAUX', value: String(k.news), sub: dl(k.news, k.prevNews) ?? { text: 'jamais rêvés avant', color: MUTE } },
     { title: 'RÊVES AVEC UN LIEU', value: pct(k.withAny), sub: dl(k.withAny, k.prevWithAny, true) },
-    { title: 'IMAGINAIRES', value: pct(k.imagShare), sub: dl(k.imagShare, k.prevImagShare, true) },
+    { title: 'IMAGINAIRES', value: pct(k.imagShare), image: 'imaginaire', sub: dl(k.imagShare, k.prevImagShare, true) },
     { title: 'LE PLUS VISITÉ', value: k.top ? short(k.top.e.name, 22) : '—', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
     { title: 'LE PLUS LOINTAIN', value: k.far ? k.far.name : '—', sub: k.far ? { text: `${kmTxt(k.far.km!)} de chez toi`, color: MUTE } : { text: s.home ? '' : 'choisis « chez toi » dans la cible', color: MUTE } },
   ];
@@ -166,9 +166,12 @@ function PlaceKpis() {
       {tiles.map((t) => (
         <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '14%' }]}>
           <SmallCaps>{t.title}</SmallCaps>
-          <Text style={[styles.kpiValue, t.value.length > 12 && { fontSize: 21 }]} numberOfLines={2}>
-            {t.value}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {!!t.image && <AppIcon name={t.image} size={32} />}
+            <Text style={[styles.kpiValue, { flexShrink: 1 }, t.value.length > 12 && { fontSize: 21 }]} numberOfLines={2}>
+              {t.value}
+            </Text>
+          </View>
           {!!t.sub?.text && (
             <Txt size={14} style={{ color: t.sub.color }}>
               {t.sub.text}

@@ -313,8 +313,17 @@ site/                     page de présentation (GitHub Pages) + politique de co
   (bandeau). « Se connecter avec Google » = logo G officiel (`GoogleG` dans SettingsScreen), pas « connexion »
   (dessinée mais pas encore utilisée).
 - Icônes au trait cuivré (`LINE_ICONS` dans AppIcon.tsx) : teintées à l'encre sombre sur les boutons abricot.
-- Encore standard : « Dessiner le trajet » (brush), « Retirer le dernier point » (undo), dessin de carte
-  « place » (game-icons n'en a pas).
+- Commande n° 3 (LISEZMOI de la personne) : zoom-poignee (poignée de la barre de zoom, `#zthumb`), annuler (dernier
+  coup de pinceau, `#pundo`) — ces deux-là en 64 px dans la page de la carte (build-generated.mjs) ; dessiner-trajet,
+  dessiner-riviere, retirer-point (fiche d'un lieu sur la carte) ; taille-petite / taille-grande (bouts du curseur de
+  taille, PlaceEditor + fiche du lieu des stats) ; voir-lieu-carte (« voir sur la carte » d'un lieu du formulaire) ;
+  proposition (propositions pendant la frappe d'une étiquette, WordPicker). **`proposition` ne sert jamais pour une
+  étiquette** : une vraie icône « étiquette » arrive (demande de la personne).
+- Emprunts acceptés par la personne (statistiques) : `compte-lieux` (Lieux visités), `compte-personnes` (Personnes
+  croisées), `imaginaire` (tuiles Imaginaires), `modifier` (bouton des fiches), `lieu-reel` / `imaginaire` / `vehicule`
+  / `personne` (choix « Nature »), `lucidite-b-N` (cartes des rêves), `qualite-4` / `energie-4` / `humeur-amour` (nuits
+  d'une personne). Les icônes encore à dessiner pour les stats : docs/ICONES-A-DESSINER.md, partie 3.
+- Encore standard : « Revenir au cours automatique » (sparkles), dessin de carte « place » (game-icons n'en a pas).
 - **Dessins des personnes** (game-icons, préparés en v0.14.0) : catalogue à part `scripts/person-icon-catalog.json`
   (~107 dessins, catégories Personnes · Métiers et rôles · Fantastique · Animaux, libellés et mots-clés FR), généré
   dans `PERSON_ICONS` (icons.generated.ts) ; `getPersonIcon`, `personIconXml`, `searchPersonIcons` dans
