@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { appStore, useStoreVersion } from '../data/appStore';
+import { findMatches, lastDreamed, sameName } from '../data/lookup';
+import { AppIcon } from './AppIcon';
 import type { Place } from '../data/types';
 import { Button, Chip, Field, IconButton, Txt, type PressState } from './components';
 import { PlaceIcon } from './IconPicker';
@@ -13,18 +15,26 @@ import { colors } from './theme';
 export function PeopleSection(props: { value: string[]; onChange: (ids: string[]) => void }) {
   useStoreVersion();
   const [q, setQ] = useState('');
-  const people = appStore.list('people').sort((a, b) => a.name.localeCompare(b.name));
+  const people = appStore.list('people');
   const inDream = props.value.map((id) => appStore.get('people', id)).filter((p): p is NonNullable<typeof p> => !!p);
-  const query = q.trim().toLowerCase();
-  const suggestions = people.filter((p) => !props.value.includes(p.id) && (!query || p.name.toLowerCase().includes(query))).slice(0, query ? 10 : 8);
-  const exact = people.find((p) => p.name.toLowerCase() === query);
+  const query = q.trim();
+  const last = useMemo(() => lastDreamed(appStore.list('dreams')).people, [people.length, props.value.length]);
+  // Ce qu'on tape retrouve d'abord les personnes qui existent (sans accents ni majuscules) ; sinon les dernières rêvées.
+  const suggestions = findMatches(
+    people.filter((p) => !props.value.includes(p.id)),
+    query,
+    last,
+  ).slice(0, query ? 10 : 8);
+  const exact = sameName(people, query);
 
-  function create(real: boolean) {
-    const name = q.trim();
-    if (!name) return;
-    const p = appStore.save('people', appStore.newId(), { name, real });
-    props.onChange([...props.value, p.id]);
+  function add(id: string) {
+    if (!props.value.includes(id)) props.onChange([...props.value, id]);
     setQ('');
+  }
+  function create(real: boolean) {
+    if (!query) return;
+    const p = appStore.save('people', appStore.newId(), { name: query, real });
+    add(p.id);
   }
 
   return (
@@ -42,28 +52,46 @@ export function PeopleSection(props: { value: string[]; onChange: (ids: string[]
           ))}
         </View>
       )}
-      <Field value={q} onChangeText={setQ} placeholder="Ajouter une personne : Maman, un inconnu, la sorcière…" testID="person-input" />
-      {query.length > 0 && !exact && (
-        <View style={styles.wrap}>
-          <Button small image="personne" label={`« ${q.trim()} » existe vraiment`} onPress={() => create(true)} testID="person-add-real" />
-          <Button small image="imaginaire" label={`« ${q.trim()} » est imaginaire`} onPress={() => create(false)} testID="person-add-dream" />
+      <View style={styles.search}>
+        <AppIcon name="rechercher" size={22} />
+        <Field
+          value={q}
+          onChangeText={setQ}
+          placeholder="Chercher ou ajouter une personne…"
+          style={styles.searchField}
+          onSubmitEditing={() => {
+            if (suggestions.length && query) add(suggestions[0].id);
+          }}
+          testID="person-input"
+        />
+      </View>
+      {suggestions.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Txt faint size={14}>
+            {query ? 'Déjà dans tes personnes :' : 'Dernières rêvées :'}
+          </Txt>
+          <View style={styles.wrap}>
+            {suggestions.map((p) => (
+              <Chip key={p.id} label={p.name} image={p.real ? 'personne' : 'imaginaire'} onPress={() => add(p.id)} testID={`person-suggest-${p.name}`} />
+            ))}
+          </View>
         </View>
       )}
-      {suggestions.length > 0 && (
-        <View style={styles.wrap}>
-          {suggestions.map((p) => (
-            <Chip
-              key={p.id}
-              label={p.name}
-              image={p.real ? 'personne' : 'imaginaire'}
-              onPress={() => {
-                props.onChange([...props.value, p.id]);
-                setQ('');
-              }}
-              testID={`person-suggest-${p.name}`}
-            />
-          ))}
+      {query.length > 0 && !exact && (
+        <View style={{ gap: 6 }}>
+          <Txt faint size={14}>
+            {suggestions.length ? 'Ou une nouvelle personne :' : 'Nouvelle personne :'}
+          </Txt>
+          <View style={styles.wrap}>
+            <Button small image="personne" label={`« ${query} » existe vraiment`} onPress={() => create(true)} testID="person-add-real" />
+            <Button small image="imaginaire" label={`« ${query} » est imaginaire`} onPress={() => create(false)} testID="person-add-dream" />
+          </View>
         </View>
+      )}
+      {!!exact && props.value.includes(exact.id) && (
+        <Txt faint size={14}>
+          « {exact.name} » est déjà dans ce rêve.
+        </Txt>
       )}
     </View>
   );
@@ -103,17 +131,49 @@ function PlaceRow(props: { place: Place; onEdit: () => void; onRemove: () => voi
   );
 }
 
+/** Une ligne de résultat : un lieu qui existe déjà (dessin, nom, type, adresse). */
+function FoundPlace(props: { place: Place; onPress: () => void }) {
+  const p = props.place;
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Ajouter ${p.name}`}
+      testID={`reuse-${p.name}`}
+      style={({ hovered }: PressState) => [styles.found, hovered && { backgroundColor: colors.surfaceHover }]}
+    >
+      <PlaceIcon name={p.icon} size={28} color={p.real ? colors.ink : colors.ochre} />
+      <View style={{ flex: 1 }}>
+        <Txt numberOfLines={1}>{p.name}</Txt>
+        <Txt faint size={13} numberOfLines={1}>
+          {placeModeLabel(p)}
+          {p.address ? ` · ${p.address}` : ''}
+        </Txt>
+      </View>
+      <AppIcon name="ajouter-petit" size={20} />
+    </Pressable>
+  );
+}
+
 export function PlacesSection(props: { value: string[]; onChange: (ids: string[]) => void; onShowOnMap?: (placeId: string) => void }) {
   useStoreVersion();
-  const [editor, setEditor] = useState<{ id: string | null; mode: 'real' | 'dream' | 'vehicle' } | null>(null);
+  const [editor, setEditor] = useState<{ id: string | null; mode: 'real' | 'dream' | 'vehicle'; name?: string } | null>(null);
   const [q, setQ] = useState('');
   const inDream = props.value.map((id) => appStore.get('places', id)).filter((p): p is Place => !!p);
-  const query = q.trim().toLowerCase();
-  const others = appStore
-    .list('places')
-    .filter((p) => !props.value.includes(p.id) && (!query || p.name.toLowerCase().includes(query)))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, query ? 12 : 6);
+  const all = appStore.list('places');
+  const query = q.trim();
+  const last = useMemo(() => lastDreamed(appStore.list('dreams')).places, [all.length, props.value.length]);
+  // On cherche d'abord dans les lieux qui existent (nom, puis adresse) ; on ne crée qu'ensuite.
+  const found = findMatches(
+    all.filter((p) => !props.value.includes(p.id)),
+    query,
+    last,
+    (p) => p.address,
+  ).slice(0, query ? 8 : 6);
+  const add = (id: string) => {
+    if (!props.value.includes(id)) props.onChange([...props.value, id]);
+    setQ('');
+  };
 
   return (
     <View style={{ gap: 10 }}>
@@ -126,38 +186,54 @@ export function PlacesSection(props: { value: string[]; onChange: (ids: string[]
           onShow={props.onShowOnMap ? () => props.onShowOnMap!(p.id) : undefined}
         />
       ))}
-      <View style={styles.wrap}>
-        <Button small image="lieu-reel" label="Lieu réel" onPress={() => setEditor({ id: null, mode: 'real' })} testID="add-real-place" />
-        <Button small image="imaginaire" label="Lieu imaginaire" onPress={() => setEditor({ id: null, mode: 'dream' })} testID="add-dream-place" />
-        <Button small image="vehicule" label="Véhicule" onPress={() => setEditor({ id: null, mode: 'vehicle' })} testID="add-vehicle" />
+      <View style={styles.search}>
+        <AppIcon name="rechercher" size={22} />
+        <Field
+          value={q}
+          onChangeText={setQ}
+          placeholder="Chercher un lieu, ou en ajouter un…"
+          style={styles.searchField}
+          onSubmitEditing={() => {
+            if (found.length && query) add(found[0].id);
+          }}
+          testID="reuse-place"
+        />
       </View>
-      {appStore.list('places').length > inDream.length && (
-        <View style={{ gap: 8 }}>
-          <Field value={q} onChangeText={setQ} placeholder="Ou reprendre un lieu déjà rêvé…" testID="reuse-place" />
-          <View style={styles.wrap}>
-            {others.map((p) => (
-              <Chip
-                key={p.id}
-                label={p.name}
-                image={p.kind === 'vehicle' ? 'vehicule' : p.real ? 'lieu-reel' : 'imaginaire'}
-                onPress={() => {
-                  props.onChange([...props.value, p.id]);
-                  setQ('');
-                }}
-                testID={`reuse-${p.name}`}
-              />
-            ))}
-          </View>
+      {found.length > 0 && (
+        <View style={{ gap: 4 }}>
+          <Txt faint size={14}>
+            {query ? 'Déjà dans tes lieux :' : 'Derniers lieux rêvés :'}
+          </Txt>
+          {found.map((p) => (
+            <FoundPlace key={p.id} place={p} onPress={() => add(p.id)} />
+          ))}
         </View>
       )}
+      {query.length > 0 && !found.length && (
+        <Txt faint size={14}>
+          Aucun de tes lieux ne s’appelle comme ça.
+        </Txt>
+      )}
+      <View style={{ gap: 6 }}>
+        <Txt faint size={14}>
+          {query ? `Nouveau lieu « ${query} » :` : 'Nouveau lieu :'}
+        </Txt>
+        <View style={styles.wrap}>
+          <Button small image="lieu-reel" label="Lieu réel" onPress={() => setEditor({ id: null, mode: 'real', name: query })} testID="add-real-place" />
+          <Button small image="imaginaire" label="Lieu imaginaire" onPress={() => setEditor({ id: null, mode: 'dream', name: query })} testID="add-dream-place" />
+          <Button small image="vehicule" label="Véhicule" onPress={() => setEditor({ id: null, mode: 'vehicle', name: query })} testID="add-vehicle" />
+        </View>
+      </View>
       <PlaceEditor
         visible={!!editor}
         placeId={editor?.id}
         initialMode={editor?.mode}
+        initialName={editor?.name}
         contextPlaceIds={props.value}
         onClose={() => setEditor(null)}
         onSaved={(id) => {
           if (!props.value.includes(id)) props.onChange([...props.value, id]);
+          setQ('');
         }}
         onDeleted={(id) => props.onChange(props.value.filter((x) => x !== id))}
       />
@@ -167,6 +243,9 @@ export function PlacesSection(props: { value: string[]; onChange: (ids: string[]
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  searchField: { flex: 1, borderWidth: 0, backgroundColor: 'transparent', minWidth: 0 },
+  found: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10 },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   placeMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 6, borderRadius: 12, minHeight: 52 },
   placeIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },

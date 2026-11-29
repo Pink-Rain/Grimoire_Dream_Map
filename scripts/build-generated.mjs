@@ -1,6 +1,7 @@
 // Génère deux fichiers à partir des sources (lancé automatiquement après « npm install ») :
 // - src/map/mapHtml.generated.ts : la page de la carte (Leaflet + moteur + style + police), en un seul texte ;
-// - src/map/icons.generated.ts   : les dessins game-icons retenus (scripts/icon-catalog.json), avec leurs tracés.
+// - src/map/icons.generated.ts   : les dessins game-icons retenus (scripts/icon-catalog.json pour les lieux,
+//   scripts/person-icon-catalog.json pour les personnes), avec leurs tracés.
 // Ces fichiers ne sont pas dans git (voir .gitignore).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -74,12 +75,19 @@ for (const [name, extra] of Object.entries(EXTRA_KEYWORDS)) {
 const icons = [...byName.values()]
   .filter((c) => iconSet.icons[c.name])
   .map((c) => ({ ...c, body: iconSet.icons[c.name].body.replace(/fill="currentColor"/g, '') }));
+// Dessins des personnes (scripts/person-icon-catalog.json) : un catalogue à part, pour ne pas mélanger avec les lieux.
+const personCatalogPath = path.join(root, 'scripts/person-icon-catalog.json');
+const personCatalog = existsSync(personCatalogPath) ? JSON.parse(read(personCatalogPath)) : [];
+const personIcons = personCatalog
+  .filter((c) => iconSet.icons[c.name])
+  .map((c) => ({ ...c, kind: 'person', body: iconSet.icons[c.name].body.replace(/fill="currentColor"/g, '') }));
 writeFileSync(
   path.join(root, 'src/map/icons.generated.ts'),
   `// Généré par scripts/build-generated.mjs — ne pas modifier.\n` +
     `// Dessins : game-icons.net (CC BY 3.0), voir l'écran « À propos ».\n` +
-    `import type { IconDef } from './icons';\n` +
-    `export const ICONS: IconDef[] = ${JSON.stringify(icons)};\n`,
+    `import type { IconDef, PersonIconDef } from './icons';\n` +
+    `export const ICONS: IconDef[] = ${JSON.stringify(icons)};\n` +
+    `export const PERSON_ICONS: PersonIconDef[] = ${JSON.stringify(personIcons)};\n`,
 );
 
 // ---------------------------------------------------------------- Page de la carte

@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 14;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -105,7 +105,26 @@ export interface Person extends BaseRecord {
   name: string;
   /** true = existe pour de vrai, false = personnage imaginaire. */
   real: boolean;
+  /** (v12) Dessin de la personne (catalogue PERSON_ICONS, src/map/icons.ts). Absent = son initiale dans un rond. */
+  icon?: string | null;
+  /**
+   * (v14) Sa place dans ta vie (« Dans ta vie » de la fiche de la personne, statistiques). Absent = « inconnu » pour une
+   * vraie personne, « personnage » pour une imaginaire (`personLink`).
+   */
+  link?: PersonLink;
 }
+
+export type PersonLink = 'famille' | 'ami' | 'amour' | 'travail' | 'animal' | 'inconnu' | 'personnage';
+export const PERSON_LINKS: [PersonLink, string][] = [
+  ['famille', 'Famille'],
+  ['ami', 'Ami·e'],
+  ['amour', 'Amour'],
+  ['travail', 'Travail, école'],
+  ['animal', 'Animal'],
+  ['inconnu', 'Inconnu·e'],
+  ['personnage', 'Personnage'],
+];
+export const personLink = (p: Pick<Person, 'link' | 'real'>): PersonLink => p.link ?? (p.real ? 'inconnu' : 'personnage');
 
 /** Position d'un lieu imaginaire décrite par rapport à un autre lieu. */
 export type PlaceRelationDir = 'north' | 'south' | 'east' | 'west' | 'in' | 'near';
@@ -153,7 +172,17 @@ export interface Place extends BaseRecord {
    * `points` = cours dessiné à la main ([lat, lon]…).
    */
   river?: { fromId?: string | null; toId?: string | null; points?: [number, number][] };
+  /**
+   * (v13) Vrai lieu : sa place dans ta vie (« Dans ta vie » de la fiche du lieu, statistiques). « home » = chez toi
+   * (un seul : le centre des distances), « old » = ancien chez toi, « regular » = lieu régulier, « passage » = de
+   * passage (par défaut si absent).
+   */
+  role?: PlaceRole;
+  /** (v13) Couleur fixée pour la tache d'aquarelle de la carte ; absent / null = les couleurs de ses rêves. */
+  stainColor?: string | null;
 }
+
+export type PlaceRole = 'home' | 'old' | 'regular' | 'passage';
 
 /** (v9) Terre, île, eau ; (v10) rivage = au bord de l'eau (terre d'un côté, eau de l'autre). */
 export type PlaceTerrain = 'land' | 'island' | 'water' | 'shore';

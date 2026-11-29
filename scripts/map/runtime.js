@@ -150,10 +150,11 @@
   map.on('resize', continents.refresh);
 
   function stainSvg(place) {
-    var cols = place.colors && place.colors.length ? place.colors.slice(0, 4) : null;
+    // Pas de couleur choisie dans les rêves = pas de tache (les couleurs ne servent que si on les utilise).
+    var list = (place.colors || []).slice(0, 4);
+    if (!list.length) return '';
     var r = rng(hash(place.id));
     var out = '<svg class="stain" viewBox="0 0 200 200" aria-hidden="true">';
-    var list = cols || ['#b8955c'];
     for (var i = 0; i < list.length; i++) {
       var cx = 100 + (r() - 0.5) * 44, cy = 100 + (r() - 0.5) * 44;
       var rad = 50 + r() * 18;
@@ -167,7 +168,7 @@
         var p = pts[q], o = pts[(q + 1) % n];
         d += ' Q' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' ' + ((p[0] + o[0]) / 2).toFixed(1) + ' ' + ((p[1] + o[1]) / 2).toFixed(1);
       }
-      var op = cols ? 0.5 - i * 0.05 : 0.16;
+      var op = 0.5 - i * 0.05;
       out += '<path d="' + d + 'Z" fill="' + esc(list[i]) + '" fill-opacity="' + op + '" filter="url(#wc)"/>';
     }
     return out + '</svg>';

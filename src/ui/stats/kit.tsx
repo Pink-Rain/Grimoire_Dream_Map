@@ -2,7 +2,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Person, Place } from '../../data/types';
-import type { SDream } from '../../stats/dreamStats';
+import { MOOD_LEVEL_IMAGES, type SDream } from '../../stats/dreamStats';
 import type { DateRange, PeriodKind } from '../../stats/periods';
 import { AppIcon, type AppIconName } from '../AppIcon';
 import { Title, Txt, type PressState } from '../components';
@@ -114,13 +114,36 @@ export function Hint(props: { children: ReactNode }) {
   );
 }
 
-export function Legend(props: { items: { color?: string; label: string; ring?: boolean; round?: boolean; image?: string }[] }) {
+export interface LegendItem {
+  color?: string;
+  label: string;
+  ring?: boolean;
+  round?: boolean;
+  image?: string;
+  /** Losange (véhicule), trait (plein ou pointillé), étoile. */
+  dia?: boolean;
+  line?: 'solid' | 'dashed';
+  lineW?: number;
+  /** Petite bande de plusieurs couleurs (ex. couleur = humeur). */
+  colors?: string[];
+}
+export function Legend(props: { items: LegendItem[] }) {
   return (
     <View style={styles.legend}>
       {props.items.map((it, i) => (
         <View key={i} style={styles.legendItem}>
           {it.image ? (
             <AppIcon name={it.image as AppIconName} size={22} />
+          ) : it.colors ? (
+            <View style={{ flexDirection: 'row', width: 30, height: 12, borderRadius: 6, overflow: 'hidden' }}>
+              {it.colors.map((c) => (
+                <View key={c} style={{ flex: 1, backgroundColor: c }} />
+              ))}
+            </View>
+          ) : !it.color ? null : it.line ? (
+            <View style={{ width: 22, height: 0, borderTopWidth: it.lineW ?? 2, borderStyle: it.line, borderColor: it.color }} />
+          ) : it.dia ? (
+            <View style={{ width: 10, height: 10, marginHorizontal: 2, backgroundColor: it.color, borderRadius: 2, transform: [{ rotate: '45deg' }] }} />
           ) : (
             <View style={[styles.sw, (it.round || it.ring) && { borderRadius: 7 }, it.ring ? { borderWidth: 2, borderColor: it.color } : { backgroundColor: it.color }]} />
           )}
@@ -145,6 +168,26 @@ export function SmallCaps(props: { children: ReactNode }) {
   return <Text style={styles.caps}>{props.children}</Text>;
 }
 
+/** Une ligne de rêve (liste des rêves concernés) : touche = ouvre sa page. */
+export function DreamRow(props: { d: SDream; onPress: () => void }) {
+  const { d } = props;
+  return (
+    <Pressable onPress={props.onPress} accessibilityRole="button" testID="stats-dream-row" style={({ hovered }: PressState) => [styles.dreamRow, hovered && { backgroundColor: colors.surfaceHover }]}>
+      <AppIcon name={d.kind === 'quick' ? 'lune-contour' : 'lune-crepuscule'} size={24} />
+      <View style={{ flex: 1 }}>
+        <Txt size={16} numberOfLines={1}>
+          {d.title || 'Sans titre'}
+        </Txt>
+        <Txt faint size={13}>
+          {new Date(Date.parse(d.date + 'T12:00:00')).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        </Txt>
+      </View>
+      {d.mood !== null && <AppIcon name={MOOD_LEVEL_IMAGES[d.mood] as AppIconName} size={24} />}
+      {d.lucidity !== null && <AppIcon name={`lucidite-b-${d.lucidity}` as AppIconName} size={22} />}
+    </Pressable>
+  );
+}
+
 export const fmt1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 export const pct = (v: number) => `${Math.round(v * 100)} %`;
 export const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
@@ -162,4 +205,5 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sw: { width: 14, height: 14, borderRadius: 3 },
   caps: { color: colors.faint, fontFamily: fonts.body, fontSize: 13, letterSpacing: 1.5 },
+  dreamRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.borderSoft },
 });

@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **11**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **14**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -96,6 +96,17 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   'erase'), `points` ([lat, lon][]), `radius` (mètres). `places.size` peut avoir des demi-pas (1,5 ; 2,5…) :
   `placeSizeMeters` / `placeSizeLabel` (src/data/types.ts) interpolent (moyenne géométrique ; « Moyen à grand »).
   (v0.13.0)
+- v12 : `people.icon` (nom d'un dessin du catalogue des personnes `PERSON_ICONS`, absent / null = initiale dans un
+  rond). Se choisit dans la fiche d'une personne (statistiques, « ✎ Modifier » › Icône). Affiché par `EntityMark`
+  (liste des stats) et l'avatar de la fiche.
+- v13 : `places.role` ('home' | 'old' | 'regular' | 'passage', absent = passage) = « Dans ta vie » d'un vrai lieu
+  (fiche du lieu, statistiques). Un seul 'home' : en choisir un autre fait passer l'ancien en 'old'. « Chez toi » des
+  statistiques (centre des distances) = le 'home', sinon le choix de la cible de « Tout », sinon le plus rêvé
+  (`homeOf`, placeStats.ts). `places.stainColor` (#rrggbb | null) = couleur fixée de la tache de la carte (sinon les
+  couleurs des rêves ; `useMapPlaces`). (v0.14.0)
+- v14 : `people.link` ('famille' | 'ami' | 'amour' | 'travail' | 'animal' | 'inconnu' | 'personnage' ; absent = 'inconnu'
+  pour une vraie personne, 'personnage' pour une imaginaire, `personLink`, liste `PERSON_LINKS`) = « Dans ta vie » de la
+  fiche d'une personne. `people.icon` (v12) se choisit désormais dans cette fiche (catalogue `PERSON_ICONS`). (v0.14.0)
 
 ## Architecture
 
@@ -185,12 +196,13 @@ site/                     page de présentation (GitHub Pages) + politique de co
   Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × 0,7 × taille réelle
   `SIZE_METERS` : **échelle réaliste** (v0.12.2, demande de la personne : comme Google Maps, terres et lacs rétrécissent
   et disparaissent au dézoom ; plus de taille minimale à l'écran, sauf sur la mini-carte) ; bruit des côtes atténué
-  pour les petites terres (`calm`) ; tache d'un lieu dont la terre est plus petite que la tache : pas coupée ;
+  pour les petites terres (`calm`) ;
   terre plafonnée à 1,3 (côtes régulières même avec beaucoup de lieux) ; île = fossé (part retranchée de la terre),
   chenal entre îles ; quand on dézoome et qu'une île est presque sur un lieu voisin (distance < rayon de l'île),
   le fossé s'efface (`room`) ; un lieu Eau creuse toujours (un lac dans une ville). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
   Taches d'aquarelle des lieux dessinées dans la toile (filtre `#wc` appliqué une fois par tache et par taille,
-  `stainCache`) et coupées à la côte ; celles des véhicules restent dans leur marqueur. Taches de la terre =
+  `stainCache`) et **toujours** coupées à la côte (v0.14.0 : plus d'exception au dézoom) ; **pas de tache quand aucun
+  rêve du lieu n'a de couleur** (demande de la personne : les couleurs ne servent que si on les choisit) ; celles des véhicules restent dans leur marqueur. Taches de la terre =
   dégradés doux dessinés en 1/4 puis agrandis (un flou coûtait 2 s). ~0,1 s par dessin en navigateur sans carte
   graphique. Noms : `names()` (terres visibles → terres de toute la carte par soudure de proche en proche,
   `components`), lacs (eau fermée sur l'écran), archipels, mer (place du nom vs centre des lieux), placés là où ils
@@ -303,6 +315,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Icônes au trait cuivré (`LINE_ICONS` dans AppIcon.tsx) : teintées à l'encre sombre sur les boutons abricot.
 - Encore standard : « Dessiner le trajet » (brush), « Retirer le dernier point » (undo), dessin de carte
   « place » (game-icons n'en a pas).
+- **Dessins des personnes** (game-icons, préparés en v0.14.0) : catalogue à part `scripts/person-icon-catalog.json`
+  (~107 dessins, catégories Personnes · Métiers et rôles · Fantastique · Animaux, libellés et mots-clés FR), généré
+  dans `PERSON_ICONS` (icons.generated.ts) ; `getPersonIcon`, `personIconXml`, `searchPersonIcons` dans
+  src/map/icons.ts. Peu de gens « ordinaires » chez game-icons (surtout des rôles / personnages typés).
 
 ## Journal et pages de lecture (v0.9.0, maquette validée par la personne)
 
@@ -337,6 +353,13 @@ site/                     page de présentation (GitHub Pages) + politique de co
   médias, lieux, personnes, humeur et émotions, lucidité et clarté, météo et moment (petits emojis, météos
   WEATHER_CHOICES), étiquettes, genre/type/ambiance (étiquettes), couleurs (à la fin).
 - Tout ce qui est « étiquette » : WordPicker (Entrée, propositions pendant la frappe, plusieurs choix).
+- **Lieux et personnes du formulaire** (v0.14.0, demande de la personne : « je ne retrouve pas mes lieux, j'ai recréé
+  une maison qui existait déjà ») : `DreamSections.tsx`, une barre de recherche EN PREMIER (sans accents ni
+  majuscules, plusieurs mots, adresse des lieux ; `src/data/lookup.ts`, testé), les existants d'abord (« Déjà dans
+  tes lieux », sinon « Derniers lieux rêvés »), Entrée = ajoute le premier ; création seulement ensuite (le texte tapé
+  devient le nom, ou la recherche d'un vrai lieu : `initialName` de PlaceEditor). Garde-fou dans PlaceEditor : nouveau
+  lieu avec le même nom, ou vrai lieu à moins de 60 m d'un vrai lieu existant → encadré « Tu as déjà ce lieu »
+  + « Reprendre » (on peut quand même créer). Pas encore d'outil pour fusionner deux lieux en double.
 
 ## Formulaires
 
@@ -355,8 +378,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   civile, Tout ; ‹ › ; période d'avant ; libellés) et `dreamStats.ts` (préparation des rêves `prepareDreams`,
   chiffres clés, par jour / mois / trimestre, croisements) et `sleepStats.ts` (sommeil : `prepareSleeps`, nuits /
   siestes, horloge, croisements, effet des facteurs). Tests : `dreamStats.test.ts`, `sleepStats.test.ts`.
-- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes — Rêves et
-  Sommeil et Croisées sont remplis, Lieux et Personnes disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
+- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes ; période ; phrases résumé on/off ; chiffres clés ; liste des
   rêves / sommeils concernés quand on touche une barre / case / ligne / anneau → ouvre la page du rêve ou du
   sommeil). Modules : src/ui/stats/DreamModules.tsx et SleepModules.tsx, dessins réutilisables :
   src/ui/stats/charts.tsx, briques : src/ui/stats/kit.tsx, mosaïque : src/ui/stats/Mosaic.tsx.
@@ -393,8 +415,9 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Données : vrais sommeils (supprimés exclus, `summarizeSleep`), période selon la date du coucher. **Sieste =
   coucher entre 11 h et 19 h** (`isNap`, src/data/sleep.ts) ; les stats de nuits excluent les siestes, le module
   Siestes n'utilise qu'elles. Semaine = nuits du dimanche au jeudi soir ; week-end = vendredi et samedi soir.
-- Ordre : chiffres clés, Tes nuits, Facteurs de la veille (pleine largeur), puis la mosaïque : Durée, Qualité et
-  énergie, Humeur au réveil, Émotions au réveil, Endormissement et réveils, Régularité, Où tu dors, Siestes.
+- Ordre : chiffres clés, Facteurs de la veille (pleine largeur), puis la mosaïque : **Tes nuits (demi-largeur, en
+  premier — demande de la personne, v0.14.0 : en pleine largeur il était trop imposant)**, Durée, Qualité et énergie,
+  Humeur au réveil, Émotions au réveil, Endormissement et réveils, Régularité, Où tu dors, Siestes.
 - Chiffres clés : durée moyenne, qualité, énergie au réveil, coucher moyen (+ régularité ± min), réveils par nuit,
   siestes ; ▲▼ vs la période d'avant.
 - Tes nuits : horloge de 24 h (minuit en haut), un anneau par nuit (30 j) / semaine (6 m, 1 an) / mois (Tout),
@@ -416,6 +439,75 @@ site/                     page de présentation (GitHub Pages) + politique de co
   les facteurs × toutes les mesures » = tableau de pastilles de Harvey (vert ▲ mieux, rose ▼ moins bien).
 - Dans chaque module, les croisements rangés ailleurs sont affichés grisés avec le nom du module où les trouver.
   Jamais de croisement avec les lieux ou personnes des rêves, ni rêves ↔ sommeil ici (onglet Croisées).
+
+### Onglets Lieux et Personnes (v0.14.0)
+
+- **La personne choisit elle-même le contenu de « Tout » et des fiches** et l'enverra : ne RIEN inventer. Une
+  première version avec un contenu inventé par l'agent a été retirée à sa demande (elle reste dans l'historique git,
+  commit e5c1c38, si jamais elle veut y piocher — seulement si elle le demande).
+- **Lieux — « Tout » : fait (v0.14.0)** d'après la page validée « Lieux · page validée (« Tout ») — DA de Sommeil »
+  (canevas « Statistiques », https://claude.ai/artifact/BHqjGRtpzzAXr8dNMSqbqG, composant `project/Lieux.dc.html`).
+  Une 1re version (première maquette, style « fil de fer ») a été retirée à la demande de la personne (commit 6e2d6b7
+  annulé). **Règle : tout module se code comme Rêves / Sommeil / Croisées et se dessine dans leur langage** (formes
+  pleines et arrondies, couleurs d'humeur / de la DA, pas de contours fins, textes lisibles, noms pas coupés).
+  - Calculs : `src/stats/placeStats.ts` (+ tests) ; modules : `src/ui/stats/PlaceModules.tsx` (`PlacesAllPage`) ;
+    pièces partagées ajoutées dans charts.tsx : `Stage` (dessin W × H px réduit si la place manque, traits en SVG,
+    textes / points posés par-dessus avec leur taille), `StageText`, `StageDot`, `KindDot`, `KindMark`, `KIND_COLORS`
+    (réel orangé #e8a96c plein, imaginaire mauve #ab9ae8 en anneau, véhicule vert #7fc7a8 en losange) ; Legend + trait /
+    losange (kit.tsx). Les bulles = `BubbleMatrix` de l'onglet Rêves (même composant que la maquette).
+  - Ordre (mosaïque comme les autres onglets) : 6 chiffres clés (3 par rangée), puis les lieux qui reviennent
+    (classement, barre rayée = imaginaire), le monde réel (cible des distances, « chez toi » au choix parmi les vrais
+    lieux, par défaut le plus rêvé ; retenu le temps de la session — à enregistrer quand la fiche aura « Dans ta vie »),
+    explorer (carte de quête, 4 par rangée, regroupé par semaine / mois / trimestre au-delà de 12), les lieux qui vont
+    ensemble (constellation en ellipse), l'humeur (podium, ≥ 3 rêves avec humeur), lucidité et clarté (nuage),
+    le réveil (papillon : humeur / énergie au réveil de la nuit liée), les émotions (fleurs, 6 émotions), les couleurs
+    (nuancier), genre / type / météo / moment / étiquettes (bulles). Sur « Tout », pas de « ✦ nouveau » dans le classement.
+  - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette). Liste : dessin du lieu teinté avec
+    `KIND_COLORS`.
+- **Lieux — fiche d'un lieu : faite (v0.14.0)** d'après la page validée « Fiche d'un lieu » (même canevas, composants
+  `project/Fiche.dc.html` + `project/Valide-Fiche-Lieu.dc.html`). Écran : `src/ui/stats/PlaceSheetModules.tsx`
+  (`PlaceSheetPage`) ; calculs : fin de `src/stats/placeStats.ts` (`sheetKpis`, `measure`, `ratioList`, `sheetWords`,
+  `peopleAt`, `neighboursOf`, `recipeOf`, tests). Ordre choisi par la personne : « En bref » (6 tuiles sur une ligne),
+  la carte postale (sans cadre ni titre ; « ✎ Modifier » ouvre les réglages : nature, terre ou eau, taille 13 crans,
+  dans ta vie, adresse / trajet / où « Changer », tache Automatique + couleurs ; le nom se change sur place), puis la
+  mosaïque : visites (spirale : un tour = semaine / mois / année du 1er janvier), climat (empreinte, ce lieu vs tous
+  les rêves), ce que tu y ressens (nuage de mots), qui tu y croises (orbite), lieux voisins (constellation), sa place
+  dans ton monde (vrai lieu : poupées russes = `placeAncestry` ; imaginaire : fil d'Ariane + boussole depuis chez toi ;
+  véhicule : ses ports), les nuits qui y mènent (recette), ses rêves (6 cartes + « Tout voir »).
+  **Changer la nature** (réel / imaginaire / véhicule) rouvre `PlaceEditor` avec `changeMode` : les choix
+  d'emplacement de la nouvelle nature repartent de zéro, comme pour un nouveau lieu (demande de la personne).
+- **Personnes — « Tout » : fait (v0.14.0)** d'après « Personnes · page validée (« Tout ») — DA de Sommeil » (même
+  canevas, composant `project/Personnes.dc.html`, modules choisis : liste `FIN`). Écran : `src/ui/stats/PersonModules.tsx`
+  (`PeopleAllPage`) ; calculs : `src/stats/personStats.ts` (+ tests). Ordre : 6 chiffres clés (3 par rangée), puis la
+  mosaïque : qui revient le plus (hémicycle + 6 premiers), vraies et imaginaires (dans le temps ; quelle différence =
+  haltères), nouveaux visages et retours (frise : retour = 2 mois ou plus de silence), qui apparaît avec qui
+  (constellation), humeur (podium), lucidité et clarté (nuage, médaillons), réveil (papillon), émotions (fleurs),
+  couleurs (nuancier), bulles, les nuits où ils viennent (quadrants durée × qualité, 4 personnes les plus rêvées).
+  **Les modules communs aux lieux et aux personnes sont les mêmes composants** (PlaceModules.tsx, contexte
+  `who: 'places' | 'people'` + `idsOf`) : une seule façon de les coder. Personne = médaillon `PersonMed` (initiale ;
+  orangé = vraie, mauve = imaginaire, comme la maquette).
+- **Personnes — fiche d'une personne : faite (v0.14.0)** d'après « Fiche d'une personne · page validée (mosaïque) »
+  (composants `project/Valide-Fiche-Perso.dc.html`, `Perso.dc.html`, `FichePerso.dc.html`). Écran :
+  `src/ui/stats/PersonSheetModules.tsx` (`PersonSheetPage`) ; calculs : fin de `src/stats/personStats.ts` (+ tests).
+  Ordre : « En bref » (6 tuiles), le camée (avatar en anneau = couleurs de vos rêves ensemble, dessin ou initiale au
+  centre ; « ✎ Modifier » : nature, dans ta vie, icône avec recherche), puis la mosaïque : apparitions dans le temps
+  (**une forme par période** : 30 j calendrier à pastilles · 6 mois chaîne des semaines · 1 an jour × mois · Tout
+  jalons 1/10/25/50/100/200), humeur (pyramide avec / sans), nuage de mots, lieux (**une forme par période** : bulles ·
+  sucettes divergentes · lieu × humeur · arbre par nature), qui vient avec elle·lui (constellation), nuits (horloge
+  polaire qualité / énergie / humeur au réveil vs les autres nuits), genres (bibliothèque), types (cent cases ;
+  « Sans type » pour les rêves sans type), vos rêves (cartes). « En bref », le nuage de mots et les cartes sont ceux de
+  la fiche d'un lieu (`SheetCtx` avec `who: 'people'`).
+- Calculs de la liste : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les
+  deux onglets marchent pareil). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des autres
+  onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
+- Liste (PC : colonne de 330 px à gauche, qui défile seule ; téléphone : plein écran, la fiche s'ouvre en plein écran
+  avec « ‹ Tous les lieux ») : **du plus rêvé au moins rêvé sur la période ; à égalité, le dernier rêvé au-dessus**
+  (`sortRows`). Recherche sans accents + bouton filtres (Ionicons `options-outline`, pas d'icône dessinée) : Montrer
+  Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
+  sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
+  lilas = imaginaire, or = véhicule). « Tout » en haut de la liste.
+- À droite : Lieux « Tout », fiche d'un lieu, Personnes « Tout », fiche d'une personne (sinon `Soon`, « Bientôt »). Branchement : prop `renderPage`
+  d'`EntityTab` (StatsScreen).
 
 ### Onglet Croisées (rêves × sommeil)
 
@@ -563,7 +655,11 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes,
+  Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout » et fiche
+  d'une personne (format v14 : `people.link`), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
+  recherche des lieux / personnes dans le formulaire + garde-fou contre les doublons, format v12 (`people.icon`,
+  préparé).
 - [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.
 - [x] v0.12.2 : échelle réaliste des terres et des lacs.
 - [x] v0.12.1 : zoom fluide.

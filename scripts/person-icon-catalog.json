@@ -1,0 +1,1074 @@
+[
+ {
+  "name": "person",
+  "label": "Personne",
+  "category": "gens",
+  "keywords": [
+   "humain",
+   "inconnu",
+   "personne",
+   "quelqu'un",
+   "silhouette"
+  ]
+ },
+ {
+  "name": "person-in-bed",
+  "label": "Personne au lit",
+  "category": "gens",
+  "keywords": [
+   "dormeur",
+   "lit",
+   "malade",
+   "personne au lit",
+   "sommeil"
+  ]
+ },
+ {
+  "name": "person-in-blizzard",
+  "label": "Dans la tempête",
+  "category": "gens",
+  "keywords": [
+   "dans la tempête",
+   "froid",
+   "neige",
+   "voyageur"
+  ]
+ },
+ {
+  "name": "baby-face",
+  "label": "Bébé",
+  "category": "gens",
+  "keywords": [
+   "bébé",
+   "enfant",
+   "nourrisson",
+   "petit"
+  ]
+ },
+ {
+  "name": "vitruvian-man",
+  "label": "Homme de Vitruve",
+  "category": "gens",
+  "keywords": [
+   "corps",
+   "homme",
+   "homme de vitruve",
+   "humain"
+  ]
+ },
+ {
+  "name": "walking-scout",
+  "label": "Marcheur",
+  "category": "gens",
+  "keywords": [
+   "marcheur",
+   "promeneur",
+   "scout",
+   "voyageur"
+  ]
+ },
+ {
+  "name": "hiking",
+  "label": "Randonneur",
+  "category": "gens",
+  "keywords": [
+   "marche",
+   "montagne",
+   "randonneur",
+   "voyageur"
+  ]
+ },
+ {
+  "name": "meditation",
+  "label": "Méditation",
+  "category": "gens",
+  "keywords": [
+   "calme",
+   "méditation",
+   "sage",
+   "zen"
+  ]
+ },
+ {
+  "name": "kneeling",
+  "label": "À genoux",
+  "category": "gens",
+  "keywords": [
+   "prière",
+   "soumis",
+   "à genoux"
+  ]
+ },
+ {
+  "name": "strong-man",
+  "label": "Homme fort",
+  "category": "gens",
+  "keywords": [
+   "force",
+   "homme fort",
+   "muscles"
+  ]
+ },
+ {
+  "name": "quick-man",
+  "label": "Coureur",
+  "category": "gens",
+  "keywords": [
+   "coureur",
+   "course",
+   "rapide"
+  ]
+ },
+ {
+  "name": "caveman",
+  "label": "Homme des cavernes",
+  "category": "gens",
+  "keywords": [
+   "ancêtre",
+   "homme des cavernes",
+   "préhistoire"
+  ]
+ },
+ {
+  "name": "lovers",
+  "label": "Amoureux",
+  "category": "gens",
+  "keywords": [
+   "amour",
+   "amoureux",
+   "couple"
+  ]
+ },
+ {
+  "name": "shaking-hands",
+  "label": "Poignée de main",
+  "category": "gens",
+  "keywords": [
+   "accord",
+   "ami",
+   "poignée de main",
+   "rencontre"
+  ]
+ },
+ {
+  "name": "face-to-face",
+  "label": "Face à face",
+  "category": "gens",
+  "keywords": [
+   "deux",
+   "dispute",
+   "face à face",
+   "rencontre",
+   "visages"
+  ]
+ },
+ {
+  "name": "invisible-face",
+  "label": "Visage invisible",
+  "category": "gens",
+  "keywords": [
+   "anonyme",
+   "inconnu",
+   "mystère",
+   "visage invisible"
+  ]
+ },
+ {
+  "name": "double-face-mask",
+  "label": "Masques",
+  "category": "gens",
+  "keywords": [
+   "comédie",
+   "masques",
+   "théâtre",
+   "tragédie"
+  ]
+ },
+ {
+  "name": "hooded-figure",
+  "label": "Silhouette à capuche",
+  "category": "gens",
+  "keywords": [
+   "capuche",
+   "inconnu",
+   "mystère",
+   "silhouette à capuche"
+  ]
+ },
+ {
+  "name": "stone-bust",
+  "label": "Buste de pierre",
+  "category": "gens",
+  "keywords": [
+   "buste de pierre",
+   "sculpture",
+   "statue"
+  ]
+ },
+ {
+  "name": "philosopher-bust",
+  "label": "Philosophe",
+  "category": "gens",
+  "keywords": [
+   "antiquité",
+   "penseur",
+   "philosophe",
+   "sage"
+  ]
+ },
+ {
+  "name": "farmer",
+  "label": "Fermier",
+  "category": "roles",
+  "keywords": [
+   "agriculteur",
+   "campagne",
+   "fermier",
+   "paysan"
+  ]
+ },
+ {
+  "name": "cook",
+  "label": "Cuisinier",
+  "category": "roles",
+  "keywords": [
+   "chef",
+   "cuisine",
+   "cuisinier"
+  ]
+ },
+ {
+  "name": "doctor-face",
+  "label": "Médecin",
+  "category": "roles",
+  "keywords": [
+   "docteur",
+   "hôpital",
+   "médecin"
+  ]
+ },
+ {
+  "name": "nurse-female",
+  "label": "Infirmière",
+  "category": "roles",
+  "keywords": [
+   "femme",
+   "hôpital",
+   "infirmière",
+   "soin"
+  ]
+ },
+ {
+  "name": "nurse-male",
+  "label": "Infirmier",
+  "category": "roles",
+  "keywords": [
+   "hôpital",
+   "infirmier",
+   "soin"
+  ]
+ },
+ {
+  "name": "teacher",
+  "label": "Professeur",
+  "category": "roles",
+  "keywords": [
+   "enseignant",
+   "maître",
+   "professeur",
+   "école"
+  ]
+ },
+ {
+  "name": "police-officer-head",
+  "label": "Policier",
+  "category": "roles",
+  "keywords": [
+   "gendarme",
+   "police",
+   "policier"
+  ]
+ },
+ {
+  "name": "mad-scientist",
+  "label": "Savant fou",
+  "category": "roles",
+  "keywords": [
+   "chercheur",
+   "savant fou",
+   "scientifique"
+  ]
+ },
+ {
+  "name": "astronaut-helmet",
+  "label": "Astronaute",
+  "category": "roles",
+  "keywords": [
+   "astronaute",
+   "espace",
+   "fusée"
+  ]
+ },
+ {
+  "name": "pirate-captain",
+  "label": "Capitaine pirate",
+  "category": "roles",
+  "keywords": [
+   "bateau",
+   "capitaine pirate",
+   "mer",
+   "pirate"
+  ]
+ },
+ {
+  "name": "lucky-fisherman",
+  "label": "Pêcheur",
+  "category": "roles",
+  "keywords": [
+   "mer",
+   "pêche",
+   "pêcheur"
+  ]
+ },
+ {
+  "name": "archer",
+  "label": "Archer",
+  "category": "roles",
+  "keywords": [
+   "arc",
+   "archer",
+   "flèche"
+  ]
+ },
+ {
+  "name": "bowman",
+  "label": "Archer debout",
+  "category": "roles",
+  "keywords": [
+   "arc",
+   "archer debout",
+   "chasseur"
+  ]
+ },
+ {
+  "name": "swordman",
+  "label": "Épéiste",
+  "category": "roles",
+  "keywords": [
+   "chevalier",
+   "guerrier",
+   "épée",
+   "épéiste"
+  ]
+ },
+ {
+  "name": "swordwoman",
+  "label": "Épéiste (femme)",
+  "category": "roles",
+  "keywords": [
+   "femme",
+   "guerrière",
+   "épée",
+   "épéiste (femme)"
+  ]
+ },
+ {
+  "name": "pikeman",
+  "label": "Soldat à la pique",
+  "category": "roles",
+  "keywords": [
+   "garde",
+   "soldat",
+   "soldat à la pique"
+  ]
+ },
+ {
+  "name": "mounted-knight",
+  "label": "Chevalier à cheval",
+  "category": "roles",
+  "keywords": [
+   "cavalier",
+   "chevalier",
+   "chevalier à cheval"
+  ]
+ },
+ {
+  "name": "spartan",
+  "label": "Spartiate",
+  "category": "roles",
+  "keywords": [
+   "antiquité",
+   "guerrier",
+   "soldat",
+   "spartiate"
+  ]
+ },
+ {
+  "name": "barbarian",
+  "label": "Barbare",
+  "category": "roles",
+  "keywords": [
+   "barbare",
+   "guerrier"
+  ]
+ },
+ {
+  "name": "running-ninja",
+  "label": "Ninja",
+  "category": "roles",
+  "keywords": [
+   "assassin",
+   "ninja",
+   "ombre"
+  ]
+ },
+ {
+  "name": "ninja-heroic-stance",
+  "label": "Ninja héroïque",
+  "category": "roles",
+  "keywords": [
+   "combattant",
+   "héros",
+   "ninja héroïque"
+  ]
+ },
+ {
+  "name": "hooded-assassin",
+  "label": "Assassin",
+  "category": "roles",
+  "keywords": [
+   "assassin",
+   "capuche",
+   "ombre",
+   "tueur"
+  ]
+ },
+ {
+  "name": "executioner-hood",
+  "label": "Bourreau",
+  "category": "roles",
+  "keywords": [
+   "bourreau",
+   "cagoule"
+  ]
+ },
+ {
+  "name": "spy",
+  "label": "Espion",
+  "category": "roles",
+  "keywords": [
+   "agent",
+   "détective",
+   "espion",
+   "secret"
+  ]
+ },
+ {
+  "name": "prisoner",
+  "label": "Prisonnier",
+  "category": "roles",
+  "keywords": [
+   "captif",
+   "prison",
+   "prisonnier"
+  ]
+ },
+ {
+  "name": "monk-face",
+  "label": "Moine",
+  "category": "roles",
+  "keywords": [
+   "moine",
+   "prêtre",
+   "religieux"
+  ]
+ },
+ {
+  "name": "nun-face",
+  "label": "Religieuse",
+  "category": "roles",
+  "keywords": [
+   "nonne",
+   "religieuse",
+   "sœur"
+  ]
+ },
+ {
+  "name": "sun-priest",
+  "label": "Prêtre du soleil",
+  "category": "roles",
+  "keywords": [
+   "culte",
+   "prêtre",
+   "prêtre du soleil",
+   "religieux"
+  ]
+ },
+ {
+  "name": "cultist",
+  "label": "Adepte",
+  "category": "roles",
+  "keywords": [
+   "adepte",
+   "capuche",
+   "culte",
+   "secte"
+  ]
+ },
+ {
+  "name": "plague-doctor-profile",
+  "label": "Médecin de peste",
+  "category": "roles",
+  "keywords": [
+   "bec",
+   "masque",
+   "médecin de peste",
+   "peste"
+  ]
+ },
+ {
+  "name": "jester-hat",
+  "label": "Bouffon",
+  "category": "roles",
+  "keywords": [
+   "bouffon",
+   "clown",
+   "du",
+   "fou",
+   "roi"
+  ]
+ },
+ {
+  "name": "clown",
+  "label": "Clown",
+  "category": "roles",
+  "keywords": [
+   "cirque",
+   "clown"
+  ]
+ },
+ {
+  "name": "king",
+  "label": "Roi",
+  "category": "roles",
+  "keywords": [
+   "couronne",
+   "monarque",
+   "roi"
+  ]
+ },
+ {
+  "name": "old-king",
+  "label": "Vieux roi",
+  "category": "roles",
+  "keywords": [
+   "roi",
+   "sage",
+   "vieillard",
+   "vieux roi"
+  ]
+ },
+ {
+  "name": "throne-king",
+  "label": "Roi sur son trône",
+  "category": "roles",
+  "keywords": [
+   "monarque",
+   "roi sur son trône",
+   "trône"
+  ]
+ },
+ {
+  "name": "dwarf-king",
+  "label": "Roi nain",
+  "category": "roles",
+  "keywords": [
+   "nain",
+   "roi",
+   "roi nain"
+  ]
+ },
+ {
+  "name": "queen-crown",
+  "label": "Reine",
+  "category": "roles",
+  "keywords": [
+   "couronne",
+   "princesse",
+   "reine"
+  ]
+ },
+ {
+  "name": "wizard-face",
+  "label": "Magicien",
+  "category": "fantastique",
+  "keywords": [
+   "mage",
+   "magicien",
+   "merlin",
+   "sorcier"
+  ]
+ },
+ {
+  "name": "witch-face",
+  "label": "Sorcière",
+  "category": "fantastique",
+  "keywords": [
+   "magie",
+   "sorcière"
+  ]
+ },
+ {
+  "name": "witch-flight",
+  "label": "Sorcière sur son balai",
+  "category": "fantastique",
+  "keywords": [
+   "balai",
+   "sorcière sur son balai",
+   "vol"
+  ]
+ },
+ {
+  "name": "warlock-hood",
+  "label": "Mage noir",
+  "category": "fantastique",
+  "keywords": [
+   "capuche",
+   "mage noir",
+   "sorcier"
+  ]
+ },
+ {
+  "name": "dwarf-face",
+  "label": "Nain",
+  "category": "fantastique",
+  "keywords": [
+   "barbe",
+   "nain"
+  ]
+ },
+ {
+  "name": "woman-elf-face",
+  "label": "Elfe",
+  "category": "fantastique",
+  "keywords": [
+   "elfe",
+   "femme",
+   "fée"
+  ]
+ },
+ {
+  "name": "fairy",
+  "label": "Fée",
+  "category": "fantastique",
+  "keywords": [
+   "ailes",
+   "fée",
+   "magie"
+  ]
+ },
+ {
+  "name": "angel-outfit",
+  "label": "Ange",
+  "category": "fantastique",
+  "keywords": [
+   "ailes",
+   "ange",
+   "ciel"
+  ]
+ },
+ {
+  "name": "mermaid",
+  "label": "Sirène",
+  "category": "fantastique",
+  "keywords": [
+   "mer",
+   "poisson",
+   "queue",
+   "sirène"
+  ]
+ },
+ {
+  "name": "triton-head",
+  "label": "Triton",
+  "category": "fantastique",
+  "keywords": [
+   "dieu",
+   "mer",
+   "triton"
+  ]
+ },
+ {
+  "name": "medusa-head",
+  "label": "Méduse",
+  "category": "fantastique",
+  "keywords": [
+   "gorgone",
+   "méduse",
+   "serpents"
+  ]
+ },
+ {
+  "name": "ghost",
+  "label": "Fantôme",
+  "category": "fantastique",
+  "keywords": [
+   "esprit",
+   "fantôme",
+   "revenant"
+  ]
+ },
+ {
+  "name": "floating-ghost",
+  "label": "Esprit flottant",
+  "category": "fantastique",
+  "keywords": [
+   "esprit flottant",
+   "fantôme",
+   "spectre"
+  ]
+ },
+ {
+  "name": "vampire-dracula",
+  "label": "Vampire",
+  "category": "fantastique",
+  "keywords": [
+   "dracula",
+   "vampire"
+  ]
+ },
+ {
+  "name": "female-vampire",
+  "label": "Vampire (femme)",
+  "category": "fantastique",
+  "keywords": [
+   "femme",
+   "vampire",
+   "vampire (femme)"
+  ]
+ },
+ {
+  "name": "shambling-zombie",
+  "label": "Zombie",
+  "category": "fantastique",
+  "keywords": [
+   "mort-vivant",
+   "zombie"
+  ]
+ },
+ {
+  "name": "mummy-head",
+  "label": "Momie",
+  "category": "fantastique",
+  "keywords": [
+   "bandelettes",
+   "momie",
+   "égypte"
+  ]
+ },
+ {
+  "name": "skeleton",
+  "label": "Squelette",
+  "category": "fantastique",
+  "keywords": [
+   "mort",
+   "os",
+   "squelette"
+  ]
+ },
+ {
+  "name": "imp",
+  "label": "Diablotin",
+  "category": "fantastique",
+  "keywords": [
+   "diable",
+   "diablotin",
+   "démon",
+   "petit"
+  ]
+ },
+ {
+  "name": "bad-gnome",
+  "label": "Gnome",
+  "category": "fantastique",
+  "keywords": [
+   "gnome",
+   "lutin"
+  ]
+ },
+ {
+  "name": "troll",
+  "label": "Troll",
+  "category": "fantastique",
+  "keywords": [
+   "monstre",
+   "troll"
+  ]
+ },
+ {
+  "name": "goblin-head",
+  "label": "Gobelin",
+  "category": "fantastique",
+  "keywords": [
+   "gobelin",
+   "monstre"
+  ]
+ },
+ {
+  "name": "orc-head",
+  "label": "Orc",
+  "category": "fantastique",
+  "keywords": [
+   "monstre",
+   "orc"
+  ]
+ },
+ {
+  "name": "lizardman",
+  "label": "Homme-lézard",
+  "category": "fantastique",
+  "keywords": [
+   "homme-lézard",
+   "reptile"
+  ]
+ },
+ {
+  "name": "frog-prince",
+  "label": "Prince grenouille",
+  "category": "fantastique",
+  "keywords": [
+   "conte",
+   "grenouille",
+   "prince grenouille"
+  ]
+ },
+ {
+  "name": "golem-head",
+  "label": "Golem",
+  "category": "fantastique",
+  "keywords": [
+   "golem",
+   "géant",
+   "pierre"
+  ]
+ },
+ {
+  "name": "vintage-robot",
+  "label": "Robot",
+  "category": "fantastique",
+  "keywords": [
+   "machine",
+   "robot"
+  ]
+ },
+ {
+  "name": "cyborg-face",
+  "label": "Cyborg",
+  "category": "fantastique",
+  "keywords": [
+   "cyborg",
+   "machine",
+   "robot"
+  ]
+ },
+ {
+  "name": "alien-stare",
+  "label": "Extraterrestre",
+  "category": "fantastique",
+  "keywords": [
+   "alien",
+   "extraterrestre",
+   "martien"
+  ]
+ },
+ {
+  "name": "snowman",
+  "label": "Bonhomme de neige",
+  "category": "fantastique",
+  "keywords": [
+   "bonhomme de neige",
+   "hiver",
+   "neige"
+  ]
+ },
+ {
+  "name": "gingerbread-man",
+  "label": "Bonhomme en pain d'épices",
+  "category": "fantastique",
+  "keywords": [
+   "biscuit",
+   "bonhomme en pain d'épices",
+   "noël"
+  ]
+ },
+ {
+  "name": "tree-face",
+  "label": "Arbre vivant",
+  "category": "fantastique",
+  "keywords": [
+   "arbre",
+   "arbre vivant",
+   "esprit",
+   "forêt"
+  ]
+ },
+ {
+  "name": "fox-head",
+  "label": "Renard",
+  "category": "animaux",
+  "keywords": [
+   "goupil",
+   "renard"
+  ]
+ },
+ {
+  "name": "wolf-head",
+  "label": "Loup",
+  "category": "animaux",
+  "keywords": [
+   "loup"
+  ]
+ },
+ {
+  "name": "bear-head",
+  "label": "Ours",
+  "category": "animaux",
+  "keywords": [
+   "ours"
+  ]
+ },
+ {
+  "name": "deer-head",
+  "label": "Cerf",
+  "category": "animaux",
+  "keywords": [
+   "biche",
+   "cerf"
+  ]
+ },
+ {
+  "name": "stag-head",
+  "label": "Cerf aux grands bois",
+  "category": "animaux",
+  "keywords": [
+   "cerf",
+   "cerf aux grands bois"
+  ]
+ },
+ {
+  "name": "rabbit-head",
+  "label": "Lapin",
+  "category": "animaux",
+  "keywords": [
+   "lapin",
+   "lièvre"
+  ]
+ },
+ {
+  "name": "horse-head",
+  "label": "Cheval",
+  "category": "animaux",
+  "keywords": [
+   "cheval"
+  ]
+ },
+ {
+  "name": "labrador-head",
+  "label": "Chien",
+  "category": "animaux",
+  "keywords": [
+   "chien",
+   "labrador"
+  ]
+ },
+ {
+  "name": "sitting-dog",
+  "label": "Chien assis",
+  "category": "animaux",
+  "keywords": [
+   "chien",
+   "chien assis"
+  ]
+ },
+ {
+  "name": "lynx-head",
+  "label": "Lynx",
+  "category": "animaux",
+  "keywords": [
+   "chat",
+   "lynx",
+   "sauvage"
+  ]
+ },
+ {
+  "name": "tiger-head",
+  "label": "Tigre",
+  "category": "animaux",
+  "keywords": [
+   "félin",
+   "tigre"
+  ]
+ },
+ {
+  "name": "raccoon-head",
+  "label": "Raton laveur",
+  "category": "animaux",
+  "keywords": [
+   "raton",
+   "raton laveur"
+  ]
+ },
+ {
+  "name": "eagle-head",
+  "label": "Aigle",
+  "category": "animaux",
+  "keywords": [
+   "aigle",
+   "oiseau",
+   "rapace"
+  ]
+ },
+ {
+  "name": "parrot-head",
+  "label": "Perroquet",
+  "category": "animaux",
+  "keywords": [
+   "oiseau",
+   "perroquet"
+  ]
+ },
+ {
+  "name": "pig-face",
+  "label": "Cochon",
+  "category": "animaux",
+  "keywords": [
+   "cochon",
+   "porc"
+  ]
+ },
+ {
+  "name": "monkey",
+  "label": "Singe",
+  "category": "animaux",
+  "keywords": [
+   "singe"
+  ]
+ },
+ {
+  "name": "elephant-head",
+  "label": "Éléphant",
+  "category": "animaux",
+  "keywords": [
+   "éléphant"
+  ]
+ },
+ {
+  "name": "dragon-head",
+  "label": "Dragon",
+  "category": "animaux",
+  "keywords": [
+   "dragon",
+   "monstre"
+  ]
+ }
+]

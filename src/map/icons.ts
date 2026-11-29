@@ -1,5 +1,5 @@
 /** Catalogue des dessins (game-icons.net, licence CC BY 3.0 : citer la source). */
-import { ICONS } from './icons.generated';
+import { ICONS, PERSON_ICONS } from './icons.generated';
 
 export type IconCategory = 'nature' | 'habitat' | 'lieux' | 'vehicules' | 'creatures' | 'objets';
 
@@ -27,6 +27,48 @@ const byName = new Map(ICONS.map((i) => [i.name, i]));
 
 export function getIcon(name: string | undefined): IconDef | undefined {
   return name ? byName.get(name) : undefined;
+}
+
+// ---------------------------------------------------------------- Dessins des personnes (préparés, pas encore choisis dans l'app)
+
+export type PersonIconCategory = 'gens' | 'roles' | 'fantastique' | 'animaux';
+
+export interface PersonIconDef {
+  name: string;
+  label: string;
+  category: PersonIconCategory;
+  keywords: string[];
+  kind: 'person';
+  body: string;
+}
+
+export const PERSON_ICON_CATEGORIES: { id: PersonIconCategory; label: string }[] = [
+  { id: 'gens', label: 'Personnes' },
+  { id: 'roles', label: 'Métiers et rôles' },
+  { id: 'fantastique', label: 'Fantastique' },
+  { id: 'animaux', label: 'Animaux' },
+];
+
+export const ALL_PERSON_ICONS: PersonIconDef[] = PERSON_ICONS;
+const personByName = new Map(PERSON_ICONS.map((i) => [i.name, i]));
+
+export function getPersonIcon(name: string | undefined | null): PersonIconDef | undefined {
+  return name ? personByName.get(name) : undefined;
+}
+
+/** SVG complet du dessin d'une personne (undefined si elle n'en a pas : on affiche alors son initiale). */
+export function personIconXml(name: string | undefined | null, color: string): string | undefined {
+  const i = getPersonIcon(name);
+  return i ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g fill="${color}">${i.body}</g></svg>` : undefined;
+}
+
+/** Recherche d'un dessin de personne (français, avec ou sans accents). */
+export function searchPersonIcons(query: string, category?: PersonIconCategory | null): PersonIconDef[] {
+  const q = normalize(query.trim());
+  let list = ALL_PERSON_ICONS;
+  if (category) list = list.filter((i) => i.category === category);
+  if (!q) return list;
+  return list.filter((i) => normalize(i.label).includes(q) || i.keywords.some((k) => normalize(k).includes(q)));
 }
 
 /** Tracés du dessin, avec un dessin de secours si le nom est inconnu. */
