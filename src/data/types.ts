@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -155,7 +155,16 @@ export interface Place extends BaseRecord {
    * `points` = cours dessiné à la main ([lat, lon]…).
    */
   river?: { fromId?: string | null; toId?: string | null; points?: [number, number][] };
+  /**
+   * (v13) Vrai lieu : sa place dans ta vie. « home » = chez toi (un seul : le centre des distances des statistiques),
+   * « old » = ancien chez toi, « regular » = lieu régulier, « passage » = de passage (par défaut si absent).
+   */
+  role?: PlaceRole;
+  /** (v13) Couleur fixée pour la tache d'aquarelle de la carte (sinon : les couleurs de ses rêves). null = automatique. */
+  stainColor?: string | null;
 }
+
+export type PlaceRole = 'home' | 'old' | 'regular' | 'passage';
 
 /** (v9) Terre, île, eau ; (v10) rivage = au bord de l'eau (terre d'un côté, eau de l'autre). */
 export type PlaceTerrain = 'land' | 'island' | 'water' | 'shore';

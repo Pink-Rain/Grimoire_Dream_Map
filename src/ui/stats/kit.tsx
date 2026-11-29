@@ -114,13 +114,34 @@ export function Hint(props: { children: ReactNode }) {
   );
 }
 
-export function Legend(props: { items: { color?: string; label: string; ring?: boolean; round?: boolean; image?: string }[] }) {
+export interface LegendItem {
+  color?: string;
+  label: string;
+  ring?: boolean;
+  round?: boolean;
+  image?: string;
+  /** Losange (véhicule), trait pointillé, dégradé (humeurs…). */
+  dia?: boolean;
+  line?: boolean;
+  grad?: string[];
+}
+export function Legend(props: { items: LegendItem[] }) {
   return (
     <View style={styles.legend}>
       {props.items.map((it, i) => (
         <View key={i} style={styles.legendItem}>
           {it.image ? (
             <AppIcon name={it.image as AppIconName} size={22} />
+          ) : it.grad ? (
+            <View style={{ flexDirection: 'row', width: 30, height: 12, borderRadius: 6, overflow: 'hidden' }}>
+              {it.grad.map((c) => (
+                <View key={c} style={{ flex: 1, backgroundColor: c }} />
+              ))}
+            </View>
+          ) : it.line ? (
+            <View style={{ width: 18, height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: it.color }} />
+          ) : it.dia ? (
+            <View style={{ width: 10, height: 10, margin: 2, backgroundColor: it.color, borderRadius: 2, transform: [{ rotate: '45deg' }] }} />
           ) : (
             <View style={[styles.sw, (it.round || it.ring) && { borderRadius: 7 }, it.ring ? { borderWidth: 2, borderColor: it.color } : { backgroundColor: it.color }]} />
           )}

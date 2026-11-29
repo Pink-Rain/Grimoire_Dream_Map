@@ -51,6 +51,7 @@ import { MOOD_LEVEL_IMAGES } from '../../stats/dreamStats';
 import { linkNights, nightsIn } from '../../stats/crossStats';
 import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModules';
 import { EntityTab } from './EntityStats';
+import { PlacesPage } from './PlaceModules';
 import type { EntityKind } from '../../stats/entityStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
@@ -68,7 +69,7 @@ const PERIODS: { value: PeriodKind; label: string }[] = [
   { value: 'all', label: 'Tout' },
 ];
 
-export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void }) {
+export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void; onShowOnMap?: (placeId: string) => void }) {
   useStoreVersion();
   const today = localDateString();
   const [tab, setTab] = useState<StatsTab>('dreams');
@@ -160,7 +161,8 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
   const content = (cw: number) => cw - 38;
 
   function inner() {
-    return Math.min(width - (props.phone ? 12 : 24) * 2, 1280);
+    // Lieux et Personnes : liste + deux colonnes (maquette) → toute la largeur de l'écran.
+    return Math.min(width - (props.phone ? 12 : 24) * 2, isEnt ? 1840 : 1280);
   }
 
   const bar = (
@@ -201,7 +203,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
     <View style={styles.fill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="stats-screen">
       {isEnt ? (
         <View style={{ flex: 1, paddingHorizontal: pad, paddingTop: 16, alignItems: 'center' }}>
-          <View style={{ width: '100%', maxWidth: 1280, gap: 18, flex: 1, minHeight: 0 }}>
+          <View style={{ width: '100%', maxWidth: 1840, gap: 18, flex: 1, minHeight: 0 }}>
             {bar}
             {width === 0 ? null : (
               <Ctx.Provider value={ctx}>
@@ -216,6 +218,31 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                   people={ctx.people}
                   selected={picked[tab as EntityKind]}
                   onSelect={(id) => setPicked((p) => ({ ...p, [tab]: id }))}
+                  renderPage={
+                    tab === 'places'
+                      ? (sel, w) => (
+                          <PlacesPage
+                            sel={sel}
+                            width={w}
+                            phone={props.phone}
+                            kind={kind}
+                            range={range}
+                            prev={prev}
+                            today={today}
+                            dreams={all}
+                            nights={linked}
+                            places={ctx.places}
+                            people={ctx.people}
+                            open={(title, ids) => {
+                              if (ids.length) setSheet({ title, ids });
+                            }}
+                            openDream={props.onOpenDream}
+                            openPlace={(id) => setPicked((p) => ({ ...p, places: id }))}
+                            onShowOnMap={props.onShowOnMap}
+                          />
+                        )
+                      : undefined
+                  }
                   bottomInset={props.bottomInset ?? 0}
                 />
               </Ctx.Provider>
