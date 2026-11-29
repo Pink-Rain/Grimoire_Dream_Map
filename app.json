@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.pinkrain.grimoire.dreammap",
-      "versionCode": 27,
+      "versionCode": 28,
       "allowBackup": true,
       "softwareKeyboardLayoutMode": "resize",
       "backgroundColor": "#0f0d1a",

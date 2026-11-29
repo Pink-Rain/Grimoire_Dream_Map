@@ -10,6 +10,17 @@
     ]
   },
   {
+    "version": "0.14.1",
+    "date": "2026-11-29",
+    "changes": [
+      "De nouvelles icônes dessinées dans les statistiques : chaque chiffre des « en bref » a maintenant la sienne (Rêves, Sommeil, Croisées, Lieux, Personnes et leurs fiches).",
+      "Les types de rêve (cauchemar, faux réveil, rêve dans le rêve…), la sieste, « chez moi » et les autres places dans ta vie, et les liens avec les personnes (famille, ami·e, amour…) ont aussi leur icône.",
+      "Carte : nouvelle poignée pour la barre de zoom et nouveau bouton « Annuler » du pinceau ; icônes dessinées pour dessiner un trajet, une rivière, retirer le dernier point et revenir au cours automatique.",
+      "Les propositions qui apparaissent quand tu tapes une étiquette, le bouton « voir sur la carte » d’un lieu du rêve et les bouts du curseur de taille ont leurs icônes.",
+      "Statistiques Lieux et Personnes : la barre du haut reste à la même place que dans les autres onglets, et les chiffres « en bref » tiennent sur une seule ligne."
+    ]
+  },
+  {
     "version": "0.14.0",
     "date": "2026-11-29",
     "changes": [

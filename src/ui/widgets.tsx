@@ -433,7 +433,7 @@ export function WordPicker(props: {
             <Chip
               key={w}
               label={w}
-              icon="pricetag-outline"
+              image="proposition"
               onPress={() => {
                 add(w);
                 setDraft('');

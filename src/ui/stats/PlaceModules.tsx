@@ -153,22 +153,25 @@ function PlaceKpis() {
     if (Math.abs(d) < (isPct ? 0.01 : 0.5)) return { text: `= vs ${pn}`, color: MUTE };
     return { text: `${d > 0 ? '▲' : '▼'} ${isPct ? `${Math.round(Math.abs(d) * 100)} pts` : Math.round(Math.abs(d))} vs ${pn}`, color: d > 0 ? GREEN : ROSE };
   };
-  const tiles: { title: string; value: string; sub: { text: string; color: string } | null }[] = [
-    { title: 'LIEUX VISITÉS', value: String(k.visited), sub: dl(k.visited, k.prevVisited) },
-    { title: 'NOUVEAUX', value: String(k.news), sub: dl(k.news, k.prevNews) ?? { text: 'jamais rêvés avant', color: MUTE } },
-    { title: 'RÊVES AVEC UN LIEU', value: pct(k.withAny), sub: dl(k.withAny, k.prevWithAny, true) },
-    { title: 'IMAGINAIRES', value: pct(k.imagShare), sub: dl(k.imagShare, k.prevImagShare, true) },
-    { title: 'LE PLUS VISITÉ', value: k.top ? short(k.top.e.name, 22) : '—', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
-    { title: 'LE PLUS LOINTAIN', value: k.far ? k.far.name : '—', sub: k.far ? { text: `${kmTxt(k.far.km!)} de chez toi`, color: MUTE } : { text: s.home ? '' : 'choisis « chez toi » dans la cible', color: MUTE } },
+  const tiles: { title: string; value: string; image?: AppIconName; sub: { text: string; color: string } | null }[] = [
+    { title: 'LIEUX VISITÉS', value: String(k.visited), image: 'compte-lieux', sub: dl(k.visited, k.prevVisited) },
+    { title: 'NOUVEAUX', value: String(k.news), image: 'nouveau-lieu', sub: dl(k.news, k.prevNews) ?? { text: 'jamais rêvés avant', color: MUTE } },
+    { title: 'RÊVES AVEC UN LIEU', value: pct(k.withAny), image: 'reve-avec-lieu', sub: dl(k.withAny, k.prevWithAny, true) },
+    { title: 'IMAGINAIRES', value: pct(k.imagShare), image: 'imaginaire', sub: dl(k.imagShare, k.prevImagShare, true) },
+    { title: 'LE PLUS VISITÉ', value: k.top ? short(k.top.e.name, 22) : '—', image: 'le-plus', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
+    { title: 'LE PLUS LOINTAIN', value: k.far ? k.far.name : '—', image: 'le-plus-loin', sub: k.far ? { text: `${kmTxt(k.far.km!)} de chez toi`, color: MUTE } : { text: s.home ? '' : 'choisis « chez toi » dans la cible', color: MUTE } },
   ];
   return (
     <View style={styles.kpis} testID="places-kpis">
       {tiles.map((t) => (
-        <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '30%' }]}>
+        <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '14%' }]}>
           <SmallCaps>{t.title}</SmallCaps>
-          <Text style={[styles.kpiValue, t.value.length > 12 && { fontSize: 21 }]} numberOfLines={2}>
-            {t.value}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {!!t.image && <AppIcon name={t.image} size={32} />}
+            <Text style={[styles.kpiValue, { flexShrink: 1 }, t.value.length > 12 && { fontSize: 21 }]} numberOfLines={2}>
+              {t.value}
+            </Text>
+          </View>
           {!!t.sub?.text && (
             <Txt size={14} style={{ color: t.sub.color }}>
               {t.sub.text}
@@ -294,7 +297,7 @@ export function GeoModule({ w }: W) {
       />
       <Legend
         items={[
-          { label: 'au centre : chez toi', color: GOLD, round: true },
+          { label: 'au centre : chez toi', image: 'chez-moi' },
           { label: 'un lieu réel (taille = rêves)', color: KIND_COLORS.real, round: true },
         ]}
       />
@@ -344,7 +347,9 @@ export function GeoModule({ w }: W) {
                   </StageText>
                 ) : null,
               )}
-              <StageDot x={cx} y={cy} s={k} size={16} color={GOLD} label="chez toi" />
+              <View accessibilityLabel="chez toi" style={{ position: 'absolute', left: cx * k - 15, top: cy * k - 15 }}>
+                <AppIcon name="chez-moi" size={30} />
+              </View>
             </>
           )}
         </Stage>
@@ -939,7 +944,7 @@ export function PlacesAllPage(props: {
 
 const styles = StyleSheet.create({
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  kpi: { flexGrow: 1, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft, gap: 6 },
+  kpi: { flexGrow: 1, flexShrink: 1, minWidth: 0, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft, gap: 6 },
   kpiValue: { color: colors.text, fontFamily: fonts.display, fontSize: 30, lineHeight: 34 },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 8, paddingVertical: 1 },
   rankName: { width: 210, flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 0 },
