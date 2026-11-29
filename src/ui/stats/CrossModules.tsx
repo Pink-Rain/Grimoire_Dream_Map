@@ -94,42 +94,49 @@ export function CrossKpis() {
     value: string;
     sub: string;
     d: ReturnType<typeof delta>;
+    image: AppIconName;
   }[] = [
     {
       title: 'Nuits avec un rêve noté',
       value: t.rate === null ? '—' : pct(t.rate),
       sub: `${t.withDream} nuits sur ${t.nights}`,
       d: delta(t.rate, p?.rate, 'pts'),
+      image: 'croise-nuit-reve',
     },
     {
       title: 'Du réveil à la note',
       value: t.delay === null ? '—' : delayText(t.delay),
       sub: 'la moitié de tes rêves sont notés plus vite que ça',
       d: delta(t.delay, p?.delay, 'min', false),
+      image: 'croise-delai',
     },
     {
       title: 'Lucides après un réveil',
       value: t.lucW === null ? '—' : pct(t.lucW),
       sub: t.lucO === null ? '' : `contre ${pct(t.lucO)} des nuits sans réveil`,
       d: delta(t.lucW, p?.lucW, 'pts'),
+      image: 'croise-lucide-reveil',
     },
     {
       title: 'Humeur du rêve gardée au réveil',
       value: t.same === null ? '—' : `${Math.round(t.same * 10)} / 10`,
       sub: 'nuits où tu te réveilles avec l’humeur du rêve',
       d: delta(t.same, p?.same, 'ten'),
+      image: 'croise-humeur-gardee',
     },
     {
       title: 'Énergie après un beau rêve',
       value: t.eGood === null ? '—' : `${fmt1(t.eGood)} / 5`,
       sub: t.eBad === null ? 'pas de mauvais rêve pour comparer' : `contre ${fmt1(t.eBad)} après un mauvais rêve`,
       d: delta(t.eGood, p?.eGood, 'pt'),
+      image: 'croise-energie',
     },
     {
       title: 'Rêves de sieste',
       value: String(t.napDreams),
       sub: t.napLuc === null ? 'pas de rêve de sieste' : `${pct(t.napLuc)} lucides, contre ${pct(t.nightLuc ?? 0)} la nuit`,
       d: delta(t.napDreams, p?.napDreams, 'n'),
+      image: 'sieste',
     },
   ];
   const phrase =
@@ -147,6 +154,7 @@ export function CrossKpis() {
                 {k.title}
               </Txt>
               <View style={styles.kpiRow}>
+                <AppIcon name={k.image} size={30} />
                 <Text style={styles.mid} numberOfLines={1}>
                   {k.value}
                 </Text>

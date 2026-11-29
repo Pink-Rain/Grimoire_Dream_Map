@@ -155,11 +155,11 @@ function PlaceKpis() {
   };
   const tiles: { title: string; value: string; image?: AppIconName; sub: { text: string; color: string } | null }[] = [
     { title: 'LIEUX VISITÉS', value: String(k.visited), image: 'compte-lieux', sub: dl(k.visited, k.prevVisited) },
-    { title: 'NOUVEAUX', value: String(k.news), sub: dl(k.news, k.prevNews) ?? { text: 'jamais rêvés avant', color: MUTE } },
-    { title: 'RÊVES AVEC UN LIEU', value: pct(k.withAny), sub: dl(k.withAny, k.prevWithAny, true) },
+    { title: 'NOUVEAUX', value: String(k.news), image: 'nouveau-lieu', sub: dl(k.news, k.prevNews) ?? { text: 'jamais rêvés avant', color: MUTE } },
+    { title: 'RÊVES AVEC UN LIEU', value: pct(k.withAny), image: 'reve-avec-lieu', sub: dl(k.withAny, k.prevWithAny, true) },
     { title: 'IMAGINAIRES', value: pct(k.imagShare), image: 'imaginaire', sub: dl(k.imagShare, k.prevImagShare, true) },
-    { title: 'LE PLUS VISITÉ', value: k.top ? short(k.top.e.name, 22) : '—', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
-    { title: 'LE PLUS LOINTAIN', value: k.far ? k.far.name : '—', sub: k.far ? { text: `${kmTxt(k.far.km!)} de chez toi`, color: MUTE } : { text: s.home ? '' : 'choisis « chez toi » dans la cible', color: MUTE } },
+    { title: 'LE PLUS VISITÉ', value: k.top ? short(k.top.e.name, 22) : '—', image: 'le-plus', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
+    { title: 'LE PLUS LOINTAIN', value: k.far ? k.far.name : '—', image: 'le-plus-loin', sub: k.far ? { text: `${kmTxt(k.far.km!)} de chez toi`, color: MUTE } : { text: s.home ? '' : 'choisis « chez toi » dans la cible', color: MUTE } },
   ];
   return (
     <View style={styles.kpis} testID="places-kpis">
@@ -297,7 +297,7 @@ export function GeoModule({ w }: W) {
       />
       <Legend
         items={[
-          { label: 'au centre : chez toi', color: GOLD, round: true },
+          { label: 'au centre : chez toi', image: 'chez-moi' },
           { label: 'un lieu réel (taille = rêves)', color: KIND_COLORS.real, round: true },
         ]}
       />
@@ -347,7 +347,9 @@ export function GeoModule({ w }: W) {
                   </StageText>
                 ) : null,
               )}
-              <StageDot x={cx} y={cy} s={k} size={16} color={GOLD} label="chez toi" />
+              <View accessibilityLabel="chez toi" style={{ position: 'absolute', left: cx * k - 15, top: cy * k - 15 }}>
+                <AppIcon name="chez-moi" size={30} />
+              </View>
             </>
           )}
         </Stage>

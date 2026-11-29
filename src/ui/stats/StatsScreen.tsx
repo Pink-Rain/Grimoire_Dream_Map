@@ -414,6 +414,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
           'RÊVES NOTÉS',
           <>
             <View style={styles.kpiRow}>
+              <AppIcon name="stat-reves-notes" size={34} />
               <Text style={styles.big}>{t.n}</Text>
               <Txt size={15} style={{ color: dn.color }}>
                 {dn.text}
@@ -474,6 +475,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
           'CHAÎNE DE JOURS',
           <>
             <View style={styles.kpiRow}>
+              <AppIcon name="stat-chaine" size={34} />
               <Text style={styles.big}>{streak}</Text>
               <Txt muted size={15}>
                 jour{streak > 1 ? 's' : ''} d'affilée
@@ -499,7 +501,7 @@ function SleepRow(props: { s: SSleep; onPress: () => void }) {
   const day = new Date(Date.parse(s.date + 'T12:00:00')).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <Pressable onPress={props.onPress} accessibilityRole="button" testID="stats-sleep-row" style={({ hovered }: PressState) => [styles.dreamRow, hovered && { backgroundColor: colors.surfaceHover }]}>
-      <AppIcon name={s.nap ? 'meteo-soleil' : 'sommeil'} size={24} />
+      <AppIcon name={s.nap ? 'sieste' : 'sommeil'} size={24} />
       <View style={{ flex: 1 }}>
         <Txt size={16} numberOfLines={1}>
           {s.nap ? 'Sieste' : 'Nuit'} du {day}

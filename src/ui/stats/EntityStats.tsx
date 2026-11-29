@@ -8,7 +8,6 @@
  * pas encore choisi par la personne (« Bientôt »).
  * Calculs de la liste : src/stats/entityStats.ts.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Person, Place } from '../../data/types';
@@ -129,7 +128,7 @@ export function EntityTab(props: EntityTabProps) {
           testID={`ent-filters-${kind}`}
           style={({ hovered }: PressState) => [styles.filterBtn, (showFilters || filtersOn) && { borderColor: colors.accent }, hovered && { backgroundColor: colors.surfaceHover }]}
         >
-          <Ionicons name="options-outline" size={22} color={filtersOn ? colors.accent : colors.text} />
+          <AppIcon name="filtres" size={24} />
           {filtersOn && <View style={styles.dot} />}
         </Pressable>
       </View>

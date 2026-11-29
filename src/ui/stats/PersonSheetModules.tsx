@@ -15,7 +15,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, SvgXml } from 'react-native-svg';
 import { appStore } from '../../data/appStore';
-import { PERSON_LINKS, personLink, type Person, type Place } from '../../data/types';
+import { PERSON_LINKS, personLink, type Person, type PersonLink, type Place } from '../../data/types';
 import { personIconXml, searchPersonIcons } from '../../map/icons';
 import type { XNight } from '../../stats/crossStats';
 import { MOOD_COLORS, MOOD_LEVEL_IMAGES, type SDream } from '../../stats/dreamStats';
@@ -107,6 +107,9 @@ function Avatar(props: { p: Person; cols: [string, number][]; size: number }) {
   );
 }
 
+/** Icônes dessinées de « Dans ta vie » d'une personne (commande n° 4). */
+const LINK_IMG: Record<PersonLink, AppIconName> = { famille: 'lien-famille', ami: 'lien-ami', amour: 'lien-amour', travail: 'lien-travail', animal: 'lien-animal', inconnu: 'lien-inconnu', personnage: 'lien-personnage' };
+
 const savePerson = (id: string, fields: Partial<Person>) => appStore.save('people', id, fields);
 
 function Cameo(props: { p: Person }) {
@@ -125,7 +128,7 @@ function Cameo(props: { p: Person }) {
   const emos = countValues(s.allHere, (d) => d.emos).map((x) => x[0]);
   const topPlace = placesWith(s.allHere, s.places)[0];
   const icons = searchPersonIcons(q).slice(0, 36);
-  const badges = [{ txt: linkL, color: accent }, ...emos.slice(0, 2).map((x) => ({ txt: x, color: '#cbbdfa' }))];
+  const badges: { txt: string; color: string; image?: AppIconName }[] = [{ txt: linkL, color: accent, image: LINK_IMG[link] }, ...emos.slice(0, 2).map((x) => ({ txt: x, color: '#cbbdfa' }))];
   return (
     <View style={{ gap: 12 }} testID="person-cameo">
       <View style={[styles.cameo, s.phone && { flexDirection: 'column', alignItems: 'flex-start' }]}>
@@ -150,6 +153,7 @@ function Cameo(props: { p: Person }) {
           <View style={styles.badges}>
             {badges.map((b) => (
               <View key={b.txt} style={[styles.badge, { borderColor: b.color + '66' }]}>
+                {!!b.image && <AppIcon name={b.image} size={16} />}
                 <Text style={[styles.badgeText, { color: b.color }]}>{b.txt}</Text>
               </View>
             ))}
@@ -169,7 +173,7 @@ function Cameo(props: { p: Person }) {
           </EditRow>
           <EditRow label="DANS TA VIE" phone={s.phone}>
             {PERSON_LINKS.map(([k, l]) => (
-              <Chip key={k} label={l} on={link === k} onPress={() => savePerson(p.id, { link: k })} testID={`person-link-${k}`} />
+              <Chip key={k} label={l} image={LINK_IMG[k]} on={link === k} onPress={() => savePerson(p.id, { link: k })} testID={`person-link-${k}`} />
             ))}
           </EditRow>
           <EditRow label="ICÔNE" phone={s.phone} note="tes icônes dessinées viendront ici">
@@ -1073,7 +1077,7 @@ const styles = StyleSheet.create({
   nameInput: { width: '100%', borderBottomWidth: 1, borderStyle: 'dashed', borderColor: '#5a5380', color: '#fffaf0', fontFamily: fonts.display, fontSize: 36, lineHeight: 42, paddingVertical: 2, outlineStyle: 'none' } as object,
   kindTxt: { fontFamily: fonts.body, fontSize: 13, letterSpacing: 1 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 6 },
-  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#100e22bb', borderWidth: 1 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#100e22bb', borderWidth: 1 },
   badgeText: { fontFamily: fonts.body, fontSize: 12 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: '#100e22cc', borderWidth: 1, borderColor: GOLD + '88' },
   editBtnOn: { backgroundColor: GOLD, borderColor: GOLD },

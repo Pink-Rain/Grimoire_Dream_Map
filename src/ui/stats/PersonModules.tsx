@@ -76,11 +76,11 @@ function PersonKpis(props: { people: Map<string, PPlace> }) {
   };
   const tiles: { title: string; value: string; image?: AppIconName; sub: { text: string; color: string } | null }[] = [
     { title: 'PERSONNES CROISÉES', value: String(k.met), image: 'compte-personnes', sub: dl(k.met, k.prevMet) },
-    { title: 'NOUVELLES', value: String(k.news), sub: dl(k.news, k.prevNews) ?? { text: 'jamais vues avant', color: MUTE } },
-    { title: 'RÊVES AVEC QUELQU’UN', value: pct(k.withAny), sub: dl(k.withAny, k.prevWithAny, 'pct') },
+    { title: 'NOUVELLES', value: String(k.news), image: 'nouvelle-personne', sub: dl(k.news, k.prevNews) ?? { text: 'jamais vues avant', color: MUTE } },
+    { title: 'RÊVES AVEC QUELQU’UN', value: pct(k.withAny), image: 'reve-avec-quelquun', sub: dl(k.withAny, k.prevWithAny, 'pct') },
     { title: 'IMAGINAIRES', value: pct(k.imagShare), image: 'imaginaire', sub: dl(k.imagShare, k.prevImagShare, 'pct') },
-    { title: 'LA PLUS PRÉSENTE', value: k.top ? short(k.top.e.name, 22) : '—', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
-    { title: 'PAR RÊVE', value: fmt1(k.perDream), sub: dl(k.perDream, k.prevPerDream, 'dec') ?? { text: 'personnes en moyenne', color: MUTE } },
+    { title: 'LA PLUS PRÉSENTE', value: k.top ? short(k.top.e.name, 22) : '—', image: 'le-plus', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
+    { title: 'PAR RÊVE', value: fmt1(k.perDream), image: 'par-reve', sub: dl(k.perDream, k.prevPerDream, 'dec') ?? { text: 'personnes en moyenne', color: MUTE } },
   ];
   return (
     <View style={styles.kpis} testID="people-kpis">

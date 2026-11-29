@@ -325,6 +325,16 @@ site/                     page de présentation (GitHub Pages) + politique de co
   d'une personne). Les icônes encore à dessiner pour les stats : docs/ICONES-A-DESSINER.md, partie 3.
 - cours-auto (« Revenir au cours automatique » d'une rivière, fiche d'un lieu sur la carte), reçue seule après la
   commande n° 3.
+- Commande n° 4 (LISEZMOI de la personne, 42 icônes, v0.14.1) : stat-reves-notes, stat-chaine (en bref Rêves) ;
+  type-* (DREAM_TYPES : cauchemar, mauvais, recurrent, faux-reveil, paralysie, premonitoire, reve-dans-reve,
+  demi-sommeil) ; sieste (tuile Siestes, Rêves de sieste des Croisées, siestes dans les listes — remplace le soleil de
+  la météo) ; croise-nuit-reve, croise-delai, croise-lucide-reveil, croise-humeur-gardee, croise-energie (en bref
+  Croisées) ; nouveau-lieu, reve-avec-lieu, le-plus (aussi « La plus présente »), le-plus-loin (en bref Lieux) ;
+  chez-moi (centre de la cible + rôle), ancien-chez-moi, lieu-regulier, de-passage (« Dans ta vie » d'un lieu,
+  `ROLE_IMG`) ; stat-reves-avec, stat-part, stat-rang, stat-premiere-fois, stat-derniere-fois, stat-rythme (en bref
+  des deux fiches) ; nouvelle-personne, reve-avec-quelquun, par-reve (en bref Personnes) ; lien-* (« Dans ta vie »
+  d'une personne, `LINK_IMG`) ; filtres (bouton des listes Lieux / Personnes). **etiquette-basique : reçue mais pas
+  encore placée** (à demander à la personne : où la mettre).
 - Encore standard : dessin de carte « place » (game-icons n'en a pas).
 - **Dessins des personnes** (game-icons, préparés en v0.14.0) : catalogue à part `scripts/person-icon-catalog.json`
   (~107 dessins, catégories Personnes · Métiers et rôles · Fantastique · Animaux, libellés et mots-clés FR), généré
@@ -514,7 +524,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
 - Liste (PC : colonne de 330 px à gauche, qui défile seule ; téléphone : plein écran, la fiche s'ouvre en plein écran
   avec « ‹ Tous les lieux ») : **du plus rêvé au moins rêvé sur la période ; à égalité, le dernier rêvé au-dessus**
-  (`sortRows`). Recherche sans accents + bouton filtres (Ionicons `options-outline`, pas d'icône dessinée) : Montrer
+  (`sortRows`). Recherche sans accents + bouton filtres (icône dessinée `filtres`) : Montrer
   Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
   sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
   lilas = imaginaire, or = véhicule). « Tout » en haut de la liste.

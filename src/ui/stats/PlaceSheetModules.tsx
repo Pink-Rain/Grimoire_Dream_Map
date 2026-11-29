@@ -102,7 +102,7 @@ const REL: Record<string, string> = { in: 'Dans', north: 'Au nord de', south: 'A
 const KIND_L = { real: 'Lieu réel', imag: 'Lieu imaginaire', veh: 'Véhicule' };
 const TERR_L: Record<PlaceTerrain, string> = { land: 'Terre', island: 'Île', water: 'Eau', shore: 'Rivage' };
 const ROLES: [PlaceRole, string][] = [
-  ['home', '⌂ Chez moi'],
+  ['home', 'Chez moi'],
   ['old', 'Ancien chez moi'],
   ['regular', 'Lieu régulier'],
   ['passage', 'De passage'],
@@ -210,22 +210,25 @@ export function SheetKpis() {
   const k = sheetKpis(s.e, s.cur, s.prevDreams, s.st, s.idsOf);
   const pn = previousName(s.kind, s.prev);
   const dl = k.prevN === null ? null : k.n > k.prevN ? { text: `▲ ${k.n - k.prevN} vs ${pn}`, color: GREEN } : k.n < k.prevN ? { text: `▼ ${k.prevN - k.n} vs ${pn}`, color: ROSE } : { text: `= vs ${pn}`, color: MUTE };
-  const tiles: { title: string; value: string; small?: boolean; sub: string; delta?: { text: string; color: string } | null }[] = [
-    { title: isP(s) ? 'RÊVES ENSEMBLE' : 'RÊVES ICI', value: String(k.n), sub: s.kind === 'all' ? 'depuis le début' : 'sur la période', delta: dl },
-    { title: 'PART DE TES RÊVES', value: k.share === null ? '—' : pct(k.share), sub: `${k.n} sur ${k.total}` },
-    { title: 'RANG', value: k.rank ? `${k.rank}${k.rank === 1 ? (isP(s) ? 're' : 'er') : 'e'}` : '—', sub: `sur ${isP(s) ? plural(k.ranked, 'personne croisée', 'personnes croisées') : plural(k.ranked, 'lieu rêvé', 'lieux rêvés')}` },
-    { title: 'PREMIÈRE FOIS', value: k.first === null ? '—' : dshort(k.first, s.today), small: true, sub: k.first === null ? 'jamais rêvé' : ago(k.first, s.today) },
-    { title: 'DERNIÈRE FOIS', value: k.last === null ? '—' : dshort(k.last, s.today), small: true, sub: k.last === null ? '' : ago(k.last, s.today) },
-    { title: 'RYTHME', value: k.meanGap === null ? '—' : isP(s) ? `~${k.meanGap} j` : plural(k.meanGap, 'jour', 'jours'), sub: k.meanGap === null ? 'rêvé une seule fois' : `${isP(s) ? '' : 'en moyenne '}entre deux rêves ; plus long silence : ${span(k.maxGap!)}` },
+  const tiles: { title: string; value: string; image: AppIconName; small?: boolean; sub: string; delta?: { text: string; color: string } | null }[] = [
+    { title: isP(s) ? 'RÊVES ENSEMBLE' : 'RÊVES ICI', value: String(k.n), image: 'stat-reves-avec', sub: s.kind === 'all' ? 'depuis le début' : 'sur la période', delta: dl },
+    { title: 'PART DE TES RÊVES', value: k.share === null ? '—' : pct(k.share), image: 'stat-part', sub: `${k.n} sur ${k.total}` },
+    { title: 'RANG', image: 'stat-rang', value: k.rank ? `${k.rank}${k.rank === 1 ? (isP(s) ? 're' : 'er') : 'e'}` : '—', sub: `sur ${isP(s) ? plural(k.ranked, 'personne croisée', 'personnes croisées') : plural(k.ranked, 'lieu rêvé', 'lieux rêvés')}` },
+    { title: 'PREMIÈRE FOIS', image: 'stat-premiere-fois', value: k.first === null ? '—' : dshort(k.first, s.today), small: true, sub: k.first === null ? 'jamais rêvé' : ago(k.first, s.today) },
+    { title: 'DERNIÈRE FOIS', image: 'stat-derniere-fois', value: k.last === null ? '—' : dshort(k.last, s.today), small: true, sub: k.last === null ? '' : ago(k.last, s.today) },
+    { title: 'RYTHME', image: 'stat-rythme', value: k.meanGap === null ? '—' : isP(s) ? `~${k.meanGap} j` : plural(k.meanGap, 'jour', 'jours'), sub: k.meanGap === null ? 'rêvé une seule fois' : `${isP(s) ? '' : 'en moyenne '}entre deux rêves ; plus long silence : ${span(k.maxGap!)}` },
   ];
   return (
     <View style={styles.kpis} testID={isP(s) ? 'person-sheet-kpis' : 'place-sheet-kpis'}>
       {tiles.map((t) => (
         <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '14%' }]}>
           <SmallCaps>{t.title}</SmallCaps>
-          <Text style={[styles.kpiValue, t.small && { fontSize: 22, lineHeight: 28 }]} numberOfLines={1}>
-            {t.value}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <AppIcon name={t.image} size={30} />
+            <Text style={[styles.kpiValue, { flexShrink: 1 }, t.small && { fontSize: 22, lineHeight: 28 }]} numberOfLines={1}>
+              {t.value}
+            </Text>
+          </View>
           {!!t.sub && (
             <Txt faint size={14}>
               {t.sub}
@@ -326,6 +329,8 @@ export function EditRow(props: { label: string; children: ReactNode; note?: stri
 
 /** Icônes dessinées de la nature d'un lieu (les mêmes que dans le formulaire). */
 const NATURE_IMG = { real: 'lieu-reel', imag: 'imaginaire', veh: 'vehicule' } as const;
+/** Icônes dessinées de « Dans ta vie » (commande n° 4). */
+const ROLE_IMG: Record<PlaceRole, AppIconName> = { home: 'chez-moi', old: 'ancien-chez-moi', regular: 'lieu-regulier', passage: 'de-passage' };
 
 const savePlace = (id: string, fields: Partial<Place>) => appStore.save('places', id, fields);
 
@@ -378,7 +383,7 @@ function Postcard() {
             : 'Dans les Terres rêvées';
   const whereNote = kind === 'real' ? town || p.address || '' : kind === 'veh' ? routeTxt || 'aucun' : relTo && p.parentId === undefined ? `${REL[p.relation!.dir].toLowerCase()} ${relTo.name}` : parent ? `dans ${parent.name}` : 'Terres rêvées';
   const badges = [
-    ...(kind === 'real' && role !== 'passage' ? [{ txt: ROLES.find((r) => r[0] === role)![1], color: isHome ? GOLD : '#cbbdfa' }] : []),
+    ...(kind === 'real' && role !== 'passage' ? [{ txt: ROLES.find((r) => r[0] === role)![1], color: isHome ? GOLD : '#cbbdfa', image: ROLE_IMG[role] }] : []),
     { txt: plural(s.allHere.length, 'rêve en tout', 'rêves en tout'), color: colors.text },
     ...(s.e.first !== null ? [{ txt: `depuis le ${dstr(s.e.first)}`, color: colors.text }] : []),
   ];
@@ -423,6 +428,7 @@ function Postcard() {
         <View style={styles.pcBottom}>
           {badges.map((b) => (
             <View key={b.txt} style={[styles.badge, { borderColor: b.color + '66' }]}>
+              {'image' in b && !!b.image && <AppIcon name={b.image} size={16} />}
               <Text style={[styles.badgeText, { color: b.color }]}>{b.txt}</Text>
             </View>
           ))}
@@ -475,7 +481,7 @@ function Postcard() {
             phone={s.phone}
             note={kind !== 'real' ? 'seulement pour un lieu réel' : isHome ? 'les distances partent d’ici' : role === 'old' ? 'on peut mesurer depuis ici aussi' : ''}
           >
-            {kind === 'real' && ROLES.map(([r, l]) => <Chip key={r} label={l} on={role === r} onPress={() => setRole(p.id, r)} testID={`place-role-${r}`} />)}
+            {kind === 'real' && ROLES.map(([r, l]) => <Chip key={r} label={l} image={ROLE_IMG[r]} on={role === r} onPress={() => setRole(p.id, r)} testID={`place-role-${r}`} />)}
           </EditRow>
           <EditRow label={kind === 'real' ? 'ADRESSE' : kind === 'veh' ? 'TRAJET' : 'OÙ SE TROUVE-T-IL'} phone={s.phone}>
             <Chip label="Changer" small onPress={() => setEditor({})} testID="place-sheet-where" />
@@ -1370,7 +1376,7 @@ const styles = StyleSheet.create({
   nameLabel: { fontFamily: fonts.body, fontSize: 11, letterSpacing: 2.2, color: colors.muted },
   nameInput: { width: '100%', borderBottomWidth: 1, borderStyle: 'dashed', borderColor: DIM, color: '#fffaf0', fontFamily: fonts.display, fontSize: 34, lineHeight: 40, paddingVertical: 2, outlineStyle: 'none' } as object,
   kindTxt: { fontFamily: fonts.body, fontSize: 13, letterSpacing: 1 },
-  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#100e22bb', borderWidth: 1 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#100e22bb', borderWidth: 1 },
   badgeText: { fontFamily: fonts.body, fontSize: 12 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, backgroundColor: '#100e22cc', borderWidth: 1, borderColor: GOLD + '88' },
   editBtnOn: { backgroundColor: GOLD, borderColor: GOLD },
