@@ -313,8 +313,29 @@ site/                     page de présentation (GitHub Pages) + politique de co
   (bandeau). « Se connecter avec Google » = logo G officiel (`GoogleG` dans SettingsScreen), pas « connexion »
   (dessinée mais pas encore utilisée).
 - Icônes au trait cuivré (`LINE_ICONS` dans AppIcon.tsx) : teintées à l'encre sombre sur les boutons abricot.
-- Encore standard : « Dessiner le trajet » (brush), « Retirer le dernier point » (undo), dessin de carte
-  « place » (game-icons n'en a pas).
+- Commande n° 3 (LISEZMOI de la personne) : zoom-poignee (poignée de la barre de zoom, `#zthumb`), annuler (dernier
+  coup de pinceau, `#pundo`) — ces deux-là en 64 px dans la page de la carte (build-generated.mjs) ; dessiner-trajet,
+  dessiner-riviere, retirer-point (fiche d'un lieu sur la carte) ; taille-petite / taille-grande (bouts du curseur de
+  taille, PlaceEditor + fiche du lieu des stats) ; voir-lieu-carte (« voir sur la carte » d'un lieu du formulaire) ;
+  proposition (propositions pendant la frappe d'une étiquette, WordPicker). **`proposition` ne sert jamais pour une
+  étiquette** : une vraie icône « étiquette » arrive (demande de la personne).
+- Emprunts acceptés par la personne (statistiques) : `compte-lieux` (Lieux visités), `compte-personnes` (Personnes
+  croisées), `imaginaire` (tuiles Imaginaires), `modifier` (bouton des fiches), `lieu-reel` / `imaginaire` / `vehicule`
+  / `personne` (choix « Nature »), `lucidite-b-N` (cartes des rêves), `qualite-4` / `energie-4` / `humeur-amour` (nuits
+  d'une personne). Les icônes encore à dessiner pour les stats : docs/ICONES-A-DESSINER.md, partie 3.
+- cours-auto (« Revenir au cours automatique » d'une rivière, fiche d'un lieu sur la carte), reçue seule après la
+  commande n° 3.
+- Commande n° 4 (LISEZMOI de la personne, 42 icônes, v0.14.1) : stat-reves-notes, stat-chaine (en bref Rêves) ;
+  type-* (DREAM_TYPES : cauchemar, mauvais, recurrent, faux-reveil, paralysie, premonitoire, reve-dans-reve,
+  demi-sommeil) ; sieste (tuile Siestes, Rêves de sieste des Croisées, siestes dans les listes — remplace le soleil de
+  la météo) ; croise-nuit-reve, croise-delai, croise-lucide-reveil, croise-humeur-gardee, croise-energie (en bref
+  Croisées) ; nouveau-lieu, reve-avec-lieu, le-plus (aussi « La plus présente »), le-plus-loin (en bref Lieux) ;
+  chez-moi (centre de la cible + rôle), ancien-chez-moi, lieu-regulier, de-passage (« Dans ta vie » d'un lieu,
+  `ROLE_IMG`) ; stat-reves-avec, stat-part, stat-rang, stat-premiere-fois, stat-derniere-fois, stat-rythme (en bref
+  des deux fiches) ; nouvelle-personne, reve-avec-quelquun, par-reve (en bref Personnes) ; lien-* (« Dans ta vie »
+  d'une personne, `LINK_IMG`) ; filtres (bouton des listes Lieux / Personnes). **etiquette-basique : reçue mais pas
+  encore placée** (à demander à la personne : où la mettre).
+- Encore standard : dessin de carte « place » (game-icons n'en a pas).
 - **Dessins des personnes** (game-icons, préparés en v0.14.0) : catalogue à part `scripts/person-icon-catalog.json`
   (~107 dessins, catégories Personnes · Métiers et rôles · Fantastique · Animaux, libellés et mots-clés FR), généré
   dans `PERSON_ICONS` (icons.generated.ts) ; `getPersonIcon`, `personIconXml`, `searchPersonIcons` dans
@@ -455,14 +476,15 @@ site/                     page de présentation (GitHub Pages) + politique de co
     textes / points posés par-dessus avec leur taille), `StageText`, `StageDot`, `KindDot`, `KindMark`, `KIND_COLORS`
     (réel orangé #e8a96c plein, imaginaire mauve #ab9ae8 en anneau, véhicule vert #7fc7a8 en losange) ; Legend + trait /
     losange (kit.tsx). Les bulles = `BubbleMatrix` de l'onglet Rêves (même composant que la maquette).
-  - Ordre (mosaïque comme les autres onglets) : 6 chiffres clés (3 par rangée), puis les lieux qui reviennent
+  - Ordre (mosaïque comme les autres onglets) : 6 chiffres clés (**sur une seule ligne**, demande de la personne), puis les lieux qui reviennent
     (classement, barre rayée = imaginaire), le monde réel (cible des distances, « chez toi » au choix parmi les vrais
     lieux, par défaut le plus rêvé ; retenu le temps de la session — à enregistrer quand la fiche aura « Dans ta vie »),
     explorer (carte de quête, 4 par rangée, regroupé par semaine / mois / trimestre au-delà de 12), les lieux qui vont
     ensemble (constellation en ellipse), l'humeur (podium, ≥ 3 rêves avec humeur), lucidité et clarté (nuage),
     le réveil (papillon : humeur / énergie au réveil de la nuit liée), les émotions (fleurs, 6 émotions), les couleurs
     (nuancier), genre / type / météo / moment / étiquettes (bulles). Sur « Tout », pas de « ✦ nouveau » dans le classement.
-  - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette). Liste : dessin du lieu teinté avec
+  - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette), **mais la barre du haut (onglets,
+    période) reste à 1280 px, à la même place que dans les autres onglets** (demande de la personne). Liste : dessin du lieu teinté avec
     `KIND_COLORS`.
 - **Lieux — fiche d'un lieu : faite (v0.14.0)** d'après la page validée « Fiche d'un lieu » (même canevas, composants
   `project/Fiche.dc.html` + `project/Valide-Fiche-Lieu.dc.html`). Écran : `src/ui/stats/PlaceSheetModules.tsx`
@@ -478,7 +500,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   d'emplacement de la nouvelle nature repartent de zéro, comme pour un nouveau lieu (demande de la personne).
 - **Personnes — « Tout » : fait (v0.14.0)** d'après « Personnes · page validée (« Tout ») — DA de Sommeil » (même
   canevas, composant `project/Personnes.dc.html`, modules choisis : liste `FIN`). Écran : `src/ui/stats/PersonModules.tsx`
-  (`PeopleAllPage`) ; calculs : `src/stats/personStats.ts` (+ tests). Ordre : 6 chiffres clés (3 par rangée), puis la
+  (`PeopleAllPage`) ; calculs : `src/stats/personStats.ts` (+ tests). Ordre : 6 chiffres clés (sur une ligne), puis la
   mosaïque : qui revient le plus (hémicycle + 6 premiers), vraies et imaginaires (dans le temps ; quelle différence =
   haltères), nouveaux visages et retours (frise : retour = 2 mois ou plus de silence), qui apparaît avec qui
   (constellation), humeur (podium), lucidité et clarté (nuage, médaillons), réveil (papillon), émotions (fleurs),
@@ -502,7 +524,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
 - Liste (PC : colonne de 330 px à gauche, qui défile seule ; téléphone : plein écran, la fiche s'ouvre en plein écran
   avec « ‹ Tous les lieux ») : **du plus rêvé au moins rêvé sur la période ; à égalité, le dernier rêvé au-dessus**
-  (`sortRows`). Recherche sans accents + bouton filtres (Ionicons `options-outline`, pas d'icône dessinée) : Montrer
+  (`sortRows`). Recherche sans accents + bouton filtres (icône dessinée `filtres`) : Montrer
   Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
   sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
   lilas = imaginaire, or = véhicule). « Tout » en haut de la liste.
@@ -655,7 +677,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes,
+- [x] v0.14.0 : liste des onglets Lieux et Personnes,
   Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout » et fiche
   d'une personne (format v14 : `people.link`), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
   recherche des lieux / personnes dans le formulaire + garde-fou contre les doublons, format v12 (`people.icon`,

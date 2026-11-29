@@ -239,14 +239,14 @@ export const TIME_CHOICES: EmojiOption[] = ['aube', 'midi', 'crepuscule', 'nuit'
 
 /** Types de rêve. */
 export const DREAM_TYPES: EmojiOption[] = [
-  { id: 'cauchemar', emoji: '😱', label: 'Cauchemar' },
-  { id: 'mauvais', emoji: '😟', label: 'Mauvais rêve' },
-  { id: 'recurrent', emoji: '🔁', label: 'Récurrent' },
-  { id: 'faux-reveil', emoji: '⏰', label: 'Faux réveil' },
-  { id: 'paralysie', emoji: '🛏️', label: 'Paralysie du sommeil' },
-  { id: 'premonitoire', emoji: '🔮', label: 'Prémonitoire' },
-  { id: 'reve-dans-reve', emoji: '🪆', label: 'Rêve dans le rêve' },
-  { id: 'demi-sommeil', emoji: '😪', label: 'Demi-sommeil' },
+  { id: 'cauchemar', emoji: '😱', label: 'Cauchemar', image: 'type-cauchemar' },
+  { id: 'mauvais', emoji: '😟', label: 'Mauvais rêve', image: 'type-mauvais' },
+  { id: 'recurrent', emoji: '🔁', label: 'Récurrent', image: 'type-recurrent' },
+  { id: 'faux-reveil', emoji: '⏰', label: 'Faux réveil', image: 'type-faux-reveil' },
+  { id: 'paralysie', emoji: '🛏️', label: 'Paralysie du sommeil', image: 'type-paralysie' },
+  { id: 'premonitoire', emoji: '🔮', label: 'Prémonitoire', image: 'type-premonitoire' },
+  { id: 'reve-dans-reve', emoji: '🪆', label: 'Rêve dans le rêve', image: 'type-reve-dans-reve' },
+  { id: 'demi-sommeil', emoji: '😪', label: 'Demi-sommeil', image: 'type-demi-sommeil' },
 ];
 
 /** Émotions ressenties. */

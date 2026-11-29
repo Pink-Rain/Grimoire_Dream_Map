@@ -113,7 +113,7 @@ export function SleepKpis() {
     { title: 'ÉNERGIE AU RÉVEIL', value: el !== null ? ENERGY_LABELS[el - 1] : '—', image: el !== null ? `energie-${el}` : undefined, sub: cmp(t.avgEnergy, p?.avgEnergy, fmt1, true) },
     { title: 'COUCHER MOYEN', value: t.avgBed !== null ? clock(t.avgBed) : '—', image: 'coucher', sub: { text: t.sdBed !== null ? `régularité ± ${Math.round(t.sdBed)} min` : '', color: colors.faint } },
     { title: 'RÉVEILS PAR NUIT', value: t.avgWakes !== null ? fmt1(t.avgWakes) : '—', image: 'reveil', sub: cmp(t.avgWakes, p?.avgWakes, fmt1, false) },
-    { title: 'SIESTES', value: String(t.naps), sub: { text: plural(t.nights, 'nuit notée', 'nuits notées'), color: colors.faint } },
+    { title: 'SIESTES', value: String(t.naps), image: 'sieste', sub: { text: plural(t.nights, 'nuit notée', 'nuits notées'), color: colors.faint } },
   ];
   return (
     <View style={styles.kpis} testID="sleep-kpis">

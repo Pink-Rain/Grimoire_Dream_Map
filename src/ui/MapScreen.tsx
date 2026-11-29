@@ -146,7 +146,7 @@ export function MapScreen(props: {
               Touche la carte pour poser les points {place.kind === 'vehicle' ? 'du trajet' : 'du cours'} ({draw.points.length} point{draw.points.length > 1 ? 's' : ''}).
             </Txt>
             <View style={styles.actions}>
-              <Tool icon="arrow-undo-outline" label="Retirer le dernier point" onPress={() => setDraw({ ...draw, points: draw.points.slice(0, -1) })} testID="route-undo" />
+              <Tool image="retirer-point" label="Retirer le dernier point" onPress={() => setDraw({ ...draw, points: draw.points.slice(0, -1) })} testID="route-undo" />
               <Tool image="supprimer" label="Tout effacer" onPress={() => setDraw({ ...draw, points: [] })} testID="route-clear" />
               <Tool image="fermer" label="Annuler" onPress={() => setDraw(null)} testID="route-cancel" />
               <Button
@@ -176,13 +176,13 @@ export function MapScreen(props: {
               <Tool image="glisser" label={dragId === place.id ? 'Terminer le déplacement' : 'Déplacer (glisser sur la carte)'} active={dragId === place.id} onPress={() => setDragId(dragId === place.id ? null : place.id)} testID="place-drag" />
             )}
             {place.kind === 'vehicle' && (
-              <Tool icon="brush-outline" label="Dessiner le trajet" onPress={() => setDraw({ id: place.id, points: place.route?.points ?? [] })} testID="route-draw-start" />
+              <Tool image="dessiner-trajet" label="Dessiner le trajet" onPress={() => setDraw({ id: place.id, points: place.route?.points ?? [] })} testID="route-draw-start" />
             )}
             {place.terrain === 'water' && place.river && (
-              <Tool icon="brush-outline" label="Dessiner le cours de la rivière à la main" onPress={() => setDraw({ id: place.id, points: place.river?.points ?? [] })} testID="river-draw-start" />
+              <Tool image="dessiner-riviere" label="Dessiner le cours de la rivière à la main" onPress={() => setDraw({ id: place.id, points: place.river?.points ?? [] })} testID="river-draw-start" />
             )}
             {place.terrain === 'water' && !!place.river?.points?.length && (
-              <Tool icon="sparkles-outline" label="Revenir au cours automatique" onPress={() => appStore.save('places', place.id, { river: { ...place.river, points: undefined } })} testID="river-auto" />
+              <Tool image="cours-auto" label="Revenir au cours automatique" onPress={() => appStore.save('places', place.id, { river: { ...place.river, points: undefined } })} testID="river-auto" />
             )}
             {usage?.deletable && <Tool image="supprimer" label={place.kind === 'vehicle' ? 'Supprimer ce véhicule' : 'Supprimer ce lieu'} onPress={removePlace} testID="place-remove" />}
           </View>

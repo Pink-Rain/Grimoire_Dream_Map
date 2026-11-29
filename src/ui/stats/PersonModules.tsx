@@ -16,6 +16,7 @@ import { LUCIDITY_SHORT, type SDream } from '../../stats/dreamStats';
 import { addDays, dayMs, MONTHS_SHORT, previousName, type DateRange, type PeriodKind } from '../../stats/periods';
 import { faceEvents, kindDiff, kindShares, nightQuad, personKpis, personStats, prepPeople, RETURN_DAYS } from '../../stats/personStats';
 import { bucketsOf, DAY, few, prepPlaceDreams, type PDream, type PPlace, type PStat } from '../../stats/placeStats';
+import { AppIcon, type AppIconName } from '../AppIcon';
 import { Txt, type PressState } from '../components';
 import { CLARITY_LEVELS, colors, fonts, MOOD_GRID, SLEEP_QUALITY, WAKE_ENERGY } from '../theme';
 import { GOLD, KIND_COLORS, Stage, StageDot, StageText } from './charts';
@@ -73,22 +74,25 @@ function PersonKpis(props: { people: Map<string, PPlace> }) {
     if (Math.abs(d) < (mode === 'pct' ? 0.01 : mode === 'dec' ? 0.05 : 0.5)) return { text: `= vs ${pn}`, color: MUTE };
     return { text: `${d > 0 ? '▲' : '▼'} ${mode === 'pct' ? `${Math.round(Math.abs(d) * 100)} pts` : mode === 'dec' ? fmt1(Math.abs(d)) : Math.round(Math.abs(d))} vs ${pn}`, color: d > 0 ? GREEN : ROSE };
   };
-  const tiles: { title: string; value: string; sub: { text: string; color: string } | null }[] = [
-    { title: 'PERSONNES CROISÉES', value: String(k.met), sub: dl(k.met, k.prevMet) },
-    { title: 'NOUVELLES', value: String(k.news), sub: dl(k.news, k.prevNews) ?? { text: 'jamais vues avant', color: MUTE } },
-    { title: 'RÊVES AVEC QUELQU’UN', value: pct(k.withAny), sub: dl(k.withAny, k.prevWithAny, 'pct') },
-    { title: 'IMAGINAIRES', value: pct(k.imagShare), sub: dl(k.imagShare, k.prevImagShare, 'pct') },
-    { title: 'LA PLUS PRÉSENTE', value: k.top ? short(k.top.e.name, 22) : '—', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
-    { title: 'PAR RÊVE', value: fmt1(k.perDream), sub: dl(k.perDream, k.prevPerDream, 'dec') ?? { text: 'personnes en moyenne', color: MUTE } },
+  const tiles: { title: string; value: string; image?: AppIconName; sub: { text: string; color: string } | null }[] = [
+    { title: 'PERSONNES CROISÉES', value: String(k.met), image: 'compte-personnes', sub: dl(k.met, k.prevMet) },
+    { title: 'NOUVELLES', value: String(k.news), image: 'nouvelle-personne', sub: dl(k.news, k.prevNews) ?? { text: 'jamais vues avant', color: MUTE } },
+    { title: 'RÊVES AVEC QUELQU’UN', value: pct(k.withAny), image: 'reve-avec-quelquun', sub: dl(k.withAny, k.prevWithAny, 'pct') },
+    { title: 'IMAGINAIRES', value: pct(k.imagShare), image: 'imaginaire', sub: dl(k.imagShare, k.prevImagShare, 'pct') },
+    { title: 'LA PLUS PRÉSENTE', value: k.top ? short(k.top.e.name, 22) : '—', image: 'le-plus', sub: k.top ? { text: plural(k.top.n, 'rêve', 'rêves'), color: MUTE } : null },
+    { title: 'PAR RÊVE', value: fmt1(k.perDream), image: 'par-reve', sub: dl(k.perDream, k.prevPerDream, 'dec') ?? { text: 'personnes en moyenne', color: MUTE } },
   ];
   return (
     <View style={styles.kpis} testID="people-kpis">
       {tiles.map((t) => (
-        <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '30%' }]}>
+        <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '14%' }]}>
           <SmallCaps>{t.title}</SmallCaps>
-          <Text style={[styles.kpiValue, t.value.length > 12 && { fontSize: 22, lineHeight: 28 }]} numberOfLines={2}>
-            {t.value}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {!!t.image && <AppIcon name={t.image} size={32} />}
+            <Text style={[styles.kpiValue, { flexShrink: 1 }, t.value.length > 12 && { fontSize: 22, lineHeight: 28 }]} numberOfLines={2}>
+              {t.value}
+            </Text>
+          </View>
           {!!t.sub?.text && (
             <Txt size={14} style={{ color: t.sub.color }}>
               {t.sub.text}
@@ -612,7 +616,7 @@ export function PeopleAllPage(props: {
 
 const styles = StyleSheet.create({
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  kpi: { flexGrow: 1, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft, gap: 6 },
+  kpi: { flexGrow: 1, flexShrink: 1, minWidth: 0, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft, gap: 6 },
   kpiValue: { color: colors.text, fontFamily: fonts.display, fontSize: 30, lineHeight: 34 },
   cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { flexGrow: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft },

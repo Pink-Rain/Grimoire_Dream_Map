@@ -125,7 +125,7 @@ function PlaceRow(props: { place: Place; onEdit: () => void; onRemove: () => voi
           </Txt>
         </View>
       </Pressable>
-      {props.onShow && <IconButton icon="map-outline" label={`Voir ${p.name} sur la carte`} color={colors.faint} onPress={props.onShow} />}
+      {props.onShow && <IconButton image="voir-lieu-carte" label={`Voir ${p.name} sur la carte`} color={colors.faint} onPress={props.onShow} />}
       <IconButton image="retirer" size={18} label={`Retirer ${p.name} du rêve`} onPress={props.onRemove} />
     </View>
   );
