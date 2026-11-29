@@ -209,7 +209,8 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
       {isEnt ? (
         <View style={{ flex: 1, paddingHorizontal: pad, paddingTop: 16, alignItems: 'center' }}>
           <View style={{ width: '100%', maxWidth: 1600, gap: 18, flex: 1, minHeight: 0 }}>
-            {bar}
+            {/* La barre (onglets, période) reste à la même place que dans les autres onglets (1280 px, centrée). */}
+            <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center' }}>{bar}</View>
             {width === 0 ? null : (
               <Ctx.Provider value={ctx}>
                 <EntityTab

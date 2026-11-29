@@ -455,14 +455,15 @@ site/                     page de présentation (GitHub Pages) + politique de co
     textes / points posés par-dessus avec leur taille), `StageText`, `StageDot`, `KindDot`, `KindMark`, `KIND_COLORS`
     (réel orangé #e8a96c plein, imaginaire mauve #ab9ae8 en anneau, véhicule vert #7fc7a8 en losange) ; Legend + trait /
     losange (kit.tsx). Les bulles = `BubbleMatrix` de l'onglet Rêves (même composant que la maquette).
-  - Ordre (mosaïque comme les autres onglets) : 6 chiffres clés (3 par rangée), puis les lieux qui reviennent
+  - Ordre (mosaïque comme les autres onglets) : 6 chiffres clés (**sur une seule ligne**, demande de la personne), puis les lieux qui reviennent
     (classement, barre rayée = imaginaire), le monde réel (cible des distances, « chez toi » au choix parmi les vrais
     lieux, par défaut le plus rêvé ; retenu le temps de la session — à enregistrer quand la fiche aura « Dans ta vie »),
     explorer (carte de quête, 4 par rangée, regroupé par semaine / mois / trimestre au-delà de 12), les lieux qui vont
     ensemble (constellation en ellipse), l'humeur (podium, ≥ 3 rêves avec humeur), lucidité et clarté (nuage),
     le réveil (papillon : humeur / énergie au réveil de la nuit liée), les émotions (fleurs, 6 émotions), les couleurs
     (nuancier), genre / type / météo / moment / étiquettes (bulles). Sur « Tout », pas de « ✦ nouveau » dans le classement.
-  - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette). Liste : dessin du lieu teinté avec
+  - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette), **mais la barre du haut (onglets,
+    période) reste à 1280 px, à la même place que dans les autres onglets** (demande de la personne). Liste : dessin du lieu teinté avec
     `KIND_COLORS`.
 - **Lieux — fiche d'un lieu : faite (v0.14.0)** d'après la page validée « Fiche d'un lieu » (même canevas, composants
   `project/Fiche.dc.html` + `project/Valide-Fiche-Lieu.dc.html`). Écran : `src/ui/stats/PlaceSheetModules.tsx`
@@ -478,7 +479,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   d'emplacement de la nouvelle nature repartent de zéro, comme pour un nouveau lieu (demande de la personne).
 - **Personnes — « Tout » : fait (v0.14.0)** d'après « Personnes · page validée (« Tout ») — DA de Sommeil » (même
   canevas, composant `project/Personnes.dc.html`, modules choisis : liste `FIN`). Écran : `src/ui/stats/PersonModules.tsx`
-  (`PeopleAllPage`) ; calculs : `src/stats/personStats.ts` (+ tests). Ordre : 6 chiffres clés (3 par rangée), puis la
+  (`PeopleAllPage`) ; calculs : `src/stats/personStats.ts` (+ tests). Ordre : 6 chiffres clés (sur une ligne), puis la
   mosaïque : qui revient le plus (hémicycle + 6 premiers), vraies et imaginaires (dans le temps ; quelle différence =
   haltères), nouveaux visages et retours (frise : retour = 2 mois ou plus de silence), qui apparaît avec qui
   (constellation), humeur (podium), lucidité et clarté (nuage, médaillons), réveil (papillon), émotions (fleurs),

@@ -164,7 +164,7 @@ function PlaceKpis() {
   return (
     <View style={styles.kpis} testID="places-kpis">
       {tiles.map((t) => (
-        <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '30%' }]}>
+        <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '14%' }]}>
           <SmallCaps>{t.title}</SmallCaps>
           <Text style={[styles.kpiValue, t.value.length > 12 && { fontSize: 21 }]} numberOfLines={2}>
             {t.value}
@@ -939,7 +939,7 @@ export function PlacesAllPage(props: {
 
 const styles = StyleSheet.create({
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  kpi: { flexGrow: 1, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft, gap: 6 },
+  kpi: { flexGrow: 1, flexShrink: 1, minWidth: 0, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft, gap: 6 },
   kpiValue: { color: colors.text, fontFamily: fonts.display, fontSize: 30, lineHeight: 34 },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 8, paddingVertical: 1 },
   rankName: { width: 210, flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 0 },
