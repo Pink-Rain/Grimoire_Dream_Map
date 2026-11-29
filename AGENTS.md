@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **12**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **13**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -99,6 +99,11 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 - v12 : `people.icon` (nom d'un dessin du catalogue des personnes `PERSON_ICONS`, absent / null = initiale dans un
   rond). **Terrain préparé seulement** (v0.14.0) : rien dans l'app ne permet encore de le choisir — la personne
   décidera où (fiches des personnes à venir). Affiché par `EntityMark` (liste des stats) s'il existe.
+- v13 : `places.role` ('home' | 'old' | 'regular' | 'passage', absent = passage) = « Dans ta vie » d'un vrai lieu
+  (fiche du lieu, statistiques). Un seul 'home' : en choisir un autre fait passer l'ancien en 'old'. « Chez toi » des
+  statistiques (centre des distances) = le 'home', sinon le choix de la cible de « Tout », sinon le plus rêvé
+  (`homeOf`, placeStats.ts). `places.stainColor` (#rrggbb | null) = couleur fixée de la tache de la carte (sinon les
+  couleurs des rêves ; `useMapPlaces`). (v0.14.0)
 
 ## Architecture
 
@@ -456,8 +461,18 @@ site/                     page de présentation (GitHub Pages) + politique de co
     (nuancier), genre / type / météo / moment / étiquettes (bulles). Sur « Tout », pas de « ✦ nouveau » dans le classement.
   - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette). Liste : dessin du lieu teinté avec
     `KIND_COLORS`.
-- **Lieux — fiche d'un lieu : la personne la refait** (sa page validée a gardé les anciens dessins « fil de fer ») :
-  « Bientôt » en attendant.
+- **Lieux — fiche d'un lieu : faite (v0.14.0)** d'après la page validée « Fiche d'un lieu » (même canevas, composants
+  `project/Fiche.dc.html` + `project/Valide-Fiche-Lieu.dc.html`). Écran : `src/ui/stats/PlaceSheetModules.tsx`
+  (`PlaceSheetPage`) ; calculs : fin de `src/stats/placeStats.ts` (`sheetKpis`, `measure`, `ratioList`, `sheetWords`,
+  `peopleAt`, `neighboursOf`, `recipeOf`, tests). Ordre choisi par la personne : « En bref » (6 tuiles sur une ligne),
+  la carte postale (sans cadre ni titre ; « ✎ Modifier » ouvre les réglages : nature, terre ou eau, taille 13 crans,
+  dans ta vie, adresse / trajet / où « Changer », tache Automatique + couleurs ; le nom se change sur place), puis la
+  mosaïque : visites (spirale : un tour = semaine / mois / année du 1er janvier), climat (empreinte, ce lieu vs tous
+  les rêves), ce que tu y ressens (nuage de mots), qui tu y croises (orbite), lieux voisins (constellation), sa place
+  dans ton monde (vrai lieu : poupées russes = `placeAncestry` ; imaginaire : fil d'Ariane + boussole depuis chez toi ;
+  véhicule : ses ports), les nuits qui y mènent (recette), ses rêves (6 cartes + « Tout voir »).
+  **Changer la nature** (réel / imaginaire / véhicule) rouvre `PlaceEditor` avec `changeMode` : les choix
+  d'emplacement de la nouvelle nature repartent de zéro, comme pour un nouveau lieu (demande de la personne).
 - Calculs de la liste : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les
   deux onglets marchent pareil). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des autres
   onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
@@ -617,7 +632,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes,
-  Lieux « Tout » (fiche et Personnes à venir), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
+  Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout », taches de couleur toujours coupées à la côte, pas de tache sans couleur,
   recherche des lieux / personnes dans le formulaire + garde-fou contre les doublons, format v12 (`people.icon`,
   préparé).
 - [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.

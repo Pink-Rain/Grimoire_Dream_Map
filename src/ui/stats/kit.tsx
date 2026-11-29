@@ -124,6 +124,8 @@ export interface LegendItem {
   dia?: boolean;
   line?: 'solid' | 'dashed';
   lineW?: number;
+  /** Petite bande de plusieurs couleurs (ex. couleur = humeur). */
+  colors?: string[];
 }
 export function Legend(props: { items: LegendItem[] }) {
   return (
@@ -132,7 +134,13 @@ export function Legend(props: { items: LegendItem[] }) {
         <View key={i} style={styles.legendItem}>
           {it.image ? (
             <AppIcon name={it.image as AppIconName} size={22} />
-          ) : it.line ? (
+          ) : it.colors ? (
+            <View style={{ flexDirection: 'row', width: 30, height: 12, borderRadius: 6, overflow: 'hidden' }}>
+              {it.colors.map((c) => (
+                <View key={c} style={{ flex: 1, backgroundColor: c }} />
+              ))}
+            </View>
+          ) : !it.color ? null : it.line ? (
             <View style={{ width: 22, height: 0, borderTopWidth: it.lineW ?? 2, borderStyle: it.line, borderColor: it.color }} />
           ) : it.dia ? (
             <View style={{ width: 10, height: 10, marginHorizontal: 2, backgroundColor: it.color, borderRadius: 2, transform: [{ rotate: '45deg' }] }} />

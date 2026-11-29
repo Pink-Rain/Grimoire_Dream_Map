@@ -14,6 +14,7 @@ export type PlaceKind = 'real' | 'imag' | 'veh';
 /** Un rêve prêt pour les calculs des lieux (avec ce qu'on sait de sa nuit). */
 export interface PDream {
   id: string;
+  title: string;
   date: string;
   /** Jour du rêve en millisecondes (minuit UTC). */
   t: number;
@@ -28,9 +29,15 @@ export interface PDream {
   tags: string[];
   colors: string[];
   places: string[];
-  /** Nuit liée : humeur et énergie au réveil. */
+  people: string[];
+  /** Nuit liée (sinon : rien de ce qui suit). */
+  night: boolean;
+  /** Nuit liée : humeur et énergie au réveil, qualité, facteurs de la veille, où tu as dormi. */
   wakeMood: number | null;
   energy: number | null;
+  quality: number | null;
+  factors: string[];
+  sleepPlaces: string[];
 }
 
 export interface PPlace {
@@ -64,6 +71,7 @@ export function prepPlaceDreams(dreams: SDream[], nights: XNight[]): PDream[] {
     const x = night.get(d.id);
     return {
       id: d.id,
+      title: d.title,
       date: d.date,
       t: dayMs(d.date),
       mood: d.mood,
@@ -77,8 +85,13 @@ export function prepPlaceDreams(dreams: SDream[], nights: XNight[]): PDream[] {
       tags: d.tags,
       colors: d.colors,
       places: [...new Set(d.placeIds)],
+      people: [...new Set(d.peopleIds)],
+      night: !!x,
       wakeMood: x?.s.mood ?? null,
       energy: x?.s.energy ?? null,
+      quality: x?.s.quality ?? null,
+      factors: x?.s.factors ?? [],
+      sleepPlaces: x?.s.places ?? [],
     };
   });
 }
@@ -92,6 +105,20 @@ export function distBearing(from: { lat: number; lon: number }, to: { lat: numbe
   const y = Math.sin(dLon) * Math.cos(rad(to.lat));
   const x = Math.cos(rad(from.lat)) * Math.sin(rad(to.lat)) - Math.sin(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.cos(dLon);
   return { km, bearing: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360 };
+}
+
+/**
+ * « Chez toi » : le vrai lieu marqué « Chez moi » dans sa fiche (v13, `role`), sinon `chosen` (choisi dans la cible de
+ * « Tout »), sinon le plus rêvé. Les « chez toi » proposés : chez moi + anciens chez moi s'il y en a, sinon tous les
+ * vrais lieux.
+ */
+export function homeOf(raw: Place[], places: Map<string, PPlace>, chosen?: string | null): { home: PPlace | null; options: PPlace[] } {
+  const cands = homeCandidates(places);
+  const role = new Map(raw.filter((p) => !p.deleted).map((p) => [p.id, p.role]));
+  const marked = cands.filter((e) => role.get(e.id) === 'home' || role.get(e.id) === 'old').sort((a, b) => Number(role.get(b.id) === 'home') - Number(role.get(a.id) === 'home'));
+  const options = marked.length ? marked : cands;
+  const home = options.find((e) => e.id === chosen) ?? options[0] ?? null;
+  return { home, options };
 }
 
 /** Lieux prêts pour les calculs ; distances des vrais lieux depuis `homeId` (un vrai lieu choisi comme « chez toi »). */
@@ -329,3 +356,121 @@ export function placeCross(st: PStat[], cur: PDream[], get: (d: PDream) => strin
   };
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// La fiche d'un lieu (maquette « Fiche d'un lieu » validée par la personne)
+// ---------------------------------------------------------------------------------------------
+
+export const DAY = 86400000;
+
+/** Rêves de ce lieu. */
+export const dreamsAt = (ds: PDream[], id: string) => ds.filter((d) => d.places.includes(id));
+
+/** Écarts (en jours) entre deux rêves de suite dans ce lieu, toutes périodes. */
+export function gapsOf(dates: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < dates.length; i++) out.push(Math.round((dates[i] - dates[i - 1]) / DAY));
+  return out;
+}
+
+export interface SheetKpis {
+  n: number;
+  prevN: number | null;
+  share: number | null;
+  total: number;
+  /** Rang parmi les lieux rêvés de la période (1 = le plus rêvé), null s'il n'y est pas. */
+  rank: number | null;
+  ranked: number;
+  first: number | null;
+  last: number | null;
+  /** Écart moyen et plus long silence (jours) ; null si rêvé une seule fois. */
+  meanGap: number | null;
+  maxGap: number | null;
+}
+
+export function sheetKpis(e: PPlace, cur: PDream[], prev: PDream[] | null, places: Map<string, PPlace>): SheetKpis {
+  const n = dreamsAt(cur, e.id).length;
+  const st = placeStats(cur, places);
+  const i = st.findIndex((x) => x.e.id === e.id);
+  const g = gapsOf(e.dates);
+  return {
+    n,
+    prevN: prev ? dreamsAt(prev, e.id).length : null,
+    share: cur.length ? n / cur.length : null,
+    total: cur.length,
+    rank: i >= 0 ? i + 1 : null,
+    ranked: st.length,
+    first: e.first,
+    last: e.last,
+    meanGap: g.length ? Math.max(1, Math.round(avgOf(g)!)) : null,
+    maxGap: g.length ? Math.max(...g) : null,
+  };
+}
+
+/** Les mesures de l'empreinte (« Son climat ») : de 0 (bas) à 1 (haut). */
+export type MeasKey = 'mood' | 'lucid' | 'clarity' | 'wakeMood' | 'energy' | 'quality';
+export const MEAS_KEYS: MeasKey[] = ['mood', 'lucid', 'clarity', 'wakeMood', 'energy', 'quality'];
+export const MEAS: Record<MeasKey, { get: (d: PDream) => number | null; lo: number; hi: number }> = {
+  mood: { get: (d) => d.mood, lo: 0, hi: 5 },
+  // La lucidité est rare : 2,5 en moyenne remplit déjà l'axe.
+  lucid: { get: (d) => d.lucid, lo: 0, hi: 2.5 },
+  clarity: { get: (d) => d.clarity, lo: 1, hi: 5 },
+  wakeMood: { get: (d) => d.wakeMood, lo: 0, hi: 5 },
+  energy: { get: (d) => d.energy, lo: 1, hi: 5 },
+  quality: { get: (d) => d.quality, lo: 1, hi: 5 },
+};
+
+/** Moyenne d'une mesure (null si rien de noté) et sa place de 0 à 1. */
+export function measure(k: MeasKey, ds: PDream[]): { avg: number; norm: number } | null {
+  const a = avgOf(ds.map(MEAS[k].get));
+  if (a === null) return null;
+  const M = MEAS[k];
+  return { avg: a, norm: Math.max(0, Math.min(1, (a - M.lo) / (M.hi - M.lo))) };
+}
+
+/** Ce qui revient ici, comparé à l'ensemble : n = rêves d'ici, r = part ici / part partout (1 = comme ailleurs). */
+export function ratioList(here: PDream[], cur: PDream[], get: (d: PDream) => string[]): { k: string; n: number; r: number }[] {
+  const h = new Map<string, number>();
+  const g = new Map<string, number>();
+  here.forEach((d) => new Set(get(d)).forEach((x) => h.set(x, (h.get(x) ?? 0) + 1)));
+  cur.forEach((d) => new Set(get(d)).forEach((x) => g.set(x, (g.get(x) ?? 0) + 1)));
+  return [...h.entries()]
+    .map(([k, n]) => ({ k, n, r: here.length && cur.length && g.get(k) ? n / here.length / (g.get(k)! / cur.length) : 0 }))
+    .sort((a, b) => b.n - a.n || b.r - a.r || a.k.localeCompare(b.k));
+}
+
+export type WordKind = 'emo' | 'tags' | 'genre';
+/** Le nuage de mots : émotions, étiquettes, genres et types des rêves d'ici. */
+export function sheetWords(here: PDream[], cur: PDream[], show: 'all' | WordKind): { w: string; kind: WordKind; n: number; r: number }[] {
+  const out: { w: string; kind: WordKind; n: number; r: number }[] = [];
+  const add = (kind: WordKind, get: (d: PDream) => string[]) => ratioList(here, cur, get).forEach((x) => out.push({ w: x.k, kind, n: x.n, r: x.r }));
+  if (show === 'all' || show === 'emo') add('emo', (d) => d.emos);
+  if (show === 'all' || show === 'tags') add('tags', (d) => d.tags);
+  if (show === 'all' || show === 'genre') add('genre', (d) => [...d.genres, ...d.types]);
+  return out;
+}
+
+/** Les personnes croisées ici (les plus souvent d'abord). */
+export const peopleAt = (here: PDream[], cur: PDream[]) => ratioList(here, cur, (d) => d.people);
+
+/** Les lieux des mêmes rêves (sauf lui-même). */
+export const neighboursOf = (id: string, here: PDream[], cur: PDream[]) => ratioList(here, cur, (d) => d.places.filter((x) => x !== id));
+
+/**
+ * « Pour rêver de ce lieu » : les facteurs de la veille qui reviennent plus souvent avant ses rêves (au moins 2 nuits,
+ * ×1,2), le lieu où tu dormais le plus souvent, la qualité moyenne de ces nuits. Seulement les rêves liés à une nuit.
+ */
+export function recipeOf(here: PDream[], cur: PDream[]) {
+  const hn = here.filter((d) => d.night);
+  const cn = cur.filter((d) => d.night);
+  return {
+    nights: hn.length,
+    facts: ratioList(hn, cn, (d) => d.factors)
+      .filter((x) => x.n >= 2 && x.r >= 1.2)
+      .sort((a, b) => b.r - a.r || b.n - a.n)
+      .slice(0, 3),
+    sleepPlace: ratioList(hn, cn, (d) => d.sleepPlaces)[0] ?? null,
+    quality: avgOf(hn.map((d) => d.quality)),
+    oneIn: here.length ? Math.max(1, Math.round(cur.length / here.length)) : null,
+  };
+}

@@ -146,6 +146,11 @@ export function PlaceEditor(props: {
   /** Nouveau lieu : ce qu'on a tapé dans la recherche du formulaire (nom, ou recherche d'un vrai lieu). */
   initialName?: string;
   contextPlaceIds?: string[];
+  /**
+   * Lieu existant dont on change la nature (fiche du lieu, statistiques) : le formulaire passe dans ce mode et
+   * repropose les choix d'emplacement, comme pour un nouveau lieu (recherche du vrai lieu, position, trajet).
+   */
+  changeMode?: Mode;
   onClose: () => void;
   onSaved?: (id: string) => void;
   onDeleted?: (id: string) => void;
@@ -183,21 +188,24 @@ export function PlaceEditor(props: {
   useEffect(() => {
     if (!props.visible) return;
     const p = props.placeId ? appStore.get('places', props.placeId) : undefined;
-    const m: Mode = p ? (p.kind === 'vehicle' ? 'vehicle' : p.real ? 'real' : 'dream') : props.initialMode ?? 'real';
+    const was: Mode | null = p ? (p.kind === 'vehicle' ? 'vehicle' : p.real ? 'real' : 'dream') : null;
+    const m: Mode = (p && props.changeMode) || was || props.initialMode || 'real';
+    // Changement de nature : les choix d'emplacement de la nouvelle nature repartent de zéro.
+    const fresh = !p || m !== was;
     setMode(m);
     setName(p?.name ?? '');
     setIcon(p?.icon ?? (m === 'vehicle' ? 'sailboat' : m === 'dream' ? 'wood-cabin' : 'house'));
     setSize(p?.size ?? (m === 'vehicle' ? 2 : 3));
-    setGeo(p?.real && p.lat !== undefined && p.lon !== undefined ? { name: p.name, address: p.address ?? '', lat: p.lat, lon: p.lon } : null);
-    setQuery(!p && m === 'real' ? (props.initialName ?? '') : '');
+    setGeo(!fresh && p?.real && p.lat !== undefined && p.lon !== undefined ? { name: p.name, address: p.address ?? '', lat: p.lat, lon: p.lon } : null);
+    setQuery(fresh && m === 'real' ? (p?.name ?? props.initialName ?? '') : '');
     if (!p && m !== 'real' && props.initialName) setName(props.initialName);
     setResults([]);
     setSearchError(null);
-    setPlacement(p?.relation ? 'relative' : p ? 'free' : 'relative');
-    setDir(p?.relation?.dir ?? 'north');
-    setRefId(p?.relation?.placeId ?? null);
-    setFromId(p?.route?.fromId ?? null);
-    setToId(p?.route?.toId ?? null);
+    setPlacement(!fresh && p?.relation ? 'relative' : !fresh ? 'free' : 'relative');
+    setDir((!fresh && p?.relation?.dir) || 'north');
+    setRefId((!fresh && p?.relation?.placeId) || null);
+    setFromId((!fresh && p?.route?.fromId) || null);
+    setToId((!fresh && p?.route?.toId) || null);
     setIconTouched(!!p);
     setShowIcons(false);
     setParentId(p?.parentId ?? null);
@@ -207,7 +215,7 @@ export function PlaceEditor(props: {
     setIsRiver(!!p?.river);
     setRiverFrom(p?.river?.fromId ?? null);
     setRiverTo(p?.river?.toId ?? null);
-  }, [props.visible, props.placeId]);
+  }, [props.visible, props.placeId, props.changeMode]);
 
   const getPlace = (pid: string) => appStore.get('places', pid);
   /** Parent deviné : « dans X » → X ; « au nord de X » → le parent de X. */
@@ -299,6 +307,8 @@ export function PlaceEditor(props: {
         ? { river: terrain === 'water' && isRiver ? { ...existing?.river, fromId: riverFrom, toId: riverTo } : undefined }
         : {}),
     };
+    // Un lieu qui n'est plus un vrai lieu n'a plus de place « dans ta vie » (chez moi…).
+    if (existing?.role && existing.role !== 'passage' && mode !== 'real') Object.assign(base, { role: 'passage' });
     if (mode === 'real' && geo) {
       appStore.save('places', id, { ...base, kind: 'place', real: true, lat: geo.lat, lon: geo.lon, address: geo.address, ...(geo.admin ? { admin: geo.admin } : {}) });
     } else if (mode === 'vehicle') {
@@ -311,7 +321,7 @@ export function PlaceEditor(props: {
         relation = { dir, placeId: ref.id };
         const changed = !existing || existing.relation?.dir !== dir || existing.relation?.placeId !== ref.id || existing.size !== size;
         pos = changed || existing?.lat === undefined ? relativePosition({ lat: ref.lat, lon: ref.lon, size: ref.size }, dir, size) : { lat: existing.lat!, lon: existing.lon! };
-      } else if (existing?.lat !== undefined && existing.lon !== undefined) {
+      } else if (existing?.lat !== undefined && existing.lon !== undefined && existing.kind === 'place') {
         pos = { lat: existing.lat, lon: existing.lon };
       } else {
         const ctx = (props.contextPlaceIds ?? []).map((pid) => appStore.get('places', pid)).filter((p): p is Place => !!p && p.kind === 'place');
@@ -336,7 +346,7 @@ export function PlaceEditor(props: {
     props.onClose();
   }
 
-  const title = existing ? `Modifier ${mode === 'vehicle' ? 'le véhicule' : 'le lieu'}` : mode === 'vehicle' ? 'Nouveau véhicule' : 'Nouveau lieu';
+  const title = existing && props.changeMode ? (mode === 'vehicle' ? 'En faire un véhicule' : mode === 'real' ? 'En faire un lieu réel' : 'En faire un lieu imaginaire') : existing ? `Modifier ${mode === 'vehicle' ? 'le véhicule' : 'le lieu'}` : mode === 'vehicle' ? 'Nouveau véhicule' : 'Nouveau lieu';
 
   return (
     <Modal visible={props.visible} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={props.onClose}>

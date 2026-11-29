@@ -52,6 +52,7 @@ import { linkNights, nightsIn } from '../../stats/crossStats';
 import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModules';
 import { EntityTab } from './EntityStats';
 import { PlacesAllPage } from './PlaceModules';
+import { PlaceSheetPage } from './PlaceSheetModules';
 import type { EntityKind } from '../../stats/entityStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
@@ -237,6 +238,25 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                         open={(title, ids) => {
                           if (ids.length) setSheet({ title, ids });
                         }}
+                      />
+                    ) : tab === 'places' ? (
+                      <PlaceSheetPage
+                        id={sel}
+                        width={w}
+                        phone={props.phone}
+                        kind={kind}
+                        range={range}
+                        prev={prev}
+                        today={today}
+                        dreams={all}
+                        nights={linked}
+                        places={ctx.places}
+                        people={ctx.people}
+                        homeId={placeHome}
+                        open={(title, ids) => {
+                          if (ids.length) setSheet({ title, ids });
+                        }}
+                        openDream={props.onOpenDream}
                       />
                     ) : null
                   }

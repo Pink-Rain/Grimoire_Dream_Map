@@ -18,7 +18,7 @@ import {
   CAT_GET,
   few,
   flowers,
-  homeCandidates,
+  homeOf,
   isNewIn,
   lucClarity,
   moodPodium,
@@ -849,8 +849,7 @@ export function PlacesAllPage(props: {
 }) {
   const all = prepPlaceDreams(props.dreams, props.nights);
   const base = prepPlaces(props.places, all);
-  const homes = homeCandidates(base);
-  const home = homes.find((h) => h.id === props.homeId) ?? homes[0] ?? null;
+  const { home, options: homes } = homeOf(props.places, base, props.homeId);
   const places = prepPlaces(props.places, all, home?.id);
   const inR = (r: DateRange) => (d: PDream) => d.date >= r.start && d.date <= r.end;
   const cur = all.filter(inR(props.range));

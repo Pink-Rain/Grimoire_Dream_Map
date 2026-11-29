@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Dream, Place, Sleep } from '../data/types';
 import { linkNights } from './crossStats';
 import { prepareDreams } from './dreamStats';
-import { bucketsOf, CAT_GET, flowers, homeCandidates, lucClarity, moodPodium, placeCross, placeKpis, placeLinks, placeStats, prepPlaceDreams, prepPlaces, questStops, swatches, wakeRows } from './placeStats';
+import { bucketsOf, CAT_GET, dreamsAt, flowers, gapsOf, homeCandidates, homeOf, measure, neighboursOf, peopleAt, recipeOf, sheetKpis, sheetWords, lucClarity, moodPodium, placeCross, placeKpis, placeLinks, placeStats, prepPlaceDreams, prepPlaces, questStops, swatches, wakeRows } from './placeStats';
 import { prepareSleeps } from './sleepStats';
 
 const base = { createdAt: '2026-01-01T07:00:00.000Z', updatedAt: '2026-01-01T07:00:00.000Z', deleted: false };
@@ -71,5 +71,45 @@ describe('statistiques des lieux (Tout)', () => {
     const b = placeCross(st, cur, CAT_GET.genre, () => '#fff');
     expect(b.m.cols.map((c) => c.label)).toEqual(['Aventure']);
     expect(b.m.counts.map((r) => r[0])).toEqual([2, 2, 0]);
+  });
+});
+
+describe('fiche d’un lieu', () => {
+  it('chez toi = le lieu marqué « Chez moi », sinon le choix, sinon le plus rêvé', () => {
+    const base = prepPlaces(places, all);
+    expect(homeOf(places, base, null).home?.id).toBe('plage');
+    expect(homeOf(places, base, 'home').home?.id).toBe('home');
+    const marked = places.map((p) => (p.id === 'home' ? { ...p, role: 'home' as const } : p.id === 'plage' ? { ...p, role: 'old' as const } : p));
+    const h = homeOf(marked, base, null);
+    expect(h.home?.id).toBe('home');
+    expect(h.options.map((e) => e.id)).toEqual(['home', 'plage']);
+  });
+  it('en bref : nombre, part, rang, rythme', () => {
+    const m = prepPlaces(places, all, 'home');
+    const k = sheetKpis(m.get('cite')!, cur, prev, m);
+    expect(k).toMatchObject({ n: 3, prevN: 0, total: 5, rank: 2, ranked: 3 });
+    expect(k.share).toBeCloseTo(0.6);
+    expect(gapsOf(m.get('cite')!.dates)).toEqual([2, 7]);
+    expect(k.meanGap).toBe(5); // 4,5 arrondi
+    expect(k.maxGap).toBe(7);
+  });
+  it('empreinte, mots, voisins, personnes, recette', () => {
+    const here = dreamsAt(cur, 'cite');
+    expect(measure('mood', here)!.norm).toBeCloseTo(0.8);
+    expect(measure('lucid', here)!.norm).toBeCloseTo(0.4); // 1 / 2,5
+    expect(measure('quality', here)).toBeNull();
+    expect(measure('wakeMood', here)!.avg).toBe(5);
+    const w = sheetWords(here, cur, 'all');
+    expect(w.find((x) => x.w === 'Joie')).toMatchObject({ kind: 'emo', n: 2 });
+    expect(w.find((x) => x.w === 'Aventure')!.r).toBeCloseTo(2 / 3 / (2 / 5));
+    expect(neighboursOf('cite', here, cur)).toEqual([{ k: 'plage', n: 2, r: expect.any(Number) }]);
+    const ppl = [dream({ placeIds: ['x'], peopleIds: ['p1', 'p2'] }), dream({ placeIds: ['x'], peopleIds: ['p1'] }), dream({ peopleIds: ['p2'] })];
+    const pd = prepPlaceDreams(prepareDreams(ppl), []);
+    expect(peopleAt(dreamsAt(pd, 'x'), pd).map((x) => [x.k, x.n])).toEqual([
+      ['p1', 2],
+      ['p2', 1],
+    ]);
+    const r = recipeOf(here, cur);
+    expect(r).toMatchObject({ nights: 1, facts: [], quality: null, oneIn: 2 });
   });
 });
