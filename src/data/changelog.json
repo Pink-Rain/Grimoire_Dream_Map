@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.15.4",
+    "date": "2026-11-29",
+    "changes": [
+      "Réglages › Widgets de l’écran d’accueil : nouveau bouton « Tester les widgets (diagnostic) ». Il demande aux widgets de se dessiner comme le fait le téléphone, puis montre ce qu’Android en dit, pour trouver pourquoi les boutons des widgets ne répondent pas encore."
+    ]
+  },
+  {
     "version": "0.15.3",
     "date": "2026-11-29",
     "changes": [

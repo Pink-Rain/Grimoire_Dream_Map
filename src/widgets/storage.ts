@@ -8,13 +8,41 @@ import { requireOptionalNativeModule } from 'expo';
 import { File, Paths } from 'expo-file-system';
 import type { DynamicColors } from './themes';
 
-const native = requireOptionalNativeModule<{ getColors(): DynamicColors | null }>('DynamicColors');
+const native = requireOptionalNativeModule<{
+  getColors(): DynamicColors | null;
+  readLogs?(lines: number): string;
+  pokeWidgets?(): number;
+}>('DynamicColors');
 
 export function dynamicColors(): DynamicColors | null {
   try {
     return native?.getColors() ?? null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Diagnostic : demande aux widgets posés de se mettre à jour par le même chemin que le téléphone (tâche de fond).
+ * Renvoie le nombre de widgets concernés (-1 si l'outil natif manque).
+ */
+export function pokeWidgets(): number {
+  try {
+    return native?.pokeWidgets?.() ?? -1;
+  } catch {
+    return -1;
+  }
+}
+
+/** Diagnostic : les lignes du journal Android de l'app qui parlent des widgets, de la tâche de fond ou d'erreurs. */
+export function technicalLog(): string {
+  try {
+    const raw = native?.readLogs?.(3000) ?? 'Outil natif absent.';
+    const keep = /ReactNative|RNWidget|reactnativeandroidwidget|WM-|WorkManager|Headless|AndroidRuntime|FATAL|Exception|expo|dreammap|SoLoader|Hermes/i;
+    const lines = raw.split('\n').filter((l) => keep.test(l));
+    return lines.slice(-70).join('\n') || 'Rien d’utile dans le journal Android.';
+  } catch (e) {
+    return 'Journal Android illisible : ' + String(e);
   }
 }
 
