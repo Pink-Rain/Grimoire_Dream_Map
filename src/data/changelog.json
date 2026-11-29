@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.15.3",
+    "date": "2026-11-29",
+    "changes": [
+      "Widgets : 4 widgets (Micro, Lune, Micro et lune, Sommeil), chacun en 4 coloris à choisir directement dans la liste des widgets du téléphone : Nuit indigo, Or rose, Couleurs du fond d’écran et Transparent.",
+      "Le Micro et la Lune sont maintenant ronds, et Micro et lune est une pilule aux bouts arrondis. Le widget Sommeil n’a plus de noms sous les icônes.",
+      "Les widgets se redessinent à chaque retour dans l’app, et Réglages › Widgets de l’écran d’accueil permet de les redessiner et montre ce que le téléphone leur demande, pour comprendre si l’un d’eux bloque."
+    ]
+  },
+  {
     "version": "0.15.2",
     "date": "2026-11-29",
     "changes": [

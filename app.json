@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dream Map",
     "slug": "grimoire-dream-map",
-    "version": "0.15.2",
+    "version": "0.15.3",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.pinkrain.grimoire.dreammap",
-      "versionCode": 30,
+      "versionCode": 31,
       "allowBackup": true,
       "softwareKeyboardLayoutMode": "resize",
       "backgroundColor": "#0f0d1a",
@@ -48,14 +48,10 @@
       [
         "react-native-android-widget",
         {
-          "fonts": [
-            "./node_modules/@expo-google-fonts/eb-garamond/400Regular/EBGaramond_400Regular.ttf",
-            "./node_modules/@expo-google-fonts/eb-garamond/600SemiBold/EBGaramond_600SemiBold.ttf"
-          ],
           "widgets": [
             {
               "name": "Micro",
-              "label": "Micro",
+              "label": "Micro · Nuit indigo",
               "description": "Note rapide au micro",
               "minWidth": "40dp",
               "minHeight": "40dp",
@@ -66,8 +62,44 @@
               "previewImage": "./assets/widgets/preview-micro.png"
             },
             {
+              "name": "MicroOrRose",
+              "label": "Micro · Or rose",
+              "description": "Note rapide au micro",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-microorrose.png"
+            },
+            {
+              "name": "MicroFond",
+              "label": "Micro · Couleurs du fond d’écran",
+              "description": "Note rapide au micro",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-microfond.png"
+            },
+            {
+              "name": "MicroTransparent",
+              "label": "Micro · Transparent",
+              "description": "Note rapide au micro",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-microtransparent.png"
+            },
+            {
               "name": "Lune",
-              "label": "Lune",
+              "label": "Lune · Nuit indigo",
               "description": "Nouveau rêve",
               "minWidth": "40dp",
               "minHeight": "40dp",
@@ -78,8 +110,44 @@
               "previewImage": "./assets/widgets/preview-lune.png"
             },
             {
+              "name": "LuneOrRose",
+              "label": "Lune · Or rose",
+              "description": "Nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-luneorrose.png"
+            },
+            {
+              "name": "LuneFond",
+              "label": "Lune · Couleurs du fond d’écran",
+              "description": "Nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-lunefond.png"
+            },
+            {
+              "name": "LuneTransparent",
+              "label": "Lune · Transparent",
+              "description": "Nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-lunetransparent.png"
+            },
+            {
               "name": "MicroLune",
-              "label": "Micro et lune",
+              "label": "Micro et lune · Nuit indigo",
               "description": "Note rapide ou nouveau rêve",
               "minWidth": "40dp",
               "minHeight": "40dp",
@@ -90,8 +158,44 @@
               "previewImage": "./assets/widgets/preview-microlune.png"
             },
             {
+              "name": "MicroLuneOrRose",
+              "label": "Micro et lune · Or rose",
+              "description": "Note rapide ou nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-microluneorrose.png"
+            },
+            {
+              "name": "MicroLuneFond",
+              "label": "Micro et lune · Couleurs du fond d’écran",
+              "description": "Note rapide ou nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-microlunefond.png"
+            },
+            {
+              "name": "MicroLuneTransparent",
+              "label": "Micro et lune · Transparent",
+              "description": "Note rapide ou nouveau rêve",
+              "minWidth": "40dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-microlunetransparent.png"
+            },
+            {
               "name": "Sommeil",
-              "label": "Sommeil",
+              "label": "Sommeil · Nuit indigo",
               "description": "Coucher, endormi, note, réveil, lever",
               "minWidth": "110dp",
               "minHeight": "40dp",
@@ -102,8 +206,8 @@
               "previewImage": "./assets/widgets/preview-sommeil.png"
             },
             {
-              "name": "SommeilSimple",
-              "label": "Sommeil (icônes simples)",
+              "name": "SommeilOrRose",
+              "label": "Sommeil · Or rose",
               "description": "Coucher, endormi, note, réveil, lever",
               "minWidth": "110dp",
               "minHeight": "40dp",
@@ -111,7 +215,31 @@
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000,
-              "previewImage": "./assets/widgets/preview-sommeilsimple.png"
+              "previewImage": "./assets/widgets/preview-sommeilorrose.png"
+            },
+            {
+              "name": "SommeilFond",
+              "label": "Sommeil · Couleurs du fond d’écran",
+              "description": "Coucher, endormi, note, réveil, lever",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-sommeilfond.png"
+            },
+            {
+              "name": "SommeilTransparent",
+              "label": "Sommeil · Transparent",
+              "description": "Coucher, endormi, note, réveil, lever",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widgets/preview-sommeiltransparent.png"
             }
           ]
         }
