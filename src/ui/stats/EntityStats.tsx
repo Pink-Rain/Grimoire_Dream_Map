@@ -4,7 +4,8 @@
  *   rêvé au-dessus), avec une barre de recherche et un bouton de filtres (réels / imaginaires, récents, A → Z) ;
  * - en haut de la liste, « Tout » = les statistiques de tous les lieux / toutes les personnes ;
  * - toucher un lieu / une personne ouvre sa fiche entière à droite (au téléphone : en plein écran, avec un retour).
- * Le contenu de « Tout » et des fiches n'est PAS encore choisi : la personne l'enverra (pour l'instant « Bientôt »).
+ * Lieux : « Tout » vient de PlaceModules.tsx (maquette validée). La fiche d'un lieu et l'onglet Personnes : contenu
+ * pas encore choisi par la personne (« Bientôt »).
  * Calculs de la liste : src/stats/entityStats.ts.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -32,7 +33,9 @@ import { personIconXml } from '../../map/icons';
 import { PlaceIcon } from '../IconPicker';
 import { colors, fonts } from '../theme';
 import { Card, Pills, plural } from './kit';
+import { KIND_COLORS } from './charts';
 
+const PLACE_TINT: Record<EntityType, string> = { real: KIND_COLORS.real, imaginary: KIND_COLORS.imag, vehicle: KIND_COLORS.veh };
 const TYPE_COLORS: Record<EntityType, string> = { real: '#3f8fa8', imaginary: '#b9a6f0', vehicle: '#e8c48f' };
 
 const WORDS = {
@@ -57,7 +60,8 @@ const shortDate = (d: string) =>
 /** Le dessin d'un lieu ; pour une personne, son dessin (s'il est choisi) ou son initiale, dans un rond (couleur = réelle / imaginaire). */
 export function EntityMark(props: { e: Pick<Entity, 'name' | 'type' | 'icon'>; kind: EntityKind; size: number }) {
   const s = props.size;
-  if (props.kind === 'places') return <PlaceIcon name={props.e.icon} size={s} color={TYPE_COLORS[props.e.type]} />;
+  // Lieux : leur dessin, teinté comme dans les statistiques (réel orangé, imaginaire mauve, véhicule vert).
+  if (props.kind === 'places') return <PlaceIcon name={props.e.icon} size={s} color={PLACE_TINT[props.e.type]} />;
   const xml = personIconXml(props.e.icon, TYPE_COLORS[props.e.type]);
   if (xml)
     return (
@@ -83,6 +87,8 @@ export interface EntityTabProps {
   /** null = la liste (téléphone) ; 'all' = Tout ; sinon l'id du lieu / de la personne. */
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** Contenu de « Tout » (`'all'`) ou d'une fiche (id) ; null ou absent : « Bientôt ». `width` = largeur de la page. */
+  renderPage?: (sel: string, width: number) => ReactNode | null;
   bottomInset: number;
 }
 
@@ -186,8 +192,11 @@ export function EntityTab(props: EntityTabProps) {
     </View>
   );
 
-  const page =
-    sel === 'all' ? (
+  const paneW = props.phone ? props.width : props.width - 330 - 18;
+  const custom = props.renderPage && (sel === 'all' || selRow) ? props.renderPage(sel!, paneW) : null;
+  const page = custom ? (
+    custom
+  ) : sel === 'all' ? (
       <Soon title={w.all} />
     ) : selRow ? (
       <Soon title={selRow.name} mark={<EntityMark e={selRow} kind={kind} size={48} />} />
@@ -249,7 +258,7 @@ function ListRow(props: { r: EntityRow; kind: EntityKind; max: number; on: boole
           {r.name}
         </Txt>
         <View style={styles.miniTrack}>
-          <View style={{ width: `${(r.n / props.max) * 100}%`, height: '100%', borderRadius: 2, backgroundColor: TYPE_COLORS[r.type] }} />
+          <View style={{ width: `${(r.n / props.max) * 100}%`, height: '100%', borderRadius: 2, backgroundColor: props.kind === 'places' ? PLACE_TINT[r.type] : TYPE_COLORS[r.type] }} />
         </View>
         <Txt faint size={12} numberOfLines={1}>
           {sub}

@@ -672,6 +672,149 @@ export function Barcode(props: { hours: { hour: number; quick: boolean }[]; w: n
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// Scène au pixel près (modules Lieux) : un dessin de W × H px (comme la maquette), réduit si la place manque.
+// Les traits sont dans `svg` (repère W × H) ; textes et points sont posés par-dessus et gardent leur taille.
+// ---------------------------------------------------------------------------------------------
+
+/** Nature d'un lieu : réel (rond plein orangé), imaginaire (anneau mauve), véhicule (losange vert). */
+export const KIND_COLORS = { real: '#e8a96c', imag: '#ab9ae8', veh: '#7fc7a8' } as const;
+export type KindKey = keyof typeof KIND_COLORS;
+export const GOLD = '#e8c48f';
+const STAR_PTS = [[50, 0], [61, 35], [98, 35], [68, 57], [79, 91], [50, 70], [21, 91], [32, 57], [2, 35], [39, 35]];
+export const starPoints = (cx: number, cy: number, size: number) => STAR_PTS.map(([a, b]) => `${cx + ((a - 50) / 100) * size},${cy + ((b - 50) / 100) * size}`).join(' ');
+export const circlePath = (x: number, y: number, r: number) => `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
+
+export function Stage(props: { w: number; W: number; H: number; svg?: ReactNode; children?: (s: number) => ReactNode; testID?: string }) {
+  const s = Math.min(1, props.w / props.W);
+  return (
+    <View style={{ width: props.W * s, height: props.H * s, alignSelf: 'center' }} testID={props.testID}>
+      {!!props.svg && (
+        <Svg width={props.W * s} height={props.H * s} viewBox={`0 0 ${props.W} ${props.H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+          {props.svg}
+        </Svg>
+      )}
+      {props.children?.(s)}
+    </View>
+  );
+}
+
+/** Un texte posé sur une scène, centré verticalement sur (x, y) ; `anchor` = où se trouve le point dans le texte. */
+export function StageText(props: {
+  x: number;
+  y: number;
+  s: number;
+  anchor?: 'start' | 'middle' | 'end';
+  width?: number;
+  size?: number;
+  color?: string;
+  serif?: boolean;
+  italic?: boolean;
+  bold?: boolean;
+  spacing?: number;
+  lines?: number;
+  onPress?: () => void;
+  children: ReactNode;
+}) {
+  const w = props.width ?? 160;
+  const size = props.size ?? 13;
+  const lh = Math.round(size * 1.2);
+  const lines = props.lines ?? 1;
+  const anchor = props.anchor ?? 'middle';
+  const left = props.x * props.s - (anchor === 'middle' ? w / 2 : anchor === 'end' ? w : 0);
+  return (
+    <Pressable
+      onPress={props.onPress}
+      disabled={!props.onPress}
+      pointerEvents={props.onPress ? 'auto' : 'none'}
+      style={{ position: 'absolute', left, top: props.y * props.s - (lh * (lines === 1 ? 1 : 0.5)) / 2 - (lines > 1 ? lh * 0.25 : 0), width: w }}
+    >
+      <Text
+        numberOfLines={lines}
+        style={{
+          textAlign: anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left',
+          fontSize: size,
+          lineHeight: lh,
+          color: props.color ?? colors.muted,
+          fontFamily: props.serif ? fonts.display : props.italic ? fonts.bodyItalic : props.bold ? fonts.bodySemi : fonts.body,
+          letterSpacing: props.spacing,
+        }}
+      >
+        {props.children}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Un point posé sur une scène (taille en px) : rond plein, anneau, losange ou étoile ; texte possible au centre. */
+export function StageDot(props: {
+  x: number;
+  y: number;
+  s: number;
+  size: number;
+  shape?: 'circle' | 'ring' | 'diamond' | 'star';
+  color: string;
+  /** Fond d'un anneau / d'un rond à bord. */
+  fill?: string;
+  border?: number;
+  opacity?: number;
+  label?: string;
+  onPress?: () => void;
+  children?: ReactNode;
+}) {
+  const sz = props.size;
+  const shape = props.shape ?? 'circle';
+  const style: object[] = [{ position: 'absolute', left: props.x * props.s - sz / 2, top: props.y * props.s - sz / 2, width: sz, height: sz, opacity: props.opacity ?? 1, alignItems: 'center', justifyContent: 'center' }];
+  let body: ReactNode = null;
+  if (shape === 'star')
+    body = (
+      <Svg width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`}>
+        <Polygon points={starPoints(sz / 2, sz / 2, sz)} fill={props.color} />
+      </Svg>
+    );
+  else if (shape === 'diamond')
+    body = <View style={{ width: sz * 0.72, height: sz * 0.72, borderRadius: 3, backgroundColor: props.color, transform: [{ rotate: '45deg' }], borderWidth: props.border ?? 0, borderColor: colors.paper }} />;
+  else
+    style.push(
+      shape === 'ring'
+        ? { borderRadius: sz / 2, borderWidth: props.border ?? 3, borderColor: props.color, backgroundColor: props.fill ?? colors.paper }
+        : { borderRadius: sz / 2, backgroundColor: props.color, borderWidth: props.border ?? 0, borderColor: props.fill ?? colors.paper },
+    );
+  return (
+    <Pressable onPress={props.onPress} disabled={!props.onPress} accessibilityLabel={props.label} style={style}>
+      {body}
+      {props.children}
+    </Pressable>
+  );
+}
+
+/** Le point d'un lieu selon sa nature. */
+export function KindDot(props: { kind: KindKey; x: number; y: number; s: number; size: number; opacity?: number; label?: string; onPress?: () => void }) {
+  const k = props.kind;
+  return (
+    <StageDot
+      x={props.x}
+      y={props.y}
+      s={props.s}
+      size={props.size}
+      shape={k === 'imag' ? 'ring' : k === 'veh' ? 'diamond' : 'circle'}
+      color={KIND_COLORS[k]}
+      border={k === 'imag' ? 3 : 2}
+      opacity={props.opacity}
+      label={props.label}
+      onPress={props.onPress}
+    />
+  );
+}
+
+/** Petite marque de nature d'un lieu (lignes, légendes, tuiles). */
+export function KindMark(props: { kind: KindKey; size?: number }) {
+  const s = props.size ?? 14;
+  const c = KIND_COLORS[props.kind];
+  if (props.kind === 'veh') return <View style={{ width: s - 3, height: s - 3, marginHorizontal: 1.5, backgroundColor: c, borderRadius: 2, transform: [{ rotate: '45deg' }] }} />;
+  return <View style={{ width: s, height: s, borderRadius: s / 2, ...(props.kind === 'real' ? { backgroundColor: c } : { borderWidth: 2.5, borderColor: c }) }} />;
+}
+
 export function daysOf(r: DateRange): string[] {
   return eachDay(r);
 }

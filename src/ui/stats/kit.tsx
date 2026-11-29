@@ -114,13 +114,28 @@ export function Hint(props: { children: ReactNode }) {
   );
 }
 
-export function Legend(props: { items: { color?: string; label: string; ring?: boolean; round?: boolean; image?: string }[] }) {
+export interface LegendItem {
+  color?: string;
+  label: string;
+  ring?: boolean;
+  round?: boolean;
+  image?: string;
+  /** Losange (véhicule), trait (plein ou pointillé), étoile. */
+  dia?: boolean;
+  line?: 'solid' | 'dashed';
+  lineW?: number;
+}
+export function Legend(props: { items: LegendItem[] }) {
   return (
     <View style={styles.legend}>
       {props.items.map((it, i) => (
         <View key={i} style={styles.legendItem}>
           {it.image ? (
             <AppIcon name={it.image as AppIconName} size={22} />
+          ) : it.line ? (
+            <View style={{ width: 22, height: 0, borderTopWidth: it.lineW ?? 2, borderStyle: it.line, borderColor: it.color }} />
+          ) : it.dia ? (
+            <View style={{ width: 10, height: 10, marginHorizontal: 2, backgroundColor: it.color, borderRadius: 2, transform: [{ rotate: '45deg' }] }} />
           ) : (
             <View style={[styles.sw, (it.round || it.ring) && { borderRadius: 7 }, it.ring ? { borderWidth: 2, borderColor: it.color } : { backgroundColor: it.color }]} />
           )}

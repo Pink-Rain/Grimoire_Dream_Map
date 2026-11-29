@@ -432,20 +432,32 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Dans chaque module, les croisements rangés ailleurs sont affichés grisés avec le nom du module où les trouver.
   Jamais de croisement avec les lieux ou personnes des rêves, ni rêves ↔ sommeil ici (onglet Croisées).
 
-### Onglets Lieux et Personnes (v0.14.0 : la liste seulement)
+### Onglets Lieux et Personnes (v0.14.0)
 
 - **La personne choisit elle-même le contenu de « Tout » et des fiches** et l'enverra : ne RIEN inventer. Une
   première version avec un contenu inventé par l'agent a été retirée à sa demande (elle reste dans l'historique git,
   commit e5c1c38, si jamais elle veut y piocher — seulement si elle le demande).
-- **Lieux : la personne refait ses maquettes « Lieux — Tout » et « Fiche d'un lieu »** et les enverra. Une version
-  codée d'après sa première maquette (canevas « Statistiques ») a été retirée à sa demande (commit 6e2d6b7, annulé) :
-  les dessins reprenaient le style « fil de fer » de la maquette (contours fins, boîtes, petits textes gris) au lieu du
-  langage des autres onglets. **Règle pour la suite : tout module se code comme Rêves / Sommeil / Croisées** (calculs
-  dans src/stats/, modules dans src/ui/stats/*Modules.tsx, pièces partagées kit.tsx / charts.tsx) **et se dessine dans
-  leur langage** : formes pleines et arrondies, couleurs d'humeur / de la DA, pas de contours fins, textes lisibles
-  (pas de petits gris), noms pas coupés. En cas de doute sur un rendu, montrer avant de tout coder.
-- Liste des lieux : le dessin de chaque lieu (`PlaceIcon`, teinté selon réel / imaginaire / véhicule), demande de la
-  personne.
+- **Lieux — « Tout » : fait (v0.14.0)** d'après la page validée « Lieux · page validée (« Tout ») — DA de Sommeil »
+  (canevas « Statistiques », https://claude.ai/artifact/BHqjGRtpzzAXr8dNMSqbqG, composant `project/Lieux.dc.html`).
+  Une 1re version (première maquette, style « fil de fer ») a été retirée à la demande de la personne (commit 6e2d6b7
+  annulé). **Règle : tout module se code comme Rêves / Sommeil / Croisées et se dessine dans leur langage** (formes
+  pleines et arrondies, couleurs d'humeur / de la DA, pas de contours fins, textes lisibles, noms pas coupés).
+  - Calculs : `src/stats/placeStats.ts` (+ tests) ; modules : `src/ui/stats/PlaceModules.tsx` (`PlacesAllPage`) ;
+    pièces partagées ajoutées dans charts.tsx : `Stage` (dessin W × H px réduit si la place manque, traits en SVG,
+    textes / points posés par-dessus avec leur taille), `StageText`, `StageDot`, `KindDot`, `KindMark`, `KIND_COLORS`
+    (réel orangé #e8a96c plein, imaginaire mauve #ab9ae8 en anneau, véhicule vert #7fc7a8 en losange) ; Legend + trait /
+    losange (kit.tsx). Les bulles = `BubbleMatrix` de l'onglet Rêves (même composant que la maquette).
+  - Ordre (mosaïque comme les autres onglets) : 6 chiffres clés (3 par rangée), puis les lieux qui reviennent
+    (classement, barre rayée = imaginaire), le monde réel (cible des distances, « chez toi » au choix parmi les vrais
+    lieux, par défaut le plus rêvé ; retenu le temps de la session — à enregistrer quand la fiche aura « Dans ta vie »),
+    explorer (carte de quête, 4 par rangée, regroupé par semaine / mois / trimestre au-delà de 12), les lieux qui vont
+    ensemble (constellation en ellipse), l'humeur (podium, ≥ 3 rêves avec humeur), lucidité et clarté (nuage),
+    le réveil (papillon : humeur / énergie au réveil de la nuit liée), les émotions (fleurs, 6 émotions), les couleurs
+    (nuancier), genre / type / météo / moment / étiquettes (bulles). Sur « Tout », pas de « ✦ nouveau » dans le classement.
+  - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette). Liste : dessin du lieu teinté avec
+    `KIND_COLORS`.
+- **Lieux — fiche d'un lieu : la personne la refait** (sa page validée a gardé les anciens dessins « fil de fer ») :
+  « Bientôt » en attendant.
 - Calculs de la liste : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les
   deux onglets marchent pareil). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des autres
   onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
@@ -455,7 +467,8 @@ site/                     page de présentation (GitHub Pages) + politique de co
   Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
   sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
   lilas = imaginaire, or = véhicule). « Tout » en haut de la liste.
-- À droite (« Tout » ou une fiche) : pour l'instant seulement le nom + « Bientôt » (`Soon`).
+- À droite, sauf Lieux « Tout » : pour l'instant seulement le nom + « Bientôt » (`Soon`). Branchement : prop `renderPage`
+  d'`EntityTab` (StatsScreen).
 
 ### Onglet Croisées (rêves × sommeil)
 
@@ -603,8 +616,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes
-  (contenu à venir, choisi par la personne), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
+- [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes,
+  Lieux « Tout » (fiche et Personnes à venir), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
   recherche des lieux / personnes dans le formulaire + garde-fou contre les doublons, format v12 (`people.icon`,
   préparé).
 - [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.

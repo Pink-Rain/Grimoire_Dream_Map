@@ -51,6 +51,7 @@ import { MOOD_LEVEL_IMAGES } from '../../stats/dreamStats';
 import { linkNights, nightsIn } from '../../stats/crossStats';
 import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModules';
 import { EntityTab } from './EntityStats';
+import { PlacesAllPage } from './PlaceModules';
 import type { EntityKind } from '../../stats/entityStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
@@ -81,6 +82,8 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
   const setKind = (k: PeriodKind) => setPeriod({ kind: k, anchor: today });
   const setAnchor = (a: string) => setPeriod((p) => ({ ...p, anchor: a }));
   const [picked, setPicked] = useState<Record<EntityKind, string | null>>({ places: null, people: null });
+  // « Chez toi » de la cible des distances (onglet Lieux) : un vrai lieu ; par défaut le plus rêvé.
+  const [placeHome, setPlaceHome] = useState<string | null>(null);
   const [phrases, setPhrases] = useState(true);
   const [width, setWidth] = useState(0);
   const [sheet, setSheet] = useState<{ title: string; ids: string[]; sleep?: boolean } | null>(null);
@@ -160,7 +163,8 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
   const content = (cw: number) => cw - 38;
 
   function inner() {
-    return Math.min(width - (props.phone ? 12 : 24) * 2, 1280);
+    // Lieux et Personnes : liste + mosaïque, plus large (1600 px, comme la maquette validée).
+    return Math.min(width - (props.phone ? 12 : 24) * 2, isEnt ? 1600 : 1280);
   }
 
   const bar = (
@@ -201,7 +205,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
     <View style={styles.fill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="stats-screen">
       {isEnt ? (
         <View style={{ flex: 1, paddingHorizontal: pad, paddingTop: 16, alignItems: 'center' }}>
-          <View style={{ width: '100%', maxWidth: 1280, gap: 18, flex: 1, minHeight: 0 }}>
+          <View style={{ width: '100%', maxWidth: 1600, gap: 18, flex: 1, minHeight: 0 }}>
             {bar}
             {width === 0 ? null : (
               <Ctx.Provider value={ctx}>
@@ -216,6 +220,26 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                   people={ctx.people}
                   selected={picked[tab as EntityKind]}
                   onSelect={(id) => setPicked((p) => ({ ...p, [tab]: id }))}
+                  renderPage={(sel, w) =>
+                    tab === 'places' && sel === 'all' ? (
+                      <PlacesAllPage
+                        width={w}
+                        phone={props.phone}
+                        kind={kind}
+                        range={range}
+                        prev={prev}
+                        today={today}
+                        dreams={all}
+                        nights={linked}
+                        places={ctx.places}
+                        homeId={placeHome}
+                        setHomeId={setPlaceHome}
+                        open={(title, ids) => {
+                          if (ids.length) setSheet({ title, ids });
+                        }}
+                      />
+                    ) : null
+                  }
                   bottomInset={props.bottomInset ?? 0}
                 />
               </Ctx.Provider>
