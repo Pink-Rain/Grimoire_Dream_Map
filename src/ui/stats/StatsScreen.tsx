@@ -232,10 +232,10 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
               <Ctx.Provider value={ctx}>
                 <SleepCtx.Provider value={sctx}>
                   <SleepKpis />
-                  <NightsModule w={content(innerW)} />
                   <FactorsModule w={content(innerW)} />
+                  {/* « Tes nuits » : une demi-largeur, sous les facteurs (demande de la personne). */}
                   <Mosaic cols={twoCols ? 2 : 1} colW={colW} gap={18} layoutKey={layoutKey} testID="sleep-mosaic">
-                    {[DurationModule, QualityModule, WakeMoodModule, WakeEmotionsModule, OnsetModule, RegularityModule, PlacesModule, NapsModule].map((M, i) => (
+                    {[NightsModule, DurationModule, QualityModule, WakeMoodModule, WakeEmotionsModule, OnsetModule, RegularityModule, PlacesModule, NapsModule].map((M, i) => (
                       <M key={i} w={content(colW)} />
                     ))}
                   </Mosaic>

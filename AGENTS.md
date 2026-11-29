@@ -407,8 +407,9 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Données : vrais sommeils (supprimés exclus, `summarizeSleep`), période selon la date du coucher. **Sieste =
   coucher entre 11 h et 19 h** (`isNap`, src/data/sleep.ts) ; les stats de nuits excluent les siestes, le module
   Siestes n'utilise qu'elles. Semaine = nuits du dimanche au jeudi soir ; week-end = vendredi et samedi soir.
-- Ordre : chiffres clés, Tes nuits, Facteurs de la veille (pleine largeur), puis la mosaïque : Durée, Qualité et
-  énergie, Humeur au réveil, Émotions au réveil, Endormissement et réveils, Régularité, Où tu dors, Siestes.
+- Ordre : chiffres clés, Facteurs de la veille (pleine largeur), puis la mosaïque : **Tes nuits (demi-largeur, en
+  premier — demande de la personne, v0.14.0 : en pleine largeur il était trop imposant)**, Durée, Qualité et énergie,
+  Humeur au réveil, Émotions au réveil, Endormissement et réveils, Régularité, Où tu dors, Siestes.
 - Chiffres clés : durée moyenne, qualité, énergie au réveil, coucher moyen (+ régularité ± min), réveils par nuit,
   siestes ; ▲▼ vs la période d'avant.
 - Tes nuits : horloge de 24 h (minuit en haut), un anneau par nuit (30 j) / semaine (6 m, 1 an) / mois (Tout),
