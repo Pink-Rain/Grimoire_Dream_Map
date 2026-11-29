@@ -9,6 +9,19 @@ export const appStorage = createStorage();
 /** L'unique magasin de données de l'app. */
 export const appStore = new DataStore({ storage: appStorage, generateId: () => randomUUID() });
 
+let loading: Promise<void> | null = null;
+
+/** Charge les données une seule fois (l'app et les widgets Android partagent ce chargement). */
+export function ensureLoaded(): Promise<void> {
+  if (!loading) {
+    loading = appStore.load();
+    loading.catch(() => {
+      loading = null;
+    });
+  }
+  return loading;
+}
+
 /** Redessine le composant à chaque modification des données. */
 export function useStoreVersion(): number {
   return useSyncExternalStore(

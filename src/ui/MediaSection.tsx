@@ -9,7 +9,7 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { randomUUID } from 'expo-crypto';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MediaItem, MediaType } from '../data/types';
 import { notify, confirmAsync } from '../platform/dialogs';
@@ -43,10 +43,17 @@ function useMediaUri(localId: string | undefined): string | null | undefined {
 
 // ---------------------------------------------------------------- Enregistreur
 
-export function VoiceRecorder(props: { onRecorded: (item: MediaItem) => void; big?: boolean }) {
+export function VoiceRecorder(props: { onRecorded: (item: MediaItem) => void; big?: boolean; /** Commence à enregistrer dès l'ouverture (bouton micro des widgets). */ autoStart?: boolean }) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 200);
   const [busy, setBusy] = useState(false);
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!props.autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.autoStart]);
 
   async function start() {
     try {
@@ -245,7 +252,7 @@ function FileRow(props: { item: MediaItem; onRemove?: () => void }) {
 
 // ---------------------------------------------------------------- Section complète
 
-export function MediaSection(props: { value: MediaItem[]; onChange: (v: MediaItem[]) => void; voiceOnly?: boolean; /** Page de lecture : on écoute et on regarde, sans ajouter ni retirer. */ readOnly?: boolean }) {
+export function MediaSection(props: { value: MediaItem[]; onChange: (v: MediaItem[]) => void; voiceOnly?: boolean; autoRecord?: boolean; /** Page de lecture : on écoute et on regarde, sans ajouter ni retirer. */ readOnly?: boolean }) {
   const [viewer, setViewer] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
@@ -293,7 +300,7 @@ export function MediaSection(props: { value: MediaItem[]; onChange: (v: MediaIte
 
   return (
     <View style={{ gap: 12 }}>
-      {!props.readOnly && <VoiceRecorder onRecorded={add} big={props.voiceOnly} />}
+      {!props.readOnly && <VoiceRecorder onRecorded={add} big={props.voiceOnly} autoStart={props.autoRecord} />}
       {audios.map((m) => (
         <AudioRow key={m.id} item={m} onRemove={props.readOnly ? undefined : () => remove(m)} />
       ))}

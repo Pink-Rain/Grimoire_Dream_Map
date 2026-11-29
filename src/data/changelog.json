@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.15.0",
+    "date": "2026-11-29",
+    "changes": [
+      "Cinq widgets pour l’écran d’accueil du téléphone : le micro (note rapide), la lune (nouveau rêve), le micro et la lune côte à côte, et deux widgets du sommeil (avec tes dessins ou avec des icônes simples).",
+      "Le micro d’un widget ouvre directement une note rapide et l’enregistrement démarre tout seul.",
+      "Widgets du sommeil : touche Coucher, Endormi, Réveil ou Lever et l’heure est notée sans ouvrir l’app. Un halo doux montre ce qui est noté ; un 2e appui efface l’heure. Le widget repart à zéro une heure après le lever.",
+      "Chaque widget s’agrandit en largeur et en hauteur comme tu veux. Quand tu le poses, tu choisis son coloris (Nuit indigo, Or rose, Crépuscule, Parchemin, Transparent, Verre ou les couleurs de ton fond d’écran), la bordure et la couleur des icônes. Appui long sur le widget pour changer ces réglages plus tard."
+    ]
+  },
+  {
     "version": "0.14.0",
     "date": "2026-11-29",
     "changes": [
