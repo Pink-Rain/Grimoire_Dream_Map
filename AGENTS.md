@@ -477,9 +477,14 @@ https://claude.ai/artifact/Rn1sgKNWWaLDy4bdkMzvtT. La personne ne veut pas avoir
 - **Validé (Personnes, page Tout)** : 1 A, 2 C hémicycle, 3 B et C, 4 = frise (version A 30 jours) sur toutes les périodes,
   6 A constellation (pointillés gardés), podium (le même que Lieux, gardé), nuage, papillon, fleurs / nuancier / bulles,
   11 = quadrants durée × qualité (version C 6 mois) sur toutes les périodes, À LA FIN de la page. Retirés : 5, 9, 10.
-- **Fiche d'une personne** : en-tête A (camée) aimé ; B et C refaits en nouvelles propositions (anneau d'humeur, fil de vie) ;
-  « ses rêves » = reprendre les cartes de la fiche lieu.
-- **Ordre** : 1) et 2) faits (Personnes 4 et 11, page Tout Personnes) ; 3) EN COURS : fiche d'une
+- **Fiche d'une personne (validée, mosaïque « Valide-Fiche-Perso »)** : en bref A (tuiles) au-dessus de l'en-tête ;
+  en-tête A (camée) avec **avatar en anneau** = couleurs des rêves avec elle·lui, chaque couleur une part selon sa
+  fréquence (≤ 5), icône au centre ; apparitions : 30 j calendrier à pastilles, 6 m chaîne des semaines, 1 an jour × mois,
+  Tout jalons ; humeur = pyramide avec / sans (sur les 4 périodes) ; lieux = ligne B (bulles alignées, sucettes
+  divergentes, Marimekko, arbre radial) ; ce que tu ressens A (nuage de mots) ; nuits = horloge polaire (4 périodes) ;
+  qui vient avec elle·lui A (constellation) ; genres A (bibliothèque, genres seuls) et types B (cent cases) séparés ;
+  vos rêves (cartes) gardés. Pas de titre « L'en-tête (modifiable) » dans la page finale.
+- **Ordre** : 1), 2) et 3) faits (Personnes 4 et 11, page Tout Personnes, fiche d'une personne). Fiche d'une
   personne (en-tête modifiable, icônes de personnes, croisements personne × lieux / rêves /
   humeur (très important) / sommeil).
 
