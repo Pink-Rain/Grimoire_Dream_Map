@@ -9,7 +9,7 @@
  */
 
 /** Version du format de données. À augmenter quand on ajoute des champs ou des collections. */
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 /** Identifiant écrit dans chaque fichier pour reconnaître nos fichiers. */
 export const APP_ID = 'grimoire-dream-map';
@@ -105,6 +105,8 @@ export interface Person extends BaseRecord {
   name: string;
   /** true = existe pour de vrai, false = personnage imaginaire. */
   real: boolean;
+  /** (v12) Dessin de la personne (catalogue PERSON_ICONS, src/map/icons.ts). Absent = son initiale dans un rond. */
+  icon?: string | null;
 }
 
 /** Position d'un lieu imaginaire décrite par rapport à un autre lieu. */

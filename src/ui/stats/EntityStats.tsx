@@ -27,6 +27,8 @@ import {
 } from '../../stats/entityStats';
 import { AppIcon } from '../AppIcon';
 import { Field, Title, Txt, type PressState } from '../components';
+import { SvgXml } from 'react-native-svg';
+import { personIconXml } from '../../map/icons';
 import { PlaceIcon } from '../IconPicker';
 import { colors, fonts } from '../theme';
 import { Card, Pills, plural } from './kit';
@@ -52,10 +54,17 @@ const WORDS = {
 const shortDate = (d: string) =>
   new Date(Date.parse(d + 'T12:00:00')).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) });
 
-/** Le dessin d'un lieu, ou l'initiale d'une personne dans un rond (couleur = réelle / imaginaire). */
+/** Le dessin d'un lieu ; pour une personne, son dessin (s'il est choisi) ou son initiale, dans un rond (couleur = réelle / imaginaire). */
 export function EntityMark(props: { e: Pick<Entity, 'name' | 'type' | 'icon'>; kind: EntityKind; size: number }) {
   const s = props.size;
   if (props.kind === 'places') return <PlaceIcon name={props.e.icon} size={s} color={TYPE_COLORS[props.e.type]} />;
+  const xml = personIconXml(props.e.icon, TYPE_COLORS[props.e.type]);
+  if (xml)
+    return (
+      <View style={{ width: s, height: s, borderRadius: s / 2, borderWidth: 1.5, borderColor: TYPE_COLORS[props.e.type], alignItems: 'center', justifyContent: 'center' }}>
+        <SvgXml xml={xml} width={s * 0.66} height={s * 0.66} />
+      </View>
+    );
   return (
     <View style={{ width: s, height: s, borderRadius: s / 2, borderWidth: 1.5, borderColor: TYPE_COLORS[props.e.type], alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.03)' }}>
       <Text style={{ color: TYPE_COLORS[props.e.type], fontFamily: fonts.display, fontSize: s * 0.5, lineHeight: s * 0.62 }}>{(props.e.name.trim()[0] ?? '?').toUpperCase()}</Text>

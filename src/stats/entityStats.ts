@@ -3,6 +3,7 @@
  * tri, filtres. Le contenu de « Tout » et des fiches sera choisi par la personne (pas encore fait).
  */
 import type { Person, Place } from '../data/types';
+import { fold } from '../data/lookup';
 import type { SDream } from './dreamStats';
 
 export type EntityKind = 'places' | 'people';
@@ -13,7 +14,7 @@ export interface Entity {
   id: string;
   name: string;
   type: EntityType;
-  /** Dessin du lieu (game-icons) ; absent pour une personne. */
+  /** Dessin (game-icons) : celui du lieu, ou de la personne si elle en a un (v12). */
   icon?: string;
 }
 
@@ -22,7 +23,7 @@ export function placeEntities(places: Place[]): Entity[] {
 }
 
 export function personEntities(people: Person[]): Entity[] {
-  return people.filter((p) => !p.deleted).map((p) => ({ id: p.id, name: p.name || 'Sans nom', type: p.real ? 'real' : 'imaginary' }));
+  return people.filter((p) => !p.deleted).map((p) => ({ id: p.id, name: p.name || 'Sans nom', type: p.real ? 'real' : 'imaginary', icon: p.icon ?? undefined }));
 }
 
 /** Les ids (lieux ou personnes) d'un rêve, sans doublon. */
@@ -82,15 +83,6 @@ export function sortRows(rows: EntityRow[], sort: EntitySort): EntityRow[] {
   if (sort === 'alpha') return out.sort(byName);
   if (sort === 'recent') return out.sort((a, b) => byLast(a, b) || b.n - a.n || byName(a, b));
   return out.sort((a, b) => b.n - a.n || byLast(a, b) || b.total - a.total || byName(a, b));
-}
-
-/** Sans accents ni majuscules. */
-export function fold(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim();
 }
 
 export function filterRows(rows: EntityRow[], query: string, filter: EntityFilter): EntityRow[] {

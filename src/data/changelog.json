@@ -4,6 +4,8 @@
     "date": "2026-11-29",
     "changes": [
       "Statistiques : les onglets Lieux et Personnes ont leur liste. Tous tes lieux (ou toutes les personnes), du plus rêvé au moins rêvé ; à égalité, le dernier rêvé passe devant. Une barre de recherche et un bouton de filtres : réels ou imaginaires, les plus récents, ou par ordre alphabétique. Les statistiques elles-mêmes arrivent bientôt.",
+      "Dans le formulaire d’un rêve, une vraie recherche pour les lieux et les personnes : tape quelques lettres (sans te soucier des accents ni des majuscules) et retrouve ceux qui existent déjà, les derniers rêvés en premier. Tu ne crées un nouveau lieu ou une nouvelle personne qu’ensuite.",
+      "Si tu crées un lieu qui existe déjà (même nom, ou vrai lieu au même endroit), l’app te propose de reprendre l’ancien au lieu d’en faire un deuxième.",
       "Carte : les taches de couleur s’arrêtent maintenant toujours au bord de l’eau, même quand on dézoome.",
       "Carte : un lieu n’a plus de tache quand ses rêves n’ont aucune couleur. Les couleurs ne s’affichent que si tu les choisis."
     ]

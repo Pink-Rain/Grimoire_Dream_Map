@@ -6,6 +6,7 @@ import { appStore, useStoreVersion } from '../data/appStore';
 import { placeSizeLabel, type Place, type PlaceRelationDir, type PlaceTerrain } from '../data/types';
 import { DEFAULT_CENTER, defaultImaginaryPosition, relativePosition, suggestedIcon, suggestedSize } from '../map/geometry';
 import { placeUsage } from '../data/placeUsage';
+import { realPlaceNear, sameName } from '../data/lookup';
 import { effectiveParentId, placeAncestry } from '../map/cluster';
 import { searchPlaces, type GeoResult } from '../map/geocode';
 import { getLastMapView } from '../map/mapState';
@@ -142,6 +143,8 @@ export function PlaceEditor(props: {
   visible: boolean;
   placeId?: string | null;
   initialMode?: Mode;
+  /** Nouveau lieu : ce qu'on a tapé dans la recherche du formulaire (nom, ou recherche d'un vrai lieu). */
+  initialName?: string;
   contextPlaceIds?: string[];
   onClose: () => void;
   onSaved?: (id: string) => void;
@@ -186,7 +189,8 @@ export function PlaceEditor(props: {
     setIcon(p?.icon ?? (m === 'vehicle' ? 'sailboat' : m === 'dream' ? 'wood-cabin' : 'house'));
     setSize(p?.size ?? (m === 'vehicle' ? 2 : 3));
     setGeo(p?.real && p.lat !== undefined && p.lon !== undefined ? { name: p.name, address: p.address ?? '', lat: p.lat, lon: p.lon } : null);
-    setQuery('');
+    setQuery(!p && m === 'real' ? (props.initialName ?? '') : '');
+    if (!p && m !== 'real' && props.initialName) setName(props.initialName);
     setResults([]);
     setSearchError(null);
     setPlacement(p?.relation ? 'relative' : p ? 'free' : 'relative');
@@ -255,6 +259,27 @@ export function PlaceEditor(props: {
     if (!iconTouched) setIcon(suggestedIcon(r.osmKey, r.osmType));
     setResults([]);
     setQuery('');
+  }
+
+  // Doublons (demande de la personne : une maison recréée par erreur au même endroit) : on propose de reprendre
+  // le lieu qui existe déjà. On peut quand même en créer un nouveau.
+  const duplicate = useMemo(() => {
+    if (existing || !props.visible) return undefined;
+    const list = appStore.list('places');
+    if (mode === 'real') {
+      if (!geo) return undefined;
+      return realPlaceNear(list, geo) ?? sameName(list.filter((p) => p.kind === 'place' && p.real), name);
+    }
+    return sameName(
+      list.filter((p) => (mode === 'vehicle' ? p.kind === 'vehicle' : p.kind === 'place' && !p.real)),
+      name,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existing?.id, props.visible, mode, geo, name]);
+
+  function reuse(id: string) {
+    props.onSaved?.(id);
+    props.onClose();
   }
 
   const canSave =
@@ -399,6 +424,20 @@ export function PlaceEditor(props: {
                   placeholder={mode === 'vehicle' ? 'Le train de nuit, une barque…' : 'La cabane de la sorcière…'}
                   testID="place-name"
                 />
+              </View>
+            )}
+
+            {!!duplicate && (
+              <View style={styles.dup} testID="place-duplicate">
+                <PlaceIcon name={duplicate.icon} size={34} color={duplicate.real ? colors.ink : colors.ochre} />
+                <View style={{ flex: 1, minWidth: 180 }}>
+                  <Txt weight="semi">Tu as déjà ce lieu : « {duplicate.name} »</Txt>
+                  <Txt faint size={14} numberOfLines={2}>
+                    {placeModeLabel(duplicate)}
+                    {duplicate.address ? ` · ${duplicate.address}` : ''}. Reprends-le plutôt que d’en créer un deuxième.
+                  </Txt>
+                </View>
+                <Button small variant="primary" label={`Reprendre « ${duplicate.name} »`} onPress={() => reuse(duplicate.id)} testID="place-reuse-duplicate" />
               </View>
             )}
 
@@ -570,6 +609,7 @@ const styles = StyleSheet.create({
   block: { gap: 10 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.borderSoft, flexWrap: 'wrap' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  dup: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.accent, backgroundColor: 'rgba(212,143,82,0.08)', flexWrap: 'wrap' },
   chosen: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   result: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, minHeight: 52 },
   sizeTrack: { height: 48, justifyContent: 'center', marginHorizontal: 14 },

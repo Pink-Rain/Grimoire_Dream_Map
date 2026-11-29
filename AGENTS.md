@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **11**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **12**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -96,6 +96,9 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   'erase'), `points` ([lat, lon][]), `radius` (mètres). `places.size` peut avoir des demi-pas (1,5 ; 2,5…) :
   `placeSizeMeters` / `placeSizeLabel` (src/data/types.ts) interpolent (moyenne géométrique ; « Moyen à grand »).
   (v0.13.0)
+- v12 : `people.icon` (nom d'un dessin du catalogue des personnes `PERSON_ICONS`, absent / null = initiale dans un
+  rond). **Terrain préparé seulement** (v0.14.0) : rien dans l'app ne permet encore de le choisir — la personne
+  décidera où (fiches des personnes à venir). Affiché par `EntityMark` (liste des stats) s'il existe.
 
 ## Architecture
 
@@ -304,6 +307,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Icônes au trait cuivré (`LINE_ICONS` dans AppIcon.tsx) : teintées à l'encre sombre sur les boutons abricot.
 - Encore standard : « Dessiner le trajet » (brush), « Retirer le dernier point » (undo), dessin de carte
   « place » (game-icons n'en a pas).
+- **Dessins des personnes** (game-icons, préparés en v0.14.0) : catalogue à part `scripts/person-icon-catalog.json`
+  (~107 dessins, catégories Personnes · Métiers et rôles · Fantastique · Animaux, libellés et mots-clés FR), généré
+  dans `PERSON_ICONS` (icons.generated.ts) ; `getPersonIcon`, `personIconXml`, `searchPersonIcons` dans
+  src/map/icons.ts. Peu de gens « ordinaires » chez game-icons (surtout des rôles / personnages typés).
 
 ## Journal et pages de lecture (v0.9.0, maquette validée par la personne)
 
@@ -338,6 +345,13 @@ site/                     page de présentation (GitHub Pages) + politique de co
   médias, lieux, personnes, humeur et émotions, lucidité et clarté, météo et moment (petits emojis, météos
   WEATHER_CHOICES), étiquettes, genre/type/ambiance (étiquettes), couleurs (à la fin).
 - Tout ce qui est « étiquette » : WordPicker (Entrée, propositions pendant la frappe, plusieurs choix).
+- **Lieux et personnes du formulaire** (v0.14.0, demande de la personne : « je ne retrouve pas mes lieux, j'ai recréé
+  une maison qui existait déjà ») : `DreamSections.tsx`, une barre de recherche EN PREMIER (sans accents ni
+  majuscules, plusieurs mots, adresse des lieux ; `src/data/lookup.ts`, testé), les existants d'abord (« Déjà dans
+  tes lieux », sinon « Derniers lieux rêvés »), Entrée = ajoute le premier ; création seulement ensuite (le texte tapé
+  devient le nom, ou la recherche d'un vrai lieu : `initialName` de PlaceEditor). Garde-fou dans PlaceEditor : nouveau
+  lieu avec le même nom, ou vrai lieu à moins de 60 m d'un vrai lieu existant → encadré « Tu as déjà ce lieu »
+  + « Reprendre » (on peut quand même créer). Pas encore d'outil pour fusionner deux lieux en double.
 
 ## Formulaires
 
@@ -580,7 +594,9 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes
-  (contenu à venir, choisi par la personne), taches de couleur toujours coupées à la côte, pas de tache sans couleur.
+  (contenu à venir, choisi par la personne), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
+  recherche des lieux / personnes dans le formulaire + garde-fou contre les doublons, format v12 (`people.icon`,
+  préparé).
 - [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.
 - [x] v0.12.2 : échelle réaliste des terres et des lacs.
 - [x] v0.12.1 : zoom fluide.

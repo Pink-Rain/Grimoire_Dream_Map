@@ -93,3 +93,18 @@ describe('tailles entre deux', () => {
     expect(placeSizeLabel(3.5)).toBe('Moyen à grand');
   });
 });
+
+import { getPersonIcon, personIconXml, searchPersonIcons, PERSON_ICON_CATEGORIES } from './icons';
+
+describe('dessins des personnes (préparés, format v12)', () => {
+  it('catalogue à part, recherche en français, catégories connues', () => {
+    expect(getPersonIcon('person')?.label).toBe('Personne');
+    expect(searchPersonIcons('renard').map((i) => i.name)).toContain('fox-head');
+    expect(searchPersonIcons('sorciere').map((i) => i.name)).toContain('witch-face');
+    const cats = new Set(PERSON_ICON_CATEGORIES.map((c) => c.id));
+    for (const c of ['gens', 'roles', 'fantastique', 'animaux'] as const) expect(searchPersonIcons('', c).length).toBeGreaterThan(5);
+    expect(searchPersonIcons('').every((i) => cats.has(i.category))).toBe(true);
+    expect(personIconXml(undefined, '#fff')).toBeUndefined();
+    expect(personIconXml('ghost', '#fff')).toContain('<svg');
+  });
+});
