@@ -365,24 +365,16 @@ site/                     page de présentation (GitHub Pages) + politique de co
   (v0.15.0 `reconfigurable` : le Samsung de la personne ne l'affichait pas, widget « en main » ; v0.15.1
   `configuration_optional` : écran ouvert quand même et plantage) — aussi vrai pour d'autres apps sur ce téléphone
   (le widget Google Drive y reste bloqué de la même façon).
-- **Problème ouvert (v0.15.2)** : sur le téléphone de la personne, la tâche de fond ne semblait jamais tourner (widget
-  invisible à la pose, pas redessiné au redimensionnement, boutons sans effet — la bibliothèque « avale » les appuis
-  tant que le dessin à la bonne taille n'est pas arrivé, `RNWidgetSizing`) ; seul le dessin demandé depuis l'app
-  marchait. v0.15.3 : chargement allégé ci-dessus + **journal des widgets** (`logWidget`, fichier
-  `Paths.document/dreammap-widgets-log.txt`) affiché dans **Réglages › Widgets de l'écran d'accueil**
-  (src/widgets/WidgetsSection.android.tsx, + bouton « Redessiner mes widgets ») + tous les widgets redessinés à chaque
-  retour dans l'app (`installWidgetRefresh`). Section **temporaire** : à retirer quand les widgets marchent (promis à
-  la personne). Si le journal reste vide après une pose : la tâche de fond ne démarre pas (côté natif / WorkManager).
-  **Constaté en v0.15.3 : journal vide** (seuls les redessins demandés par l'app y figurent). v0.15.4 : bouton
-  « Tester les widgets (diagnostic) » : `pokeWidgets` (module natif, envoie APPWIDGET_UPDATE aux widgets posés = même
-  chemin que le téléphone → WorkManager → tâche de fond), attend 8 s, puis affiche le journal des widgets et le
-  **journal technique d'Android** (`readLogs` = logcat de l'app, filtré par `technicalLog`). À lire sur la capture.
-  **Cause trouvée (v0.15.5)** : le journal Android disait `No task registered for key RNWidgetBackgroundTask`.
-  `src/widgets/register.ts` (version vide) et `register.android.tsx` n'avaient pas la même extension : pour
-  `import './register'`, Metro essaie `register.android.ts`, `register.ts`, puis seulement `register.android.tsx`,
-  donc Android chargeait la version VIDE (et l'écran de réglage des v0.15.0-0.15.1 n'était pas enregistré non plus).
+- **Problème des v0.15.0 → v0.15.4 (résolu en v0.15.5)** : la tâche de fond des widgets n'était jamais lancée (widget
+  invisible à la pose, pas redessiné au redimensionnement, boutons sans effet). Trouvé grâce au journal technique
+  d'Android (`No task registered for key RNWidgetBackgroundTask`) : `src/widgets/register.ts` (version vide) et
+  `register.android.tsx` n'avaient pas la même extension ; pour `import './register'`, Metro essaie
+  `register.android.ts`, `register.ts`, puis seulement `register.android.tsx`, donc Android chargeait la version VIDE.
   Renommé `register.android.ts`. **Règle : une version `.android` / `.web` doit avoir la même extension (.ts / .tsx)
-  que la version commune** (test `src/platformFiles.test.ts`).
+  que la version commune** (test `src/platformFiles.test.ts`). Tous les widgets sont redessinés à chaque retour dans
+  l'app (`installWidgetRefresh`). La section de diagnostic des Réglages (journal des widgets, « Tester les widgets »,
+  outils natifs `readLogs` / `pokeWidgets`) a été **retirée en v0.15.6** (demande de la personne : « ça fait pas pro ») ;
+  si un nouveau souci arrive, la remettre depuis l'historique git (commits des v0.15.3 / v0.15.4).
 - Micro → lien `dreammap://note` (app.json `scheme`) : l'app ouvre une note rapide et **l'enregistrement démarre
   tout seul** (`autoRecord`). Lune → `dreammap://reve` (rêve complet). Pas d'appui long possible sur un widget.
 - Boutons du sommeil (src/widgets/sleepSteps.ts, testé) : l'heure est notée **sans ouvrir l'app** (tâche de fond,
@@ -734,6 +726,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [x] v0.15.6 : section de test des widgets retirée des Réglages.
 - [x] v0.15.5 : widgets réparés (la tâche de fond n'était pas enregistrée : extensions .ts / .tsx).
 - [x] v0.15.4 : diagnostic des widgets (test + journal technique d'Android).
 - [x] v0.15.3 : widgets 4 × 4 coloris (plus de réglages, plus de widget 5), ronds, journal des widgets.
