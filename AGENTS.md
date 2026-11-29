@@ -185,12 +185,13 @@ site/                     page de présentation (GitHub Pages) + politique de co
   Champ de terre sur une grille de 5 px (6 au téléphone) : rayon d'un lieu = 0,8 × 0,7 × taille réelle
   `SIZE_METERS` : **échelle réaliste** (v0.12.2, demande de la personne : comme Google Maps, terres et lacs rétrécissent
   et disparaissent au dézoom ; plus de taille minimale à l'écran, sauf sur la mini-carte) ; bruit des côtes atténué
-  pour les petites terres (`calm`) ; tache d'un lieu dont la terre est plus petite que la tache : pas coupée ;
+  pour les petites terres (`calm`) ;
   terre plafonnée à 1,3 (côtes régulières même avec beaucoup de lieux) ; île = fossé (part retranchée de la terre),
   chenal entre îles ; quand on dézoome et qu'une île est presque sur un lieu voisin (distance < rayon de l'île),
   le fossé s'efface (`room`) ; un lieu Eau creuse toujours (un lac dans une ville). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
   Taches d'aquarelle des lieux dessinées dans la toile (filtre `#wc` appliqué une fois par tache et par taille,
-  `stainCache`) et coupées à la côte ; celles des véhicules restent dans leur marqueur. Taches de la terre =
+  `stainCache`) et **toujours** coupées à la côte (v0.14.0 : plus d'exception au dézoom) ; **pas de tache quand aucun
+  rêve du lieu n'a de couleur** (demande de la personne : les couleurs ne servent que si on les choisit) ; celles des véhicules restent dans leur marqueur. Taches de la terre =
   dégradés doux dessinés en 1/4 puis agrandis (un flou coûtait 2 s). ~0,1 s par dessin en navigateur sans carte
   graphique. Noms : `names()` (terres visibles → terres de toute la carte par soudure de proche en proche,
   `components`), lacs (eau fermée sur l'écran), archipels, mer (place du nom vs centre des lieux), placés là où ils
@@ -355,8 +356,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   civile, Tout ; ‹ › ; période d'avant ; libellés) et `dreamStats.ts` (préparation des rêves `prepareDreams`,
   chiffres clés, par jour / mois / trimestre, croisements) et `sleepStats.ts` (sommeil : `prepareSleeps`, nuits /
   siestes, horloge, croisements, effet des facteurs). Tests : `dreamStats.test.ts`, `sleepStats.test.ts`.
-- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes — Rêves et
-  Sommeil et Croisées sont remplis, Lieux et Personnes disent « Bientôt » ; période ; phrases résumé on/off ; chiffres clés ; liste des
+- Écran : src/ui/stats/StatsScreen.tsx (onglets Rêves · Sommeil · Croisées · Lieux · Personnes ; période ; phrases résumé on/off ; chiffres clés ; liste des
   rêves / sommeils concernés quand on touche une barre / case / ligne / anneau → ouvre la page du rêve ou du
   sommeil). Modules : src/ui/stats/DreamModules.tsx et SleepModules.tsx, dessins réutilisables :
   src/ui/stats/charts.tsx, briques : src/ui/stats/kit.tsx, mosaïque : src/ui/stats/Mosaic.tsx.
@@ -416,6 +416,27 @@ site/                     page de présentation (GitHub Pages) + politique de co
   les facteurs × toutes les mesures » = tableau de pastilles de Harvey (vert ▲ mieux, rose ▼ moins bien).
 - Dans chaque module, les croisements rangés ailleurs sont affichés grisés avec le nom du module où les trouver.
   Jamais de croisement avec les lieux ou personnes des rêves, ni rêves ↔ sommeil ici (onglet Croisées).
+
+### Onglets Lieux et Personnes (v0.14.0)
+
+- Calculs : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les deux onglets
+  marchent pareil, demande de la personne). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des
+  autres onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
+- Liste (PC : colonne de 330 px à gauche, qui défile seule ; téléphone : plein écran, la fiche s'ouvre en plein écran
+  avec « ‹ Tous les lieux ») : **du plus rêvé au moins rêvé sur la période ; à égalité, le dernier rêvé au-dessus**
+  (`sortRows`). Recherche sans accents + bouton filtres (Ionicons `options-outline`, pas d'icône dessinée) : Montrer
+  Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
+  sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
+  lilas = imaginaire, or = véhicule).
+- « Tout » en haut de la liste : chiffres clés (rêvés, nouveaux = premier rêve dans la période, qui reviennent ≥ 2,
+  part des rêves avec un lieu / quelqu'un), Nouveaux et retours (par semaine / mois / année : `buckets`), Humeur
+  selon le lieu / la personne (MeanView, humeur · lucidité · clarté, ≥ 2 rêves ; toucher = fiche), Un lieu ou
+  plusieurs / Seul·e ou entouré·e, Duos qui reviennent.
+- Fiche : en-tête (type, adresse / taille, « Voir sur la carte » → `showOnMap` d'App.tsx, « Ses rêves »), en tout,
+  1er / dernier rêve, rang, écart moyen entre deux rêves ; Au fil du temps, Ses rêves et les autres (moyennes),
+  Humeur, Émotions (▲▼ = écart à l'habitude), Qui tu y croises / Où tu la croises (ouvre la fiche dans l'autre
+  onglet), Lieux des mêmes rêves / Avec qui elle apparaît, Couleurs et Étiquettes (seulement s'il y en a), liste des
+  rêves. Pas encore de maquette validée par la personne : à ajuster selon ses retours.
 
 ### Onglet Croisées (rêves × sommeil)
 
@@ -563,7 +584,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [ ] Statistiques Lieux, Personnes : maquettes à faire avec la personne.
+- [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : statistiques Lieux et Personnes, taches de
+  couleur toujours coupées à la côte, pas de tache sans couleur choisie.
 - [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.
 - [x] v0.12.2 : échelle réaliste des terres et des lacs.
 - [x] v0.12.1 : zoom fluide.

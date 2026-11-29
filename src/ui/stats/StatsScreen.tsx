@@ -1,7 +1,7 @@
 /**
  * Écran « Statistiques » : onglets (Rêves, Sommeil, Croisées, Lieux, Personnes), période (30 jours, 6 mois,
- * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules (mosaïque sur PC). Rêves, Sommeil et Croisées sont
- * remplis pour l'instant.
+ * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules (mosaïque sur PC). Lieux et Personnes :
+ * liste + vue « Tout » + fiche (EntityStats.tsx), avec leur propre période (« Tout » au départ).
  */
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -29,7 +29,7 @@ import {
   TypesModule,
   WeatherModule,
 } from './DreamModules';
-import { Ctx, fmt1, type StatsCtx } from './kit';
+import { Ctx, DreamRow, fmt1, type StatsCtx } from './kit';
 import { Mosaic } from './Mosaic';
 import {
   DurationModule,
@@ -50,6 +50,8 @@ import { hm, prepareSleeps, sleepsIn, type SSleep } from '../../stats/sleepStats
 import { MOOD_LEVEL_IMAGES } from '../../stats/dreamStats';
 import { linkNights, nightsIn } from '../../stats/crossStats';
 import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModules';
+import { EntityTab } from './EntityStats';
+import type { EntityKind } from '../../stats/entityStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
 const TABS: { value: StatsTab; label: string }[] = [
@@ -66,12 +68,19 @@ const PERIODS: { value: PeriodKind; label: string }[] = [
   { value: 'all', label: 'Tout' },
 ];
 
-export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void }) {
+export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void; onShowOnMap?: (placeId: string) => void }) {
   useStoreVersion();
   const today = localDateString();
   const [tab, setTab] = useState<StatsTab>('dreams');
-  const [kind, setKind] = useState<PeriodKind>('30');
-  const [anchor, setAnchor] = useState(today);
+  // Lieux et Personnes ont leur propre période (« Tout » au départ : toute l'histoire d'un lieu ou d'une personne).
+  const [periodA, setPeriodA] = useState<{ kind: PeriodKind; anchor: string }>({ kind: '30', anchor: today });
+  const [periodB, setPeriodB] = useState<{ kind: PeriodKind; anchor: string }>({ kind: 'all', anchor: today });
+  const isEnt = tab === 'places' || tab === 'people';
+  const { kind, anchor } = isEnt ? periodB : periodA;
+  const setPeriod = isEnt ? setPeriodB : setPeriodA;
+  const setKind = (k: PeriodKind) => setPeriod({ kind: k, anchor: today });
+  const setAnchor = (a: string) => setPeriod((p) => ({ ...p, anchor: a }));
+  const [picked, setPicked] = useState<Record<EntityKind, string | null>>({ places: null, people: null });
   const [phrases, setPhrases] = useState(true);
   const [width, setWidth] = useState(0);
   const [sheet, setSheet] = useState<{ title: string; ids: string[]; sleep?: boolean } | null>(null);
@@ -154,41 +163,80 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
     return Math.min(width - (props.phone ? 12 : 24) * 2, 1280);
   }
 
+  const bar = (
+    <View style={styles.bar}>
+      <View style={[styles.row, { flexShrink: 1, maxWidth: '100%' }]}>
+        {TABS.map((t) => (
+          <Pressable key={t.value} onPress={() => setTab(t.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.value }} testID={`stats-tab-${t.value}`} style={({ hovered }: PressState) => [styles.tab, tab === t.value && styles.tabOn, tab !== t.value && hovered && { backgroundColor: colors.surfaceHover }]}>
+            <Text style={[styles.tabText, tab === t.value && { color: colors.accentText, fontFamily: fonts.bodySemi }]}>{t.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {
+        <>
+          <View style={{ flex: 1 }} />
+          <View style={styles.seg}>
+            {PERIODS.map((p) => (
+              <Pressable key={p.value} onPress={() => setKind(p.value)} accessibilityRole="button" accessibilityState={{ selected: kind === p.value }} testID={`stats-period-${p.value}`} style={[styles.segItem, kind === p.value && styles.segOn]}>
+                <Text style={[styles.segText, kind === p.value && { color: colors.text, fontFamily: fonts.bodySemi }]}>{p.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={styles.row}>
+            {kind !== 'all' && <IconButton image="chevron-gauche" size={14} label="Période précédente" onPress={() => setAnchor(shiftAnchor(kind, range.start, -1))} testID="stats-prev" />}
+            <Title size={19} style={{ minWidth: 150, textAlign: 'center' }} testID="stats-period-label">
+              {periodLabel(kind, range)}
+            </Title>
+            {kind !== 'all' && <IconButton image="chevron-droit" size={14} label="Période suivante" onPress={() => setAnchor(shiftAnchor(kind, range.start, 1))} testID="stats-next" />}
+          </View>
+          <Pressable onPress={() => setPhrases(!phrases)} accessibilityRole="switch" accessibilityState={{ checked: phrases }} testID="stats-phrases" style={[styles.toggle, phrases && styles.toggleOn]}>
+            <Text style={[styles.segText, phrases && { color: '#e8c48f' }]}>{phrases ? '✦ Phrases résumé : oui' : 'Phrases résumé : non'}</Text>
+          </Pressable>
+        </>
+      }
+    </View>
+  );
+
   return (
     <View style={styles.fill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="stats-screen">
-      <ScrollView contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 16, paddingBottom: 60 + (props.bottomInset ?? 0), alignItems: 'center' }}>
-        <View style={{ width: '100%', maxWidth: 1280, gap: 18 }}>
-          <View style={styles.bar}>
-            <View style={[styles.row, { flexShrink: 1, maxWidth: '100%' }]}>
-              {TABS.map((t) => (
-                <Pressable key={t.value} onPress={() => setTab(t.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.value }} testID={`stats-tab-${t.value}`} style={({ hovered }: PressState) => [styles.tab, tab === t.value && styles.tabOn, tab !== t.value && hovered && { backgroundColor: colors.surfaceHover }]}>
-                  <Text style={[styles.tabText, tab === t.value && { color: colors.accentText, fontFamily: fonts.bodySemi }]}>{t.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-            {(tab === 'dreams' || tab === 'sleep' || tab === 'cross') && (
-              <>
-                <View style={{ flex: 1 }} />
-                <View style={styles.seg}>
-                  {PERIODS.map((p) => (
-                    <Pressable key={p.value} onPress={() => (setKind(p.value), setAnchor(today))} accessibilityRole="button" accessibilityState={{ selected: kind === p.value }} testID={`stats-period-${p.value}`} style={[styles.segItem, kind === p.value && styles.segOn]}>
-                      <Text style={[styles.segText, kind === p.value && { color: colors.text, fontFamily: fonts.bodySemi }]}>{p.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <View style={styles.row}>
-                  {kind !== 'all' && <IconButton image="chevron-gauche" size={14} label="Période précédente" onPress={() => setAnchor(shiftAnchor(kind, range.start, -1))} testID="stats-prev" />}
-                  <Title size={19} style={{ minWidth: 150, textAlign: 'center' }} testID="stats-period-label">
-                    {periodLabel(kind, range)}
-                  </Title>
-                  {kind !== 'all' && <IconButton image="chevron-droit" size={14} label="Période suivante" onPress={() => setAnchor(shiftAnchor(kind, range.start, 1))} testID="stats-next" />}
-                </View>
-                <Pressable onPress={() => setPhrases(!phrases)} accessibilityRole="switch" accessibilityState={{ checked: phrases }} testID="stats-phrases" style={[styles.toggle, phrases && styles.toggleOn]}>
-                  <Text style={[styles.segText, phrases && { color: '#e8c48f' }]}>{phrases ? '✦ Phrases résumé : oui' : 'Phrases résumé : non'}</Text>
-                </Pressable>
-              </>
+      {isEnt ? (
+        <View style={{ flex: 1, paddingHorizontal: pad, paddingTop: 16, alignItems: 'center' }}>
+          <View style={{ width: '100%', maxWidth: 1280, gap: 18, flex: 1, minHeight: 0 }}>
+            {bar}
+            {width === 0 ? null : (
+              <Ctx.Provider value={ctx}>
+                <EntityTab
+                  key={tab}
+                  kind={tab as EntityKind}
+                  phone={props.phone}
+                  width={innerW}
+                  all={all}
+                  cur={cur}
+                  range={range}
+                  today={today}
+                  places={ctx.places}
+                  people={ctx.people}
+                  selected={picked[tab as EntityKind]}
+                  onSelect={(id) => setPicked((p) => ({ ...p, [tab]: id }))}
+                  onOther={(k, id) => {
+                    setPicked((p) => ({ ...p, [k]: id }));
+                    setTab(k);
+                  }}
+                  open={(title, ids) => {
+                    if (ids.length) setSheet({ title, ids });
+                  }}
+                  onOpenDream={props.onOpenDream}
+                  onShowOnMap={props.onShowOnMap}
+                  bottomInset={props.bottomInset ?? 0}
+                />
+              </Ctx.Provider>
             )}
           </View>
+        </View>
+      ) : (
+      <ScrollView contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 16, paddingBottom: 60 + (props.bottomInset ?? 0), alignItems: 'center' }}>
+        <View style={{ width: '100%', maxWidth: 1280, gap: 18 }}>
+          {bar}
 
           {tab === 'sleep' ? (
             width === 0 ? null : (
@@ -218,8 +266,6 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                 </CrossCtx.Provider>
               </Ctx.Provider>
             )
-          ) : tab !== 'dreams' ? (
-            <Soon tab={tab} />
           ) : width === 0 ? null : (
             <Ctx.Provider value={ctx}>
               <Kpis all={all} cur={cur} prevTotals={prev ? totals(prevDreams) : null} />
@@ -235,6 +281,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
           )}
         </View>
       </ScrollView>
+      )}
       <DetailSheet visible={!!sheet} title={sheet?.title ?? ''} phone={props.phone} onClose={() => setSheet(null)} testID={sheet?.sleep ? 'stats-sleeps-sheet' : 'stats-dreams-sheet'}>
         {sheet?.sleep
           ? sheet.ids
@@ -378,25 +425,6 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
   }
 }
 
-function DreamRow(props: { d: SDream; onPress: () => void }) {
-  const { d } = props;
-  return (
-    <Pressable onPress={props.onPress} accessibilityRole="button" testID="stats-dream-row" style={({ hovered }: PressState) => [styles.dreamRow, hovered && { backgroundColor: colors.surfaceHover }]}>
-      <AppIcon name={d.kind === 'quick' ? 'lune-contour' : 'lune-crepuscule'} size={24} />
-      <View style={{ flex: 1 }}>
-        <Txt size={16} numberOfLines={1}>
-          {d.title || 'Sans titre'}
-        </Txt>
-        <Txt faint size={13}>
-          {new Date(Date.parse(d.date + 'T12:00:00')).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        </Txt>
-      </View>
-      {d.mood !== null && <AppIcon name={MOOD_LEVEL_IMAGES[d.mood] as AppIconName} size={24} />}
-      {d.lucidity !== null && <AppIcon name={`lucidite-b-${d.lucidity}` as AppIconName} size={22} />}
-    </Pressable>
-  );
-}
-
 function SleepRow(props: { s: SSleep; onPress: () => void }) {
   const { s } = props;
   const day = new Date(Date.parse(s.date + 'T12:00:00')).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -420,19 +448,6 @@ const clockText = (m: number) => {
   const v = ((m % 1440) + 1440) % 1440;
   return `${Math.floor(v / 60)} h ${String(v % 60).padStart(2, '0')}`;
 };
-
-function Soon(props: { tab: StatsTab }) {
-  const what = { sleep: 'tes nuits', cross: 'les croisements entre rêves et sommeil', places: 'tes lieux', people: 'les personnes de tes rêves' }[props.tab as Exclude<StatsTab, 'dreams'>];
-  return (
-    <View style={{ alignItems: 'center', paddingVertical: 60, gap: 10 }} testID="stats-soon">
-      <AppIcon name="logo-grand" size={96} />
-      <Title size={24}>Bientôt</Title>
-      <Txt muted style={{ textAlign: 'center', maxWidth: 420 }}>
-        Ici, bientôt : {what}, en chiffres et en graphiques.
-      </Txt>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },

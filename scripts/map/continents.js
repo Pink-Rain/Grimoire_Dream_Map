@@ -634,15 +634,14 @@
 
     // ---------------------------------------------------------------- Taches d'aquarelle (comme stainSvg de runtime.js)
     function stainPaths(place) {
-      var cols = place.colors && place.colors.length ? place.colors.slice(0, 4) : null;
-      var r = rng(o.hash(place.id)), list = cols || ['#b8955c'], out = [];
+      var list = (place.colors || []).slice(0, 4), r = rng(o.hash(place.id)), out = [];
       for (var i = 0; i < list.length; i++) {
         var cx = 100 + (r() - 0.5) * 44, cy = 100 + (r() - 0.5) * 44, rad = 50 + r() * 18, pts = [], n = 10;
         for (var k = 0; k < n; k++) {
           var a = (k / n) * Math.PI * 2, rr = rad * (0.7 + r() * 0.35);
           pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
         }
-        out.push({ pts: pts, color: list[i], alpha: cols ? 0.5 - i * 0.05 : 0.16 });
+        out.push({ pts: pts, color: list[i], alpha: 0.5 - i * 0.05 });
       }
       return out;
     }
@@ -825,19 +824,20 @@
       g.imageSmoothingEnabled = true;
       g.drawImage(tints, 0, 0, tw * TS, th * TS);
       g.restore();
-      // 5. Taches d'aquarelle des lieux : sur la terre pour un lieu Terre / Île, sur l'eau pour un lieu Eau.
-      // (taches des lieux dont la terre est plus petite que la tache, au dézoom : pas coupées, sinon elles disparaîtraient)
-      var landSt = layer(PW, PH), waterSt = layer(PW, PH), freeSt = layer(PW, PH), any = [false, false, false];
-      [landSt, waterSt, freeSt].forEach(function (cv) { cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); });
+      // 5. Taches d'aquarelle des lieux : toujours coupées à la côte (demande de la personne) : sur la terre pour
+      // un lieu Terre / Île / Rivage, sur l'eau pour un lieu Eau. Un lieu sans couleur choisie n'a pas de tache.
+      var landSt = layer(PW, PH), waterSt = layer(PW, PH), any = [false, false];
+      [landSt, waterSt].forEach(function (cv) { cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); });
       items.forEach(function (it) {
         if (it.c.hidden || !map.hasLayer(it.c.marker)) return;
+        if (!it.p.colors || !it.p.colors.length) return;
         var px = o.iconPx(it.p.size, zoom);
         if (it.c.group && it.c.group.count > 1) px = Math.max(px, 30);
         var img = stainImage(it.p, px, dpr);
         var x = it.lp.x - topLeft.x - 2 * px - img.margin, y = it.lp.y - topLeft.y - 1.9 * px - img.margin;
-        var wet = it.terrain === 'water', target = it.r < px * 1.5 ? freeSt : wet ? waterSt : landSt;
+        var wet = it.terrain === 'water', target = wet ? waterSt : landSt;
         target.getContext('2d').drawImage(img.cv, x, y, img.S + img.margin * 2, img.S + img.margin * 2);
-        any[target === freeSt ? 2 : wet ? 1 : 0] = true;
+        any[wet ? 1 : 0] = true;
       });
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -850,7 +850,6 @@
         clipTo(waterSt, false);
         g.drawImage(waterSt, 0, 0);
       }
-      if (any[2]) g.drawImage(freeSt, 0, 0);
       g.restore();
       // 5b. Rivières : creusées dans la terre, bordées d'un trait d'or.
       var rl = rivers();
