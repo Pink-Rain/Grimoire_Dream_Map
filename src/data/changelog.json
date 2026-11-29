@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.15.6",
+    "date": "2026-11-29",
+    "changes": [
+      "Réglages : la section de test des widgets a été retirée, maintenant qu’ils marchent. Les widgets se posent et se choisissent simplement depuis l’écran d’accueil du téléphone."
+    ]
+  },
+  {
     "version": "0.15.5",
     "date": "2026-11-29",
     "changes": [

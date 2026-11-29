@@ -12,7 +12,6 @@ import { APP_VERSION as CURRENT_VERSION, checkForUpdates, installUpdate, openUpd
 import { desktop as desktopBridge } from '../platform/desktop';
 import { Button, Section } from './components';
 import { colors, fonts } from './theme';
-import { WidgetsSection } from '../widgets/WidgetsSection';
 
 const APP_VERSION: string = require('../../package.json').version;
 
@@ -65,7 +64,6 @@ export function SettingsScreen(props: { bottomInset: number }) {
         <Button label="Exporter mes données" image="exporter" onPress={onExport} testID="export" />
         <Button label="Importer des données" image="importer" onPress={onImport} testID="import" />
       </Section>
-      <WidgetsSection />
       <SyncSection />
       {updatesSupported && <UpdatesSection />}
       <ChangelogSection />
