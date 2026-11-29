@@ -203,7 +203,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
   chenal entre îles ; quand on dézoome et qu'une île est presque sur un lieu voisin (distance < rayon de l'île),
   le fossé s'efface (`room`) ; un lieu Eau creuse toujours (un lac dans une ville). Bruit des côtes en coordonnées de pixels absolues (stable quand on déplace la carte).
   Taches d'aquarelle des lieux dessinées dans la toile (filtre `#wc` appliqué une fois par tache et par taille,
-  `stainCache`) et **toujours** coupées à la côte (v0.14.0 : plus d'exception au dézoom) ; **pas de tache quand aucun
+  `stainCache`) et **toujours** coupées à la côte (v0.14.0 : plus d'exception au dézoom) ; **v0.15.2 : la tache couvre
+  toute la terre du lieu** (taille = max(dessin, rayon de terre `it.r`), crans de 12 %, peinte en 120 px au plus puis
+  agrandie) **et reste dessinée quand le lieu est rangé dans un regroupement** (demande de la personne : « tant qu'on
+  voit de la terre, on voit les taches ») ; **pas de tache quand aucun
   rêve du lieu n'a de couleur** (demande de la personne : les couleurs ne servent que si on les choisit) ; celles des véhicules restent dans leur marqueur. Taches de la terre =
   dégradés doux dessinés en 1/4 puis agrandis (un flou coûtait 2 s). ~0,1 s par dessin en navigateur sans carte
   graphique. Noms : `names()` (terres visibles → terres de toute la carte par soudure de proche en proche,
@@ -366,13 +369,14 @@ site/                     page de présentation (GitHub Pages) + politique de co
   même ; widget remis à zéro 1 h après « Lever » ; coucher 11 h-19 h = sieste (règle de l'app). Étape notée = halo
   doux derrière l'icône. Les widgets de sommeil se redessinent quand les sommeils changent dans l'app
   (`installWidgetRefresh`), et toutes les 30 min (Android, minimum possible).
-- **Pose sans écran de réglage** (v0.15.1) : `widgetFeatures: 'reconfigurable|configuration_optional'`. Avec
-  `reconfigurable` seul, le téléphone ouvre l'écran de réglage à la pose et **attend sa réponse** : sur le Samsung de la
-  personne cet écran ne s'est jamais affiché, le widget restait « en main » (il suivait d'une page à l'autre, boutons
-  morts) puis disparaissait. Le choix du visuel se fait donc **dans l'app : Réglages › Widgets de l'écran d'accueil**
-  (src/widgets/WidgetsSection.android.tsx : widgets posés via `getWidgetInfo`, aperçu `WidgetPreview`, réglages
-  `WidgetStyleEditor`, appliqués tout de suite par `refreshWidgetById`). L'écran `WidgetConfigScreen` reste pour
-  l'appui long › Paramètres. Un widget jamais réglé prend les réglages du dernier réglé (`all.last`).
+- **Aucun écran de réglage du widget** (v0.15.2 : pas de `widgetFeatures`, pas de `registerWidgetConfigurationScreen`).
+  Historique : v0.15.0 `reconfigurable` → sur le Samsung de la personne l'écran ne s'affichait pas, le widget restait
+  « en main » puis disparaissait ; v0.15.1 `reconfigurable|configuration_optional` → le Samsung ouvrait quand même
+  l'écran et l'app plantait. Le choix du visuel se fait **seulement dans l'app : Réglages › Widgets de l'écran
+  d'accueil** (src/widgets/WidgetsSection.android.tsx : widgets posés via `getWidgetInfo`, aperçu `WidgetPreview`,
+  réglages `WidgetStyleEditor`, appliqués tout de suite par `refreshWidgetById`). Un widget jamais réglé prend les
+  réglages du dernier réglé (`all.last`). Le téléphone de la personne avait aussi un souci avec les widgets de
+  **toutes** les apps (écran d'accueil Samsung) au même moment : à garder en tête si un souci de pose revient.
 - Doc et exemple de la bibliothèque : le site saleksovski.github.io est bloqué depuis l'environnement de l'agent ;
   cloner https://github.com/sAleksovski/react-native-android-widget (dossiers `docs/docs`, `example`, `example-expo`).
 - Réglages par widget (src/widgets/storage.ts, fichier `Paths.document/dreammap-widgets.json`, jamais synchronisé) :
@@ -725,6 +729,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [x] v0.15.2 : plus d'écran de réglage des widgets (plantage) ; taches de couleur sur toute la terre des lieux.
 - [x] v0.15.1 : widgets posés tout de suite, visuel choisi dans Réglages › Widgets.
 - [x] v0.15.0 : 5 widgets Android (voir « Widgets »), barre des stats au pixel près.
 - [x] v0.14.0 : liste des onglets Lieux et Personnes,

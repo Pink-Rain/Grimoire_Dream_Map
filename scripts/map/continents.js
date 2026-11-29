@@ -828,15 +828,21 @@
       // un lieu Terre / Île / Rivage, sur l'eau pour un lieu Eau. Un lieu sans couleur choisie n'a pas de tache.
       var landSt = layer(PW, PH), waterSt = layer(PW, PH), any = [false, false];
       [landSt, waterSt].forEach(function (cv) { cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); });
+      // La tache couvre la terre du lieu (demande de la personne : tant qu'on voit de la terre, on voit les taches),
+      // même quand le lieu est rangé dans un regroupement ; jamais plus petite que son dessin.
       items.forEach(function (it) {
-        if (it.c.hidden || !map.hasLayer(it.c.marker)) return;
         if (!it.p.colors || !it.p.colors.length) return;
-        var px = o.iconPx(it.p.size, zoom);
+        var px = Math.max(o.iconPx(it.p.size, zoom), it.r);
         if (it.c.group && it.c.group.count > 1) px = Math.max(px, 30);
-        var img = stainImage(it.p, px, dpr);
-        var x = it.lp.x - topLeft.x - 2 * px - img.margin, y = it.lp.y - topLeft.y - 1.9 * px - img.margin;
+        if (it.r < 1.5 && px < 4) return;
+        // Taille arrondie par crans de 12 % (le filtre d'aquarelle n'est refait qu'à chaque cran). Une grande tache est
+        // peinte en petit (120 px au plus) puis agrandie : l'aquarelle est floue, ça ne se voit pas, et ça reste léger.
+        px = Math.min(4000, Math.pow(1.12, Math.round(Math.log(Math.max(px, 1)) / Math.log(1.12))));
+        var pr = Math.min(px, 120), k = px / pr, icon = Math.min(px, o.iconPx(it.p.size, zoom));
+        var img = stainImage(it.p, pr, dpr), full = (img.S + img.margin * 2) * k;
+        var x = it.lp.x - topLeft.x - 2 * px - img.margin * k, y = it.lp.y - topLeft.y - 2 * px + 0.1 * icon - img.margin * k;
         var wet = it.terrain === 'water', target = wet ? waterSt : landSt;
-        target.getContext('2d').drawImage(img.cv, x, y, img.S + img.margin * 2, img.S + img.margin * 2);
+        target.getContext('2d').drawImage(img.cv, x, y, full, full);
         any[wet ? 1 : 0] = true;
       });
       g.save();

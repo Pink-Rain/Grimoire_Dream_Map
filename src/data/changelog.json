@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.15.2",
+    "date": "2026-11-29",
+    "changes": [
+      "Widgets : plus aucun écran ne s’ouvre quand tu poses un widget (c’est lui qui faisait planter l’app). Le visuel se choisit dans Réglages › Widgets de l’écran d’accueil.",
+      "Carte : les taches de couleur des lieux couvrent maintenant toute leur terre et restent visibles tant qu’on voit la terre, même en dézoomant ; elles restent coupées à la côte."
+    ]
+  },
+  {
     "version": "0.15.1",
     "date": "2026-11-29",
     "changes": [
