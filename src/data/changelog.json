@@ -3,11 +3,7 @@
     "version": "0.14.0",
     "date": "2026-11-29",
     "changes": [
-      "Statistiques, onglet Lieux : la liste de tous tes lieux, du plus rêvé au moins rêvé (à égalité, le dernier rêvé passe devant), avec une recherche et des filtres : réels, imaginaires, véhicules, les plus récents, ordre alphabétique.",
-      "« Tout » montre l’ensemble de tes lieux : ceux qui reviennent, tes découvertes sur une carte de quête, le podium des lieux les plus doux et les plus durs, le réveil après chaque lieu, leurs couleurs, la cible des distances depuis chez toi, les lieux qui vont ensemble, lucidité et clarté, les émotions en fleurs, et genre, type, météo, moment, étiquettes.",
-      "Touche un lieu pour ouvrir sa fiche : sa carte postale (nom, nature, terre ou eau, taille, « chez moi », couleur de sa tache, tout se modifie sur place), en bref, son climat, ses visites en spirale, ce que tu y ressens, qui tu y croises, ses lieux voisins, sa place dans ton monde, la recette des nuits qui y mènent et ses rêves.",
-      "Nouveau dans la fiche d’un vrai lieu : « Chez moi », « Ancien chez moi », « Lieu régulier » ou « De passage ». Les distances partent de chez toi. Et tu peux fixer la couleur de la tache d’un lieu sur la carte.",
-      "L’onglet Personnes a sa liste ; ses statistiques arrivent bientôt.",
+      "Statistiques : les onglets Lieux et Personnes ont leur liste. Tous tes lieux (ou toutes les personnes), du plus rêvé au moins rêvé ; à égalité, le dernier rêvé passe devant. Une barre de recherche et un bouton de filtres : réels ou imaginaires, les plus récents, ou par ordre alphabétique. Les statistiques elles-mêmes arrivent bientôt.",
       "Dans le formulaire d’un rêve, une vraie recherche pour les lieux et les personnes : tape quelques lettres (sans te soucier des accents ni des majuscules) et retrouve ceux qui existent déjà, les derniers rêvés en premier. Tu ne crées un nouveau lieu ou une nouvelle personne qu’ensuite.",
       "Si tu crées un lieu qui existe déjà (même nom, ou vrai lieu au même endroit), l’app te propose de reprendre l’ancien au lieu d’en faire un deuxième.",
       "Carte : les taches de couleur s’arrêtent maintenant toujours au bord de l’eau, même quand on dézoome.",

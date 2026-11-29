@@ -71,8 +71,7 @@ export function useMapPlaces(filterDreamId?: string | null, dragId?: string | nu
       real: p.real,
       kind: p.kind,
       icon: iconBody(p.icon),
-      // (v13) couleur fixée dans la fiche du lieu, sinon les couleurs de ses rêves
-      colors: p.stainColor ? [p.stainColor] : colorsByPlace.get(p.id) ?? [],
+      colors: colorsByPlace.get(p.id) ?? [],
       // On ne peut déplacer un lieu imaginaire qu'après avoir touché son bouton « glisser » (évite les erreurs).
       draggable: p.kind === 'place' && !p.real && p.id === dragId,
       groups,

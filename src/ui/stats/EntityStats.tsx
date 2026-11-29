@@ -4,8 +4,7 @@
  *   rêvé au-dessus), avec une barre de recherche et un bouton de filtres (réels / imaginaires, récents, A → Z) ;
  * - en haut de la liste, « Tout » = les statistiques de tous les lieux / toutes les personnes ;
  * - toucher un lieu / une personne ouvre sa fiche entière à droite (au téléphone : en plein écran, avec un retour).
- * Lieux : « Tout » et la fiche viennent de PlaceModules.tsx (maquette validée). Personnes : contenu pas encore choisi par
- * la personne (« Bientôt »).
+ * Le contenu de « Tout » et des fiches n'est PAS encore choisi : la personne l'enverra (pour l'instant « Bientôt »).
  * Calculs de la liste : src/stats/entityStats.ts.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -30,9 +29,9 @@ import { AppIcon } from '../AppIcon';
 import { Field, Title, Txt, type PressState } from '../components';
 import { SvgXml } from 'react-native-svg';
 import { personIconXml } from '../../map/icons';
+import { PlaceIcon } from '../IconPicker';
 import { colors, fonts } from '../theme';
 import { Card, Pills, plural } from './kit';
-import { KIND_COLORS, KindMark } from './charts';
 
 const TYPE_COLORS: Record<EntityType, string> = { real: '#3f8fa8', imaginary: '#b9a6f0', vehicle: '#e8c48f' };
 
@@ -58,13 +57,7 @@ const shortDate = (d: string) =>
 /** Le dessin d'un lieu ; pour une personne, son dessin (s'il est choisi) ou son initiale, dans un rond (couleur = réelle / imaginaire). */
 export function EntityMark(props: { e: Pick<Entity, 'name' | 'type' | 'icon'>; kind: EntityKind; size: number }) {
   const s = props.size;
-  // Lieux : la marque de la maquette validée (plein = réel, anneau = imaginaire, losange = véhicule).
-  if (props.kind === 'places')
-    return (
-      <View style={{ width: s, alignItems: 'center' }}>
-        <KindMark kind={props.e.type === 'real' ? 'real' : props.e.type === 'vehicle' ? 'veh' : 'imag'} size={Math.round(s * 0.8)} />
-      </View>
-    );
+  if (props.kind === 'places') return <PlaceIcon name={props.e.icon} size={s} color={TYPE_COLORS[props.e.type]} />;
   const xml = personIconXml(props.e.icon, TYPE_COLORS[props.e.type]);
   if (xml)
     return (
@@ -90,8 +83,6 @@ export interface EntityTabProps {
   /** null = la liste (téléphone) ; 'all' = Tout ; sinon l'id du lieu / de la personne. */
   selected: string | null;
   onSelect: (id: string | null) => void;
-  /** Contenu de « Tout » (`'all'`) ou de la fiche (id) ; sans lui : « Bientôt ». `width` = largeur de la page. */
-  renderPage?: (sel: string, width: number) => ReactNode;
   bottomInset: number;
 }
 
@@ -195,11 +186,8 @@ export function EntityTab(props: EntityTabProps) {
     </View>
   );
 
-  const paneW = props.phone ? props.width : props.width - 330 - 18;
   const page =
-    props.renderPage && (sel === 'all' || selRow) ? (
-      props.renderPage(sel!, paneW)
-    ) : sel === 'all' ? (
+    sel === 'all' ? (
       <Soon title={w.all} />
     ) : selRow ? (
       <Soon title={selRow.name} mark={<EntityMark e={selRow} kind={kind} size={48} />} />
@@ -242,8 +230,6 @@ export function EntityTab(props: EntityTabProps) {
   );
 }
 
-const barColor = (kind: EntityKind, t: EntityType) => (kind === 'places' ? KIND_COLORS[t === 'real' ? 'real' : t === 'vehicle' ? 'veh' : 'imag'] : TYPE_COLORS[t]);
-
 function ListRow(props: { r: EntityRow; kind: EntityKind; max: number; on: boolean; phone: boolean; onPress: () => void }) {
   const { r } = props;
   const short = props.kind === 'people' ? (r.type === 'real' ? 'Réelle' : 'Imaginaire') : r.type === 'real' ? 'Réel' : r.type === 'vehicle' ? 'Véhicule' : 'Imaginaire';
@@ -263,7 +249,7 @@ function ListRow(props: { r: EntityRow; kind: EntityKind; max: number; on: boole
           {r.name}
         </Txt>
         <View style={styles.miniTrack}>
-          <View style={{ width: `${(r.n / props.max) * 100}%`, height: '100%', borderRadius: 2, backgroundColor: barColor(props.kind, r.type) }} />
+          <View style={{ width: `${(r.n / props.max) * 100}%`, height: '100%', borderRadius: 2, backgroundColor: TYPE_COLORS[r.type] }} />
         </View>
         <Txt faint size={12} numberOfLines={1}>
           {sub}
