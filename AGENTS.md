@@ -346,48 +346,43 @@ site/                     page de présentation (GitHub Pages) + politique de co
   dans `PERSON_ICONS` (icons.generated.ts) ; `getPersonIcon`, `personIconXml`, `searchPersonIcons` dans
   src/map/icons.ts. Peu de gens « ordinaires » chez game-icons (surtout des rôles / personnages typés).
 
-## Widgets de l'écran d'accueil (v0.15.0, Android seulement)
+## Widgets de l'écran d'accueil (v0.15.0 → v0.15.3, Android seulement)
 
 - Maquettes validées par la personne : canevas « Widgets Dream Map », https://claude.ai/artifact/ANRFPzNF8XwxAvRKEVn485.
 - Bibliothèque `react-native-android-widget` (le widget est dessiné en image par la bibliothèque ; boutons = zones
-  cliquables). Config dans app.json (plugin : 5 widgets, polices EB Garamond, aperçus `assets/widgets/preview-*.png`
-  faits d'après la maquette). `index.ts` appelle `registerWidgets` (src/widgets/register.android.tsx : tâche de fond
-  `widgetTaskHandler` + écran de réglage `WidgetConfigScreen`). Aucun widget sur PC ni sur le web.
-- Les 5 widgets, dans l'ordre choisi par la personne (noms techniques = `WidgetName`, ne pas les changer) :
-  1 `Micro` (note rapide) · 2 `Lune` (nouveau rêve, icône lune-crepuscule : **choix de la personne**, elle remplace le +)
-  · 3 `MicroLune` (les deux côte à côte ; empilés en 1 case de large) · 4 `Sommeil` (Coucher, Endormi, micro, Réveil,
-  Lever avec ses icônes dessinées) · 5 `SommeilSimple` (pareil avec des icônes simples au trait, plus petites).
-  Dessins : src/widgets/WidgetViews.tsx. Largeur et hauteur réglables séparément ; en 1 case de haut, les widgets
-  de sommeil sont une **barre fine** (60 / 50 dp) sans rien sous les icônes (un point « étape suivante » a été
-  retiré à la demande de la personne : il décentrait la ligne) ; en 2 cases : nom + heure sous chaque icône.
+  cliquables). Doc et exemple : le site saleksovski.github.io est bloqué depuis l'environnement de l'agent ; cloner
+  https://github.com/sAleksovski/react-native-android-widget (dossiers `docs/docs`, `example`, `example-expo`).
+- **Décision de la personne (v0.15.3) : 4 widgets × 4 coloris, sans aucun réglage dans l'app.** Bases (`WIDGET_BASES`,
+  src/widgets/themes.ts) : 1 `Micro` (note rapide, **rond**) · 2 `Lune` (nouveau rêve, icône lune-crepuscule — choix de
+  la personne, **rond**) · 3 `MicroLune` (**pilule** aux bouts ronds ; empilés en 1 case de large) · 4 `Sommeil`
+  (Coucher, Endormi, micro, Réveil, Lever, **aucun texte sous les icônes**). Coloris (`WIDGET_VARIANTS`) : Nuit indigo
+  (nom de base, bordure), Or rose (`…OrRose`, bordure), Couleurs du fond d'écran (`…Fond`, module natif `DynamicColors`,
+  Android 12+), Transparent (`…Transparent`). Nom du widget = base + suffixe : **ne jamais changer ces noms** (Android
+  les retient pour les widgets posés). 16 entrées dans app.json, aperçus `assets/widgets/preview-<nom>.png` (faits avec
+  Playwright d'après la maquette). Le widget 5 « Sommeil, icônes simples » et la couleur des icônes ont été retirés.
+- `index.ts` enregistre les widgets **en premier** et ne charge l'app (`require('./src/App')`) que quand un écran
+  s'ouvre : la tâche de fond des widgets ne charge que src/widgets (+ données). Pas d'écran de réglage du widget
+  (v0.15.0 `reconfigurable` : le Samsung de la personne ne l'affichait pas, widget « en main » ; v0.15.1
+  `configuration_optional` : écran ouvert quand même et plantage) — aussi vrai pour d'autres apps sur ce téléphone
+  (le widget Google Drive y reste bloqué de la même façon).
+- **Problème ouvert (v0.15.2)** : sur le téléphone de la personne, la tâche de fond ne semblait jamais tourner (widget
+  invisible à la pose, pas redessiné au redimensionnement, boutons sans effet — la bibliothèque « avale » les appuis
+  tant que le dessin à la bonne taille n'est pas arrivé, `RNWidgetSizing`) ; seul le dessin demandé depuis l'app
+  marchait. v0.15.3 : chargement allégé ci-dessus + **journal des widgets** (`logWidget`, fichier
+  `Paths.document/dreammap-widgets-log.txt`) affiché dans **Réglages › Widgets de l'écran d'accueil**
+  (src/widgets/WidgetsSection.android.tsx, + bouton « Redessiner mes widgets ») + tous les widgets redessinés à chaque
+  retour dans l'app (`installWidgetRefresh`). Section **temporaire** : à retirer quand les widgets marchent (promis à
+  la personne). Si le journal reste vide après une pose : la tâche de fond ne démarre pas (côté natif / WorkManager).
 - Micro → lien `dreammap://note` (app.json `scheme`) : l'app ouvre une note rapide et **l'enregistrement démarre
-  tout seul** (`autoRecord`). Lune → `dreammap://reve` (rêve complet). Pas d'appui long possible sur un widget
-  (Android le garde pour déplacer / redimensionner).
+  tout seul** (`autoRecord`). Lune → `dreammap://reve` (rêve complet). Pas d'appui long possible sur un widget.
 - Boutons du sommeil (src/widgets/sleepSteps.ts, testé) : l'heure est notée **sans ouvrir l'app** (tâche de fond,
   même `appStore`, `ensureLoaded` + `flush`). 2e appui = efface l'heure (moins de 3 h après) ; sommeil vidé = supprimé ;
   « Coucher » alors que la nuit a un réveil / lever = nouvelle nuit ; étape sans les précédentes = nuit créée quand
   même ; widget remis à zéro 1 h après « Lever » ; coucher 11 h-19 h = sieste (règle de l'app). Étape notée = halo
-  doux derrière l'icône. Les widgets de sommeil se redessinent quand les sommeils changent dans l'app
-  (`installWidgetRefresh`), et toutes les 30 min (Android, minimum possible).
-- **Aucun écran de réglage du widget** (v0.15.2 : pas de `widgetFeatures`, pas de `registerWidgetConfigurationScreen`).
-  Historique : v0.15.0 `reconfigurable` → sur le Samsung de la personne l'écran ne s'affichait pas, le widget restait
-  « en main » puis disparaissait ; v0.15.1 `reconfigurable|configuration_optional` → le Samsung ouvrait quand même
-  l'écran et l'app plantait. Le choix du visuel se fait **seulement dans l'app : Réglages › Widgets de l'écran
-  d'accueil** (src/widgets/WidgetsSection.android.tsx : widgets posés via `getWidgetInfo`, aperçu `WidgetPreview`,
-  réglages `WidgetStyleEditor`, appliqués tout de suite par `refreshWidgetById`). Un widget jamais réglé prend les
-  réglages du dernier réglé (`all.last`). Le téléphone de la personne avait aussi un souci avec les widgets de
-  **toutes** les apps (écran d'accueil Samsung) au même moment : à garder en tête si un souci de pose revient.
-- Doc et exemple de la bibliothèque : le site saleksovski.github.io est bloqué depuis l'environnement de l'agent ;
-  cloner https://github.com/sAleksovski/react-native-android-widget (dossiers `docs/docs`, `example`, `example-expo`).
-- Réglages par widget (src/widgets/storage.ts, fichier `Paths.document/dreammap-widgets.json`, jamais synchronisé) :
-  coloris (`THEMES` : Nuit indigo, Or rose, Crépuscule, Parchemin, Transparent, Verre, Couleurs du fond d'écran),
-  case **Bordure** (pour tous les coloris), **Couleur des icônes** seulement pour les widgets 1, 2, 3 et 5 (pas le 4 ;
-  sur le 5 elle colore aussi le rond du micro). Les `id` de THEMES / ICON_COLORS sont enregistrés : ne pas les changer.
-  Le verre ne peut pas flouter le fond d'écran (impossible sur Android) ; un « verre dépoli » avec grain a été essayé
-  et refusé par la personne.
-- Icônes dessinées teintées : silhouettes (src/widgets/iconMasks.ts, généré par scripts/widget-masks.py) colorées en
-  PNG par src/widgets/tint.ts (testé). Couleurs du fond d'écran : module natif `DynamicColors` (Android 12+), sinon
-  des couleurs par défaut ; Transparent / Verre / fond d'écran suivent le mode clair / sombre du téléphone.
+  doux derrière l'icône. Barre fine (60 dp, plus haute si on donne beaucoup de hauteur).
+- Icônes dessinées teintées (coloris Couleurs du fond d'écran) : silhouettes (src/widgets/iconMasks.ts, généré par
+  scripts/widget-masks.py) colorées en PNG par src/widgets/tint.ts (testé). Transparent / fond d'écran suivent le mode
+  clair / sombre du téléphone. Le verre ne peut pas flouter le fond d'écran (impossible sur Android).
 
 ## Journal et pages de lecture (v0.9.0, maquette validée par la personne)
 
@@ -729,6 +724,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [x] v0.15.3 : widgets 4 × 4 coloris (plus de réglages, plus de widget 5), ronds, journal des widgets.
 - [x] v0.15.2 : plus d'écran de réglage des widgets (plantage) ; taches de couleur sur toute la terre des lieux.
 - [x] v0.15.1 : widgets posés tout de suite, visuel choisi dans Réglages › Widgets.
 - [x] v0.15.0 : 5 widgets Android (voir « Widgets »), barre des stats au pixel près.

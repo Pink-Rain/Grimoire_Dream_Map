@@ -1,105 +1,64 @@
 /**
- * Réglages › Widgets de l'écran d'accueil : la liste des widgets Dream Map posés sur le téléphone, avec un aperçu,
- * et pour chacun son coloris, sa bordure et la couleur des icônes. Les changements s'appliquent tout de suite.
+ * Réglages › Widgets de l'écran d'accueil (Android) : comment poser un widget, un bouton pour redessiner tous les
+ * widgets posés, et le journal des widgets (ce que fait la tâche de fond : à envoyer à l'agent si un widget bloque).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
-import { getWidgetInfo, WidgetPreview } from 'react-native-android-widget';
-import { Section } from '../ui/components';
+import { AppState, StyleSheet, Text, View } from 'react-native';
+import { Button, Section } from '../ui/components';
 import { colors, fonts } from '../ui/theme';
-import { DEMO_TIMES, previewSize, refreshWidgetById, sleepTimesNow } from './handler';
-import { dynamicColors, loadWidgetSettings, saveWidgetSettings } from './storage';
-import { WIDGET_NAMES, WIDGET_TITLES, type WidgetName, type WidgetSettings } from './themes';
-import { widgetView, type SleepTimes } from './WidgetViews';
-import { WidgetStyleEditor } from './WidgetStyleEditor';
-
-interface Placed {
-  name: WidgetName;
-  id: number;
-  width: number;
-  height: number;
-  settings: WidgetSettings;
-}
+import { refreshWidgets } from './handler';
+import { clearWidgetLog, logWidget, readWidgetLog } from './storage';
 
 export function WidgetsSection() {
-  const [placed, setPlaced] = useState<Placed[] | null>(null);
-  const [open, setOpen] = useState<number | null>(null);
-  const [times, setTimes] = useState<SleepTimes>(DEMO_TIMES);
-  const dark = useColorScheme() !== 'light';
-  const dyn = dynamicColors();
+  const [log, setLog] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const out: Placed[] = [];
-    for (const name of WIDGET_NAMES) {
-      const infos = await getWidgetInfo(name).catch(() => []);
-      for (const info of infos) {
-        out.push({ name, id: info.widgetId, width: info.width, height: info.height, settings: await loadWidgetSettings(info.widgetId) });
-      }
-    }
-    setPlaced(out);
-    const t = await sleepTimesNow('Sommeil');
-    if (t) setTimes(t);
-  }, []);
+  const load = useCallback(async () => setLog(await readWidgetLog()), []);
 
   useEffect(() => {
     void load();
-    // En revenant dans l'app après avoir posé un widget, la liste se met à jour.
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') void load();
     });
     return () => sub.remove();
   }, [load]);
 
-  async function change(w: Placed, settings: WidgetSettings) {
-    setPlaced((list) => (list ?? []).map((x) => (x.id === w.id ? { ...x, settings } : x)));
-    await saveWidgetSettings(w.id, settings);
-    await refreshWidgetById(w.name, w.id);
+  async function redraw() {
+    setBusy(true);
+    await logWidget('Réglages : redessiner tous les widgets');
+    const n = await refreshWidgets();
+    await logWidget(`  ${n} widget(s) redessiné(s) depuis l’app`);
+    await load();
+    setBusy(false);
   }
 
+  const lines = log.trim().split('\n').filter(Boolean);
   return (
     <Section title="Widgets de l’écran d’accueil">
-      {placed === null ? null : placed.length === 0 ? (
-        <Text style={styles.p}>
-          Aucun widget Dream Map sur ton écran d’accueil pour l’instant. Pour en poser un : appui long sur un espace vide de
-          l’écran d’accueil › Widgets › Dream Map, puis fais-le glisser où tu veux. Reviens ensuite ici pour choisir son
-          coloris.
+      <Text style={styles.p}>
+        Pour poser un widget : appui long sur un espace vide de l’écran d’accueil › Widgets › Dream Map. Chaque widget
+        (Micro, Lune, Micro et lune, Sommeil) existe en Nuit indigo, Or rose, Couleurs du fond d’écran et Transparent.
+      </Text>
+      <Button label={busy ? 'Un instant…' : 'Redessiner mes widgets'} icon="refresh" onPress={redraw} disabled={busy} />
+      <Text style={styles.h}>Journal des widgets</Text>
+      <Text style={styles.small}>
+        Ce que le téléphone demande aux widgets (les plus récents en bas). Si un widget ne répond pas, fais une capture de
+        ce journal et envoie-la.
+      </Text>
+      <View style={styles.log}>
+        <Text style={styles.mono} selectable>
+          {lines.length ? lines.slice(-25).join('\n') : 'Rien pour l’instant : le téléphone n’a encore rien demandé aux widgets.'}
         </Text>
-      ) : (
-        <>
-          <Text style={styles.p}>Touche un widget pour choisir son coloris, sa bordure et la couleur de ses icônes.</Text>
-          {placed.map((w) => {
-            const [width, height] = previewSize(w.name, w.width, w.height);
-            const input = { name: w.name, width, height, settings: w.settings, times, dyn };
-            const isOpen = open === w.id;
-            return (
-              <View key={w.id} style={styles.card}>
-                <Pressable
-                  onPress={() => setOpen(isOpen ? null : w.id)}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: isOpen }}
-                  style={styles.head}
-                >
-                  <Text style={styles.name}>{WIDGET_TITLES[w.name]}</Text>
-                  <Text style={styles.more}>{isOpen ? 'Fermer' : 'Modifier'}</Text>
-                </Pressable>
-                <View style={[styles.preview, { backgroundColor: dark ? '#1d1b24' : '#efece6' }]}>
-                  <WidgetPreview renderWidget={() => widgetView(input, dark)} width={width} height={height} />
-                </View>
-                {isOpen && <WidgetStyleEditor name={w.name} settings={w.settings} onChange={(s) => void change(w, s)} />}
-              </View>
-            );
-          })}
-        </>
-      )}
+      </View>
+      <Button label="Effacer le journal" icon="trash-outline" variant="ghost" small onPress={async () => { await clearWidgetLog(); await load(); }} />
     </Section>
   );
 }
 
 const styles = StyleSheet.create({
   p: { color: colors.muted, fontSize: 16, lineHeight: 23, fontFamily: fonts.body },
-  card: { gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.surface },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  name: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
-  more: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.accent },
-  preview: { alignItems: 'center', justifyContent: 'center', paddingVertical: 20, borderRadius: 14 },
+  h: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 6 },
+  small: { color: colors.faint, fontSize: 14, lineHeight: 20, fontFamily: fonts.body },
+  log: { padding: 12, borderRadius: 12, backgroundColor: colors.bgDeep, borderWidth: 1, borderColor: colors.borderSoft },
+  mono: { color: colors.muted, fontSize: 12, lineHeight: 17, fontFamily: 'monospace' },
 });

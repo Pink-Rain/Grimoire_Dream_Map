@@ -1,80 +1,40 @@
 /**
- * Coloris et couleurs d'icônes des widgets (maquettes validées : canevas « Widgets Dream Map »,
- * https://claude.ai/artifact/ANRFPzNF8XwxAvRKEVn485). Ne jamais changer les `id` : ils sont enregistrés
- * dans les réglages de chaque widget.
+ * Les widgets et leurs coloris (maquettes validées : canevas « Widgets Dream Map »,
+ * https://claude.ai/artifact/ANRFPzNF8XwxAvRKEVn485). Décision de la personne (v0.15.3) : pas de réglages dans l'app,
+ * chaque widget existe en 4 coloris directement dans la liste des widgets du téléphone.
+ * Ne jamais changer les noms des widgets (`WidgetName`) : ce sont eux qu'Android retient pour les widgets posés.
  */
 
-export type WidgetName = 'Micro' | 'Lune' | 'MicroLune' | 'Sommeil' | 'SommeilSimple';
-export const WIDGET_NAMES: WidgetName[] = ['Micro', 'Lune', 'MicroLune', 'Sommeil', 'SommeilSimple'];
-
-/** Noms affichés (liste des widgets du téléphone : app.json ; Réglages › Widgets). */
-export const WIDGET_TITLES: Record<WidgetName, string> = {
-  Micro: 'Micro',
-  Lune: 'Lune',
-  MicroLune: 'Micro et lune',
-  Sommeil: 'Sommeil',
-  SommeilSimple: 'Sommeil (icônes simples)',
-};
-
-/** « Couleur des icônes » : seulement pour les widgets 1, 2, 3 et 5 (pas le 4, décision de la personne). */
-export const ICON_COLOR_WIDGETS: WidgetName[] = ['Micro', 'Lune', 'MicroLune', 'SommeilSimple'];
-
+export type WidgetBase = 'Micro' | 'Lune' | 'MicroLune' | 'Sommeil';
 export type ThemeId = 'indigo' | 'orrose' | 'crepuscule' | 'parchemin' | 'transparent' | 'verre' | 'material';
 
-export const THEMES: { id: ThemeId; name: string; swatch: string }[] = [
-  { id: 'indigo', name: 'Nuit indigo', swatch: '#1a1733' },
-  { id: 'orrose', name: 'Or rose', swatch: '#f3dcca' },
-  { id: 'crepuscule', name: 'Crépuscule', swatch: '#3a2346' },
-  { id: 'parchemin', name: 'Parchemin', swatch: '#efe5cf' },
-  { id: 'transparent', name: 'Transparent', swatch: 'transparent' },
-  { id: 'verre', name: 'Verre', swatch: '#cfd3dc' },
-  { id: 'material', name: 'Couleurs du fond d’écran', swatch: '#8f7fd0' },
+export const WIDGET_BASES: { base: WidgetBase; label: string; description: string; cells: [number, number]; minWidth: string }[] = [
+  { base: 'Micro', label: 'Micro', description: 'Note rapide au micro', cells: [1, 1], minWidth: '40dp' },
+  { base: 'Lune', label: 'Lune', description: 'Nouveau rêve', cells: [1, 1], minWidth: '40dp' },
+  { base: 'MicroLune', label: 'Micro et lune', description: 'Note rapide ou nouveau rêve', cells: [2, 1], minWidth: '40dp' },
+  { base: 'Sommeil', label: 'Sommeil', description: 'Coucher, endormi, note, réveil, lever', cells: [3, 1], minWidth: '110dp' },
 ];
 
-export interface IconColor {
-  id: string;
-  name: string;
-  hex: string;
-  /** Couleur du micro posé sur un rond de cette couleur (widget 5) : encre sur les clairs, blanc sur les sombres. */
-  onHex: string;
-}
-
-const INK = '#1b1022';
-export const ICON_COLORS: IconColor[] = [
-  { id: 'blanc', name: 'Blanc', hex: '#ffffff', onHex: INK },
-  { id: 'gris', name: 'Gris', hex: '#9b97a3', onHex: INK },
-  { id: 'noir', name: 'Noir', hex: '#1b1022', onHex: '#ffffff' },
-  { id: 'cuivre', name: 'Cuivre', hex: '#d48f52', onHex: INK },
-  { id: 'cuivre-sombre', name: 'Cuivre sombre', hex: '#8c5428', onHex: '#ffffff' },
-  { id: 'rose', name: 'Vieux rose', hex: '#d9a6b0', onHex: INK },
-  { id: 'rose-sombre', name: 'Vieux rose sombre', hex: '#8a4d5c', onHex: '#ffffff' },
-  { id: 'lavande', name: 'Lavande', hex: '#ab9ae8', onHex: INK },
-  { id: 'lavande-sombre', name: 'Lavande sombre', hex: '#5a4b8f', onHex: '#ffffff' },
-  { id: 'bleu', name: 'Bleu pastel', hex: '#b4cde6', onHex: INK },
-  { id: 'bleu-sombre', name: 'Bleu sombre', hex: '#2f4e6e', onHex: '#ffffff' },
+/** Les 4 coloris ; le nom du widget = base + suffixe (le coloris Nuit indigo garde le nom d'origine). */
+export const WIDGET_VARIANTS: { suffix: string; theme: ThemeId; label: string; border: boolean }[] = [
+  { suffix: '', theme: 'indigo', label: 'Nuit indigo', border: true },
+  { suffix: 'OrRose', theme: 'orrose', label: 'Or rose', border: true },
+  { suffix: 'Fond', theme: 'material', label: 'Couleurs du fond d’écran', border: false },
+  { suffix: 'Transparent', theme: 'transparent', label: 'Transparent', border: false },
 ];
 
-export interface WidgetSettings {
-  theme: ThemeId;
-  border: boolean;
-  /** 'origine' ou un id de ICON_COLORS. */
-  iconColor: string;
-}
+export type WidgetName = string;
+export const WIDGET_NAMES: WidgetName[] = WIDGET_BASES.flatMap((b) => WIDGET_VARIANTS.map((v) => b.base + v.suffix));
+export const SLEEP_WIDGETS: WidgetName[] = WIDGET_VARIANTS.map((v) => 'Sommeil' + v.suffix);
 
-export const DEFAULT_SETTINGS: WidgetSettings = { theme: 'indigo', border: true, iconColor: 'origine' };
-
-export function normalizeSettings(raw: unknown): WidgetSettings {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<WidgetSettings>;
-  return {
-    theme: THEMES.some((t) => t.id === r.theme) ? (r.theme as ThemeId) : DEFAULT_SETTINGS.theme,
-    border: typeof r.border === 'boolean' ? r.border : DEFAULT_SETTINGS.border,
-    iconColor: ICON_COLORS.some((c) => c.id === r.iconColor) ? (r.iconColor as string) : 'origine',
-  };
-}
-
-export function iconColorOf(settings: WidgetSettings, widget: WidgetName): IconColor | null {
-  if (!ICON_COLOR_WIDGETS.includes(widget)) return null;
-  return ICON_COLORS.find((c) => c.id === settings.iconColor) ?? null;
+/** Base et coloris d'un widget d'après son nom (null si ce n'est pas un widget Dream Map connu). */
+export function parseWidget(name: string): { base: WidgetBase; theme: ThemeId; border: boolean; title: string } | null {
+  for (const b of WIDGET_BASES) {
+    for (const v of WIDGET_VARIANTS) {
+      if (b.base + v.suffix === name) return { base: b.base, theme: v.theme, border: v.border, title: `${b.label} · ${v.label}` };
+    }
+  }
+  return null;
 }
 
 /** Couleurs du système (Android 12 et plus), lues par le module natif dynamic-colors. */

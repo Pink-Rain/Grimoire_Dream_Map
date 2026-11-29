@@ -2,6 +2,7 @@
  * Widgets de l'écran d'accueil Android (5 widgets, voir AGENTS.md › Widgets).
  * `registerWidgets` est appelé par index.ts ; `installWidgetRefresh` par l'app une fois lancée.
  */
+import { AppState } from 'react-native';
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import { appStore } from '../data/appStore';
 import { refreshSleepWidgets, refreshWidgets, widgetTaskHandler } from './handler';
@@ -18,6 +19,10 @@ export function registerWidgets(): void {
  */
 export function installWidgetRefresh(): () => void {
   void refreshWidgets();
+  // À chaque retour dans l'app, tous les widgets sont redessinés (taille, couleurs du fond d'écran, nuit en cours).
+  const sub = AppState.addEventListener('change', (s) => {
+    if (s === 'active') void refreshWidgets();
+  });
   let timer: ReturnType<typeof setTimeout> | null = null;
   const off = appStore.subscribe(() => {
     if (timer) clearTimeout(timer);
@@ -29,5 +34,6 @@ export function installWidgetRefresh(): () => void {
   return () => {
     if (timer) clearTimeout(timer);
     off();
+    sub.remove();
   };
 }
