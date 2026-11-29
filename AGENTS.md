@@ -677,6 +677,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [x] v0.14.1 : icônes dessinées des commandes n° 3 et 4 (+ cours-auto) partout, emprunts acceptés, barre du haut
+  des stats Lieux / Personnes à la même place que les autres onglets, chiffres clés sur une ligne. Coque PC inchangée.
 - [x] v0.14.0 : liste des onglets Lieux et Personnes,
   Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout » et fiche
   d'une personne (format v14 : `people.link`), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
