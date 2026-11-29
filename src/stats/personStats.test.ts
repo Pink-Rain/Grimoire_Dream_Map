@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Dream, Person, Sleep } from '../data/types';
 import { linkNights } from './crossStats';
 import { prepareDreams } from './dreamStats';
-import { faceEvents, kindDiff, kindOfDream, kindShares, nightQuad, personKpis, personStats, prepPeople } from './personStats';
+import { countValues, dayMonthGrid, faceEvents, kindDiff, kindOfDream, kindShares, milestones, moodShares, nightQuad, nightRings, personKpis, personStats, placesWith, prepPeople, weekChain, withoutPerson, withPerson } from './personStats';
 import { placeLinks, prepPlaceDreams } from './placeStats';
 import { prepareSleeps } from './sleepStats';
 
@@ -60,5 +60,26 @@ describe('statistiques des personnes (Tout)', () => {
     const q = nightQuad(st, cur);
     expect(q.pts).toHaveLength(1);
     expect(q.pts[0]).toMatchObject({ h: 8, q: 4, k: 0 });
+  });
+});
+
+describe('fiche d’une personne', () => {
+  const maman = withPerson(cur, 'Maman');
+  it('semaines, chaîne, jalons, jours × mois', () => {
+    const w = weekChain(maman, nov, '2026-11-29');
+    expect(w.on).toEqual([2, 1, 0, 0, 0]);
+    expect(w.best).toBe(2);
+    expect(milestones(withPerson(all, 'Maman'))[0].t).toBe(Date.UTC(2026, 10, 3));
+    expect(milestones(withPerson(all, 'Maman'))[1].t).toBeNull();
+    expect(dayMonthGrid(maman)[1][10]).toBe(1); // mardi 3 novembre
+  });
+  it('humeur avec / sans, nuits, lieux, genres', () => {
+    expect(moodShares(maman)[4]).toBeCloseTo(1 / 3);
+    const others = withoutPerson(cur, 'Maman');
+    expect(others).toHaveLength(2);
+    const r = nightRings(maman, others);
+    expect(r[0]).toEqual({ lab: 'qualité', v: 0.75, hv: null });
+    expect(placesWith(maman, new Map())).toEqual([]);
+    expect(countValues([...maman, ...maman], (d) => d.emos)).toEqual([]);
   });
 });

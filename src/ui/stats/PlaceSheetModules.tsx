@@ -29,6 +29,7 @@ import {
   neighboursOf,
   peopleAt,
   prepPlaceDreams,
+  placeStats,
   prepPlaces,
   recipeOf,
   sheetKpis,
@@ -36,6 +37,7 @@ import {
   type MeasKey,
   type PDream,
   type PPlace,
+  type PStat,
   type WordKind,
 } from '../../stats/placeStats';
 import { AppIcon, type AppIconName } from '../AppIcon';
@@ -56,9 +58,18 @@ const LIEU_C = '#f4b6d2';
 const HAB_C = '#a9c1f2';
 const DARK = '#1d1940';
 
-interface SheetCtxT {
+export interface SheetCtxT {
+  /**
+   * La fiche d'un lieu, ou d'une personne (src/ui/stats/PersonSheetModules.tsx, qui réutilise d'ici « En bref », le nuage
+   * de mots et les cartes des rêves). Une personne a la même forme qu'un lieu (`PPlace`, nature real / imag).
+   */
+  who: 'places' | 'people';
   e: PPlace;
-  raw: Place;
+  /** Le lieu enregistré (fiche d'un lieu seulement). */
+  raw?: Place;
+  /** Classement de la période (pour le rang) et les lieux / personnes d'un rêve. */
+  st: PStat[];
+  idsOf: (d: PDream) => string[];
   kind: PeriodKind;
   range: DateRange;
   prev: DateRange | null;
@@ -76,8 +87,9 @@ interface SheetCtxT {
   open: (title: string, ids: string[]) => void;
   openDream: (id: string) => void;
 }
-const SheetCtx = createContext<SheetCtxT | null>(null);
-const useSheet = () => useContext(SheetCtx)!;
+export const SheetCtx = createContext<SheetCtxT | null>(null);
+export const useSheet = () => useContext(SheetCtx)!;
+const isP = (s: SheetCtxT) => s.who === 'people';
 type W = { w: number };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
@@ -193,21 +205,21 @@ function placeLabels(W: number, H: number, pts: { x: number; y: number; s: numbe
 // En bref
 // =============================================================================================
 
-function SheetKpis() {
+export function SheetKpis() {
   const s = useSheet();
-  const k = sheetKpis(s.e, s.cur, s.prevDreams, s.places);
+  const k = sheetKpis(s.e, s.cur, s.prevDreams, s.st, s.idsOf);
   const pn = previousName(s.kind, s.prev);
   const dl = k.prevN === null ? null : k.n > k.prevN ? { text: `▲ ${k.n - k.prevN} vs ${pn}`, color: GREEN } : k.n < k.prevN ? { text: `▼ ${k.prevN - k.n} vs ${pn}`, color: ROSE } : { text: `= vs ${pn}`, color: MUTE };
   const tiles: { title: string; value: string; small?: boolean; sub: string; delta?: { text: string; color: string } | null }[] = [
-    { title: 'RÊVES ICI', value: String(k.n), sub: s.kind === 'all' ? 'depuis le début' : 'sur la période', delta: dl },
+    { title: isP(s) ? 'RÊVES ENSEMBLE' : 'RÊVES ICI', value: String(k.n), sub: s.kind === 'all' ? 'depuis le début' : 'sur la période', delta: dl },
     { title: 'PART DE TES RÊVES', value: k.share === null ? '—' : pct(k.share), sub: `${k.n} sur ${k.total}` },
-    { title: 'RANG', value: k.rank ? `${k.rank}${k.rank === 1 ? 'er' : 'e'}` : '—', sub: `sur ${plural(k.ranked, 'lieu rêvé', 'lieux rêvés')}` },
+    { title: 'RANG', value: k.rank ? `${k.rank}${k.rank === 1 ? (isP(s) ? 're' : 'er') : 'e'}` : '—', sub: `sur ${isP(s) ? plural(k.ranked, 'personne croisée', 'personnes croisées') : plural(k.ranked, 'lieu rêvé', 'lieux rêvés')}` },
     { title: 'PREMIÈRE FOIS', value: k.first === null ? '—' : dshort(k.first, s.today), small: true, sub: k.first === null ? 'jamais rêvé' : ago(k.first, s.today) },
     { title: 'DERNIÈRE FOIS', value: k.last === null ? '—' : dshort(k.last, s.today), small: true, sub: k.last === null ? '' : ago(k.last, s.today) },
-    { title: 'RYTHME', value: k.meanGap === null ? '—' : plural(k.meanGap, 'jour', 'jours'), sub: k.meanGap === null ? 'rêvé une seule fois' : `en moyenne entre deux rêves ; plus long silence : ${span(k.maxGap!)}` },
+    { title: 'RYTHME', value: k.meanGap === null ? '—' : isP(s) ? `~${k.meanGap} j` : plural(k.meanGap, 'jour', 'jours'), sub: k.meanGap === null ? 'rêvé une seule fois' : `${isP(s) ? '' : 'en moyenne '}entre deux rêves ; plus long silence : ${span(k.maxGap!)}` },
   ];
   return (
-    <View style={styles.kpis} testID="place-sheet-kpis">
+    <View style={styles.kpis} testID={isP(s) ? 'person-sheet-kpis' : 'place-sheet-kpis'}>
       {tiles.map((t) => (
         <View key={t.title} style={[styles.kpi, { flexBasis: s.phone ? '45%' : '14%' }]}>
           <SmallCaps>{t.title}</SmallCaps>
@@ -285,7 +297,7 @@ function Medal(props: { icon: string; cols: string[]; id: string }) {
   );
 }
 
-function Chip(props: { label: string; on?: boolean; onPress: () => void; small?: boolean; testID?: string }) {
+export function Chip(props: { label: string; on?: boolean; onPress: () => void; small?: boolean; testID?: string }) {
   return (
     <Pressable
       onPress={props.onPress}
@@ -299,7 +311,7 @@ function Chip(props: { label: string; on?: boolean; onPress: () => void; small?:
   );
 }
 
-function EditRow(props: { label: string; children: ReactNode; note?: string; noteGold?: boolean; phone: boolean }) {
+export function EditRow(props: { label: string; children: ReactNode; note?: string; noteGold?: boolean; phone: boolean }) {
   return (
     <View style={[styles.editRow, props.phone && { flexDirection: 'column', alignItems: 'flex-start', gap: 6 }]}>
       <Text style={styles.editLabel}>{props.label}</Text>
@@ -321,7 +333,7 @@ function setRole(id: string, role: PlaceRole) {
 
 function Postcard() {
   const s = useSheet();
-  const p = s.raw;
+  const p = s.raw!;
   const kind = s.e.kind;
   const terrain: PlaceTerrain = p.terrain ?? 'land';
   const role: PlaceRole = p.role ?? 'passage';
@@ -697,7 +709,7 @@ const WORD_OPTS: { value: 'all' | WordKind; label: string }[] = [
 ];
 
 /** Ce que tu y ressens — nuage de mots (émotions, étiquettes, genres et types). */
-function WordsModule(_: W) {
+export function WordsModule(_: W) {
   const s = useSheet();
   const [show, setShow] = useState<'all' | WordKind>('all');
   const all = sheetWords(s.here, s.cur, show);
@@ -710,7 +722,7 @@ function WordsModule(_: W) {
   const has = (x: { w: string; kind: WordKind }) => (d: PDream) => (x.kind === 'emo' ? d.emos : x.kind === 'tags' ? d.tags : [...d.genres, ...d.types]).includes(x.w);
   return (
     <Card testID="mod-sheet-words">
-      <ModuleHead title="Ce que tu y ressens" form="nuage de mots" />
+      <ModuleHead title={isP(s) ? 'Ce que tu ressens avec elle·lui' : 'Ce que tu y ressens'} form="nuage de mots" />
       <Pills label="montrer" value={show} onChange={setShow} options={WORD_OPTS} testID="sheet-words" strong />
       <Legend
         items={[
@@ -746,7 +758,7 @@ function WordsModule(_: W) {
           })}
         </View>
       )}
-      <Phrase>{top && top.n >= 2 && top.r >= 1.5 ? `« ${top.w} » est le mot ${deName(s.e.name)} : ${fmt1(top.r)} fois plus qu’ailleurs.` : items.length ? 'Taille = combien de fois ; en italique souligné = typique de ce lieu.' : ''}</Phrase>
+      <Phrase>{top && top.n >= 2 && top.r >= 1.5 ? `« ${top.w} » est le mot ${deName(s.e.name)} : ${fmt1(top.r)} fois plus qu’ailleurs.` : items.length ? `Taille = combien de fois ; en italique souligné = typique ${isP(s) ? 'de vos rêves ensemble' : 'de ce lieu'}.` : ''}</Phrase>
     </Card>
   );
 }
@@ -934,7 +946,7 @@ function NeighboursModule({ w }: W) {
 
 /** Les zones dont le lieu fait partie, de la plus large à lui-même (comme les regroupements de la carte). */
 function chainOf(s: SheetCtxT): string[] {
-  const anc = placeAncestry(s.raw, (x) => s.rawById.get(x)).map((n) => n.label);
+  const anc = placeAncestry(s.raw!, (x) => s.rawById.get(x)).map((n) => n.label);
   anc[anc.length - 1] = s.e.name;
   return s.e.kind === 'real' ? ['Monde', ...anc] : anc;
 }
@@ -953,7 +965,7 @@ function Nest({ w }: W) {
   const step = (Rmax - Rmin) / Math.max(1, nC - 1);
   const TONES = ['#211c42', '#2b2352', '#382a5f', '#47316a', '#583873', '#6a3f7a'];
   const rings = ch.slice(0, -1).map((l, i) => ({ l, r: Rmax - i * step, i }));
-  const kids = [...s.rawById.values()].filter((p) => !p.deleted && p.id !== s.raw.id && effectiveParentId(p, (x) => s.rawById.get(x)) === s.raw.id).slice(0, 6);
+  const kids = [...s.rawById.values()].filter((p) => !p.deleted && p.id !== s.raw!.id && effectiveParentId(p, (x) => s.rawById.get(x)) === s.raw!.id).slice(0, 6);
   return (
     <>
       <Stage
@@ -1026,7 +1038,7 @@ function Compass({ w }: W) {
   const cx = 270;
   const cy = y0 + 220;
   const H = cy + R + 100;
-  const p = s.raw;
+  const p = s.raw!;
   const db = s.home && s.home.lat !== undefined && s.home.lon !== undefined && p.lat !== undefined && p.lon !== undefined ? distBearing({ lat: s.home.lat, lon: s.home.lon }, { lat: p.lat, lon: p.lon }) : null;
   const ticks = Array.from({ length: 32 }, (_, k) => {
     const a = (k / 32) * Math.PI * 2;
@@ -1111,7 +1123,7 @@ function Ports({ w }: W) {
   const L = neighbours(s)
     .filter((x) => x.e.kind !== 'veh')
     .slice(0, 8);
-  const r = s.raw.route;
+  const r = s.raw!.route;
   const from = r ? s.rawById.get(r.fromId)?.name : undefined;
   const to = r ? s.rawById.get(r.toId)?.name : undefined;
   return (
@@ -1184,19 +1196,20 @@ function NightsModule(_: W) {
 const LUCM = ['', '◔', '◑', '◕', '●', '●'];
 
 /** Ses rêves — cartes (les 6 derniers). */
-function DreamsModule({ w }: W) {
+export function DreamsModule({ w }: W) {
   const s = useSheet();
   const L = [...s.here].sort((a, b) => b.t - a.t).slice(0, 6);
   const two = w >= 480;
   return (
     <Card testID="mod-sheet-dreams">
-      <ModuleHead title="Ses rêves" form="cartes" />
+      <ModuleHead title={isP(s) ? 'Vos rêves' : 'Ses rêves'} form="cartes" />
       {!L.length ? (
-        <Empty>Pas de rêve ici sur cette période.</Empty>
+        <Empty>{isP(s) ? 'Pas de rêve ensemble sur cette période.' : 'Pas de rêve ici sur cette période.'}</Empty>
       ) : (
         <View style={styles.cards}>
           {L.map((d) => {
             const ppl = d.people
+              .filter((id) => id !== s.e.id)
               .map((id) => s.people.get(id))
               .filter((p): p is Person => !!p && !p.deleted)
               .slice(0, 2);
@@ -1302,8 +1315,11 @@ export function PlaceSheetPage(props: {
   const inR = (r: DateRange) => (d: PDream) => d.date >= r.start && d.date <= r.end;
   const cur = all.filter(inR(props.range));
   const ctx: SheetCtxT = {
+    who: 'places',
     e: places.get(raw.id)!,
     raw,
+    st: placeStats(cur, places),
+    idsOf: (d) => d.places,
     kind: props.kind,
     range: props.range,
     prev: props.prev,

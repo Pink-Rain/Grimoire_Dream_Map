@@ -86,7 +86,7 @@ describe('fiche d’un lieu', () => {
   });
   it('en bref : nombre, part, rang, rythme', () => {
     const m = prepPlaces(places, all, 'home');
-    const k = sheetKpis(m.get('cite')!, cur, prev, m);
+    const k = sheetKpis(m.get('cite')!, cur, prev, placeStats(cur, m));
     expect(k).toMatchObject({ n: 3, prevN: 0, total: 5, rank: 2, ranked: 3 });
     expect(k.share).toBeCloseTo(0.6);
     expect(gapsOf(m.get('cite')!.dates)).toEqual([2, 7]);

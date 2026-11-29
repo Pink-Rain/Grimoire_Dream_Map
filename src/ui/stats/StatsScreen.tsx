@@ -54,6 +54,7 @@ import { EntityTab } from './EntityStats';
 import { PlacesAllPage } from './PlaceModules';
 import { PlaceSheetPage } from './PlaceSheetModules';
 import { PeopleAllPage } from './PersonModules';
+import { PersonSheetPage } from './PersonSheetModules';
 import type { EntityKind } from '../../stats/entityStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
@@ -254,6 +255,24 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                         open={(title, ids) => {
                           if (ids.length) setSheet({ title, ids });
                         }}
+                      />
+                    ) : tab === 'people' ? (
+                      <PersonSheetPage
+                        id={sel}
+                        width={w}
+                        phone={props.phone}
+                        kind={kind}
+                        range={range}
+                        prev={prev}
+                        today={today}
+                        dreams={all}
+                        nights={linked}
+                        places={ctx.places}
+                        people={ctx.people}
+                        open={(title, ids) => {
+                          if (ids.length) setSheet({ title, ids });
+                        }}
+                        openDream={props.onOpenDream}
                       />
                     ) : tab === 'places' ? (
                       <PlaceSheetPage

@@ -391,14 +391,15 @@ export interface SheetKpis {
   maxGap: number | null;
 }
 
-export function sheetKpis(e: PPlace, cur: PDream[], prev: PDream[] | null, places: Map<string, PPlace>): SheetKpis {
-  const n = dreamsAt(cur, e.id).length;
-  const st = placeStats(cur, places);
+/** `st` = le classement de la période (lieux : `placeStats`, personnes : `personStats`) ; `idsOf` = lieux ou personnes. */
+export function sheetKpis(e: PPlace, cur: PDream[], prev: PDream[] | null, st: PStat[], idsOf: (d: PDream) => string[] = (d) => d.places): SheetKpis {
+  const at = (ds: PDream[]) => ds.filter((d) => idsOf(d).includes(e.id)).length;
+  const n = at(cur);
   const i = st.findIndex((x) => x.e.id === e.id);
   const g = gapsOf(e.dates);
   return {
     n,
-    prevN: prev ? dreamsAt(prev, e.id).length : null,
+    prevN: prev ? at(prev) : null,
     share: cur.length ? n / cur.length : null,
     total: cur.length,
     rank: i >= 0 ? i + 1 : null,

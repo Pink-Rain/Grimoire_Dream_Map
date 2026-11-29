@@ -47,7 +47,7 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
 
 - Chaque élément : `id` (UUID v4), `createdAt`, `updatedAt` (ISO 8601), `deleted` (booléen).
 - On ne supprime jamais un élément : `deleted: true` (il reste stocké pour que la suppression se synchronise).
-- `SCHEMA_VERSION` (actuellement **13**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
+- `SCHEMA_VERSION` (actuellement **14**). On n'**ajoute** que des champs/collections ; **jamais** renommer ni
   supprimer. Augmenter `SCHEMA_VERSION` quand on ajoute quelque chose, et noter l'ajout dans l'historique ci-dessous.
 - Les champs inconnus (venant d'une version plus récente de l'app) sont **conservés** : toujours modifier un
   élément par `{...existant, ...changements}` (c'est ce que fait `DataStore.save`).
@@ -97,13 +97,16 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   `placeSizeMeters` / `placeSizeLabel` (src/data/types.ts) interpolent (moyenne géométrique ; « Moyen à grand »).
   (v0.13.0)
 - v12 : `people.icon` (nom d'un dessin du catalogue des personnes `PERSON_ICONS`, absent / null = initiale dans un
-  rond). **Terrain préparé seulement** (v0.14.0) : rien dans l'app ne permet encore de le choisir — la personne
-  décidera où (fiches des personnes à venir). Affiché par `EntityMark` (liste des stats) s'il existe.
+  rond). Se choisit dans la fiche d'une personne (statistiques, « ✎ Modifier » › Icône). Affiché par `EntityMark`
+  (liste des stats) et l'avatar de la fiche.
 - v13 : `places.role` ('home' | 'old' | 'regular' | 'passage', absent = passage) = « Dans ta vie » d'un vrai lieu
   (fiche du lieu, statistiques). Un seul 'home' : en choisir un autre fait passer l'ancien en 'old'. « Chez toi » des
   statistiques (centre des distances) = le 'home', sinon le choix de la cible de « Tout », sinon le plus rêvé
   (`homeOf`, placeStats.ts). `places.stainColor` (#rrggbb | null) = couleur fixée de la tache de la carte (sinon les
   couleurs des rêves ; `useMapPlaces`). (v0.14.0)
+- v14 : `people.link` ('famille' | 'ami' | 'amour' | 'travail' | 'animal' | 'inconnu' | 'personnage' ; absent = 'inconnu'
+  pour une vraie personne, 'personnage' pour une imaginaire, `personLink`, liste `PERSON_LINKS`) = « Dans ta vie » de la
+  fiche d'une personne. `people.icon` (v12) se choisit désormais dans cette fiche (catalogue `PERSON_ICONS`). (v0.14.0)
 
 ## Architecture
 
@@ -482,7 +485,18 @@ site/                     page de présentation (GitHub Pages) + politique de co
   couleurs (nuancier), bulles, les nuits où ils viennent (quadrants durée × qualité, 4 personnes les plus rêvées).
   **Les modules communs aux lieux et aux personnes sont les mêmes composants** (PlaceModules.tsx, contexte
   `who: 'places' | 'people'` + `idsOf`) : une seule façon de les coder. Personne = médaillon `PersonMed` (initiale ;
-  orangé = vraie, mauve = imaginaire, comme la maquette). **Fiche d'une personne : la personne la prépare** (« Bientôt »).
+  orangé = vraie, mauve = imaginaire, comme la maquette).
+- **Personnes — fiche d'une personne : faite (v0.14.0)** d'après « Fiche d'une personne · page validée (mosaïque) »
+  (composants `project/Valide-Fiche-Perso.dc.html`, `Perso.dc.html`, `FichePerso.dc.html`). Écran :
+  `src/ui/stats/PersonSheetModules.tsx` (`PersonSheetPage`) ; calculs : fin de `src/stats/personStats.ts` (+ tests).
+  Ordre : « En bref » (6 tuiles), le camée (avatar en anneau = couleurs de vos rêves ensemble, dessin ou initiale au
+  centre ; « ✎ Modifier » : nature, dans ta vie, icône avec recherche), puis la mosaïque : apparitions dans le temps
+  (**une forme par période** : 30 j calendrier à pastilles · 6 mois chaîne des semaines · 1 an jour × mois · Tout
+  jalons 1/10/25/50/100/200), humeur (pyramide avec / sans), nuage de mots, lieux (**une forme par période** : bulles ·
+  sucettes divergentes · lieu × humeur · arbre par nature), qui vient avec elle·lui (constellation), nuits (horloge
+  polaire qualité / énergie / humeur au réveil vs les autres nuits), genres (bibliothèque), types (cent cases ;
+  « Sans type » pour les rêves sans type), vos rêves (cartes). « En bref », le nuage de mots et les cartes sont ceux de
+  la fiche d'un lieu (`SheetCtx` avec `who: 'people'`).
 - Calculs de la liste : `src/stats/entityStats.ts` (+ tests). Écran : `src/ui/stats/EntityStats.tsx` (`EntityTab`, les
   deux onglets marchent pareil). Ils ont **leur propre période** (« Tout » au départ), séparée de celle des autres
   onglets ; le lieu / la personne choisi(e) est retenu(e) par onglet (`picked` dans StatsScreen).
@@ -492,7 +506,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   Tous / Réels / Imaginaires (/ Véhicules pour les lieux), Ranger Plus rêvés / Récents / A → Z. Les jamais rêvés
   sur la période restent dans la liste, grisés. Lieu = son dessin, personne = son initiale dans un rond (bleu = réel,
   lilas = imaginaire, or = véhicule). « Tout » en haut de la liste.
-- À droite : Lieux « Tout », fiche d'un lieu, Personnes « Tout » ; la fiche d'une personne : nom + « Bientôt » (`Soon`). Branchement : prop `renderPage`
+- À droite : Lieux « Tout », fiche d'un lieu, Personnes « Tout », fiche d'une personne (sinon `Soon`, « Bientôt »). Branchement : prop `renderPage`
   d'`EntityTab` (StatsScreen).
 
 ### Onglet Croisées (rêves × sommeil)
@@ -642,7 +656,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
 - [ ] v0.14.0 (préparée, PAS encore publiée — la personne veut attendre) : liste des onglets Lieux et Personnes,
-  Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout », taches de couleur toujours coupées à la côte, pas de tache sans couleur,
+  Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout » et fiche
+  d'une personne (format v14 : `people.link`), taches de couleur toujours coupées à la côte, pas de tache sans couleur,
   recherche des lieux / personnes dans le formulaire + garde-fou contre les doublons, format v12 (`people.icon`,
   préparé).
 - [x] v0.13.0 : pinceau de la carte (format v11), taille des lieux en curseur avec demi-tailles.

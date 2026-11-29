@@ -139,3 +139,84 @@ export function nightQuad(st: PStat[], cur: PDream[]) {
     .map((d) => ({ d, h: d.sleepMin! / 60, q: d.quality!, k: L.findIndex((x) => d.people.includes(x.e.id)) }));
   return { L, pts, gh: avgOf(pts.map((p) => p.h)) ?? 0, gq: avgOf(pts.map((p) => p.q)) ?? 0 };
 }
+
+// ---------------------------------------------------------------------------------------------
+// La fiche d'une personne (page validée « Fiche d'une personne », composants Perso.dc.html et FichePerso.dc.html)
+// ---------------------------------------------------------------------------------------------
+
+/** Rêves avec cette personne, et rêves de la période sans elle. */
+export const withPerson = (ds: PDream[], id: string) => ds.filter((d) => d.people.includes(id));
+export const withoutPerson = (ds: PDream[], id: string) => ds.filter((d) => !d.people.includes(id));
+
+/** Semaine par semaine (depuis le début de la période, jamais dans le futur) : combien de rêves, et la plus longue chaîne. */
+export function weekChain(here: PDream[], r: DateRange, today: string) {
+  const t0 = dayMs(r.start);
+  const t1 = Math.min(dayMs(r.end), dayMs(today)) + DAY;
+  const nW = Math.max(1, Math.ceil((t1 - t0) / (7 * DAY)));
+  const on = Array.from({ length: nW }, () => 0);
+  here.forEach((d) => {
+    const w = Math.floor((d.t - t0) / (7 * DAY));
+    if (w >= 0 && w < nW) on[w]++;
+  });
+  let best = 0;
+  let run = 0;
+  let bEnd = -1;
+  on.forEach((v, w) => {
+    run = v ? run + 1 : 0;
+    if (run > best) {
+      best = run;
+      bEnd = w;
+    }
+  });
+  return { on, best, bEnd, t0 };
+}
+
+/** Jour de la semaine (lundi = 0) × mois : combien de rêves. */
+export function dayMonthGrid(here: PDream[]): number[][] {
+  const g = Array.from({ length: 7 }, () => Array.from({ length: 12 }, () => 0));
+  here.forEach((d) => {
+    const dt = new Date(d.t);
+    g[(dt.getUTCDay() + 6) % 7][dt.getUTCMonth()]++;
+  });
+  return g;
+}
+
+/** Les jalons : 1er, 10e, 25e, 50e, 100e, 200e rêve ensemble (date, ou null s'il n'est pas encore atteint). */
+export const MILESTONES = [1, 10, 25, 50, 100, 200];
+export function milestones(allHere: PDream[]): { n: number; t: number | null }[] {
+  const ts = allHere.map((d) => d.t).sort((a, b) => a - b);
+  return MILESTONES.map((n) => ({ n, t: ts[n - 1] ?? null }));
+}
+
+/** Part des rêves (avec une humeur) à chaque niveau d'humeur 0-5. */
+export function moodShares(ds: PDream[]): number[] {
+  const m = ds.filter((d) => d.mood !== null);
+  return [0, 1, 2, 3, 4, 5].map((i) => (m.length ? m.filter((d) => Math.round(d.mood!) === i).length / m.length : 0));
+}
+
+/** Les lieux des rêves avec cette personne, du plus fréquent au moins fréquent. */
+export function placesWith(here: PDream[], places: Map<string, PPlace>): { e: PPlace; n: number }[] {
+  const c = new Map<string, number>();
+  here.forEach((d) => d.places.forEach((id) => places.has(id) && c.set(id, (c.get(id) ?? 0) + 1)));
+  return [...c.entries()].map(([id, n]) => ({ e: places.get(id)!, n })).sort((a, b) => b.n - a.n || a.e.name.localeCompare(b.e.name));
+}
+
+/** Part des rêves où apparaît `get` avec / sans la personne. */
+export const shareOf = (ds: PDream[], f: (d: PDream) => boolean) => (ds.length ? ds.filter(f).length / ds.length : 0);
+
+/** Les nuits avec elle·lui : qualité, énergie, humeur au réveil (de 0 à 1), avec elle·lui et sans. */
+export function nightRings(here: PDream[], others: PDream[]) {
+  const M: [string, (d: PDream) => number | null][] = [
+    ['qualité', (d) => (d.quality === null ? null : (d.quality - 1) / 4)],
+    ['énergie', (d) => (d.energy === null ? null : (d.energy - 1) / 4)],
+    ['humeur au réveil', (d) => (d.wakeMood === null ? null : d.wakeMood / 5)],
+  ];
+  return M.map(([lab, g]) => ({ lab, v: avgOf(here.map(g)), hv: avgOf(others.map(g)) }));
+}
+
+/** Combien de rêves pour chaque valeur (genres, types), du plus fréquent au moins fréquent. */
+export function countValues(ds: PDream[], get: (d: PDream) => string[]): [string, number][] {
+  const c = new Map<string, number>();
+  ds.forEach((d) => new Set(get(d)).forEach((x) => c.set(x, (c.get(x) ?? 0) + 1)));
+  return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
