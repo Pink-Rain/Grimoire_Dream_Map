@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dream Map",
     "slug": "grimoire-dream-map",
-    "version": "0.15.0",
+    "version": "0.15.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.pinkrain.grimoire.dreammap",
-      "versionCode": 28,
+      "versionCode": 29,
       "allowBackup": true,
       "softwareKeyboardLayoutMode": "resize",
       "backgroundColor": "#0f0d1a",
@@ -62,7 +62,7 @@
               "targetCellWidth": 1,
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable",
+              "widgetFeatures": "reconfigurable|configuration_optional",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/widgets/preview-micro.png"
             },
@@ -75,7 +75,7 @@
               "targetCellWidth": 1,
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable",
+              "widgetFeatures": "reconfigurable|configuration_optional",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/widgets/preview-lune.png"
             },
@@ -88,7 +88,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable",
+              "widgetFeatures": "reconfigurable|configuration_optional",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/widgets/preview-microlune.png"
             },
@@ -101,7 +101,7 @@
               "targetCellWidth": 3,
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable",
+              "widgetFeatures": "reconfigurable|configuration_optional",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/widgets/preview-sommeil.png"
             },
@@ -114,7 +114,7 @@
               "targetCellWidth": 3,
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
-              "widgetFeatures": "reconfigurable",
+              "widgetFeatures": "reconfigurable|configuration_optional",
               "updatePeriodMillis": 1800000,
               "previewImage": "./assets/widgets/preview-sommeilsimple.png"
             }

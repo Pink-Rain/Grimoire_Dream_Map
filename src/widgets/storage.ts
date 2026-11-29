@@ -28,9 +28,11 @@ export async function savedWidgetSettings(widgetId: number): Promise<WidgetSetti
   return all[String(widgetId)] ? normalizeSettings(all[String(widgetId)]) : null;
 }
 
+/** Réglages d'un widget ; un widget jamais réglé prend ceux du dernier widget réglé (sinon Nuit indigo). */
 export async function loadWidgetSettings(widgetId: number): Promise<WidgetSettings> {
   const all = await readAll();
-  return all[String(widgetId)] ? normalizeSettings(all[String(widgetId)]) : { ...DEFAULT_SETTINGS };
+  const own = all[String(widgetId)] ?? all.last;
+  return own ? normalizeSettings(own) : { ...DEFAULT_SETTINGS };
 }
 
 /** Réglages du dernier widget configuré : proposés par défaut pour le suivant. */

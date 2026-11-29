@@ -366,6 +366,15 @@ site/                     page de présentation (GitHub Pages) + politique de co
   même ; widget remis à zéro 1 h après « Lever » ; coucher 11 h-19 h = sieste (règle de l'app). Étape notée = halo
   doux derrière l'icône. Les widgets de sommeil se redessinent quand les sommeils changent dans l'app
   (`installWidgetRefresh`), et toutes les 30 min (Android, minimum possible).
+- **Pose sans écran de réglage** (v0.15.1) : `widgetFeatures: 'reconfigurable|configuration_optional'`. Avec
+  `reconfigurable` seul, le téléphone ouvre l'écran de réglage à la pose et **attend sa réponse** : sur le Samsung de la
+  personne cet écran ne s'est jamais affiché, le widget restait « en main » (il suivait d'une page à l'autre, boutons
+  morts) puis disparaissait. Le choix du visuel se fait donc **dans l'app : Réglages › Widgets de l'écran d'accueil**
+  (src/widgets/WidgetsSection.android.tsx : widgets posés via `getWidgetInfo`, aperçu `WidgetPreview`, réglages
+  `WidgetStyleEditor`, appliqués tout de suite par `refreshWidgetById`). L'écran `WidgetConfigScreen` reste pour
+  l'appui long › Paramètres. Un widget jamais réglé prend les réglages du dernier réglé (`all.last`).
+- Doc et exemple de la bibliothèque : le site saleksovski.github.io est bloqué depuis l'environnement de l'agent ;
+  cloner https://github.com/sAleksovski/react-native-android-widget (dossiers `docs/docs`, `example`, `example-expo`).
 - Réglages par widget (src/widgets/storage.ts, fichier `Paths.document/dreammap-widgets.json`, jamais synchronisé) :
   coloris (`THEMES` : Nuit indigo, Or rose, Crépuscule, Parchemin, Transparent, Verre, Couleurs du fond d'écran),
   case **Bordure** (pour tous les coloris), **Couleur des icônes** seulement pour les widgets 1, 2, 3 et 5 (pas le 4 ;
@@ -716,7 +725,8 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [x] v0.15.0 : 5 widgets Android (voir « Widgets »).
+- [x] v0.15.1 : widgets posés tout de suite, visuel choisi dans Réglages › Widgets.
+- [x] v0.15.0 : 5 widgets Android (voir « Widgets »), barre des stats au pixel près.
 - [x] v0.14.0 : liste des onglets Lieux et Personnes,
   Lieux « Tout » et fiche d'un lieu (format v13 : `places.role`, `places.stainColor`), Personnes « Tout » et fiche
   d'une personne (format v14 : `people.link`), taches de couleur toujours coupées à la côte, pas de tache sans couleur,

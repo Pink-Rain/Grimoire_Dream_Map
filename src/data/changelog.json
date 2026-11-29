@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.15.1",
+    "date": "2026-11-29",
+    "changes": [
+      "Widgets : ils se posent maintenant tout de suite là où tu les lâches (avant, ils restaient « en main » et disparaissaient).",
+      "Le choix du visuel des widgets se fait dans l’app : Réglages › Widgets de l’écran d’accueil. Touche un widget pour choisir son coloris, sa bordure et la couleur de ses icônes, avec un aperçu ; ça change tout de suite sur l’écran d’accueil.",
+      "Un nouveau widget prend le style du dernier widget que tu as réglé."
+    ]
+  },
+  {
     "version": "0.15.0",
     "date": "2026-11-29",
     "changes": [
