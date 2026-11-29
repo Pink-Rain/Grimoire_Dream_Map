@@ -12,7 +12,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 import type { Place } from '../../data/types';
 import type { XNight } from '../../stats/crossStats';
-import { MOOD_COLORS, type SDream } from '../../stats/dreamStats';
+import { MOOD_COLORS, MOOD_LEVEL_IMAGES, type SDream } from '../../stats/dreamStats';
 import { MONTHS_SHORT, previousName, type DateRange, type PeriodKind } from '../../stats/periods';
 import {
   CAT_GET,
@@ -48,7 +48,6 @@ const DIM = '#5a5380';
 const ROSE = '#e39aa8';
 const GREEN = '#7fc7a8';
 const ENERGY_C = ['#7a5a3a', '#9a6a3c', '#b8955c', '#d9a85a', '#f0c98a'];
-const MOOD_IMG = ['humeur-pleurs', 'humeur-tristesse', 'humeur-ennui', 'humeur-sourire', 'humeur-amour', 'humeur-joie'];
 const EMO_C = ['#e8c48f', '#ab9ae8', '#7fc7a8', '#e39aa8', '#6f86c9', '#e8a96c'];
 
 export interface PlaceCtxT {
@@ -490,7 +489,7 @@ export function PodiumModule(_: W) {
                 <Txt italic size={12} style={{ color: MOOD_COLORS[mi] }}>
                   {MOOD_GRID[mi].label}
                 </Txt>
-                <AppIcon name={MOOD_IMG[mi] as AppIconName} size={FS[r]} />
+                <AppIcon name={MOOD_LEVEL_IMAGES[mi] as AppIconName} size={FS[r]} />
                 <View style={[styles.podBlock, { height: HT[r], borderColor: col + '66', borderTopColor: col }]}>
                   <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
                     <Defs>
@@ -671,7 +670,7 @@ export function WakeModule(_: W) {
                       {mi !== null ? MOOD_GRID[mi].label : ''}
                     </Txt>
                   )}
-                  {mi !== null ? <AppIcon name={MOOD_IMG[mi] as AppIconName} size={24} /> : <View style={{ width: 24 }} />}
+                  {mi !== null ? <AppIcon name={MOOD_LEVEL_IMAGES[mi] as AppIconName} size={24} /> : <View style={{ width: 24 }} />}
                   <View style={styles.wakeTrack}>
                     {r.wm !== null && <View style={{ position: 'absolute', right: 0, top: 3, bottom: 3, width: `${(r.wm / 5) * 100}%`, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, backgroundColor: MOOD_COLORS[mi!], opacity: o }} />}
                     {gw !== null && <View style={[styles.habit, { right: `${(gw / 5) * 100}%` }]} />}
