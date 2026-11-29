@@ -182,7 +182,7 @@ export function MapScreen(props: {
               <Tool image="dessiner-riviere" label="Dessiner le cours de la rivière à la main" onPress={() => setDraw({ id: place.id, points: place.river?.points ?? [] })} testID="river-draw-start" />
             )}
             {place.terrain === 'water' && !!place.river?.points?.length && (
-              <Tool icon="sparkles-outline" label="Revenir au cours automatique" onPress={() => appStore.save('places', place.id, { river: { ...place.river, points: undefined } })} testID="river-auto" />
+              <Tool image="cours-auto" label="Revenir au cours automatique" onPress={() => appStore.save('places', place.id, { river: { ...place.river, points: undefined } })} testID="river-auto" />
             )}
             {usage?.deletable && <Tool image="supprimer" label={place.kind === 'vehicle' ? 'Supprimer ce véhicule' : 'Supprimer ce lieu'} onPress={removePlace} testID="place-remove" />}
           </View>

@@ -1,7 +1,7 @@
 # Icônes à dessiner — Grimoire · Dream Map
 
 > Reçues et en place : commande n° 3 (annuler, dessiner-trajet, dessiner-riviere, retirer-point, taille-petite,
-> taille-grande, voir-lieu-carte, proposition, zoom-poignee). Une vraie icône « étiquette » arrive : `proposition`
+> taille-grande, voir-lieu-carte, proposition, zoom-poignee) et cours-auto. Une vraie icône « étiquette » arrive : `proposition`
 > sert seulement aux propositions pendant la frappe, jamais pour une étiquette.
 
 Même direction artistique que les autres : **or rose, émail crépuscule**, fond transparent, PNG carrés en
@@ -18,7 +18,6 @@ Le nom de fichier proposé est entre crochets : `[nom]` → `nom-64.png`, etc.
 | Carte › menu du pinceau | **Eau** : creuser de l'eau | `[pinceau-eau]` |
 | Carte › menu du pinceau | **Gomme** : effacer les coups de pinceau | `[gomme]` |
 | Carte › menu du pinceau | Petit rond devant le curseur **taille du pinceau** | `[taille-pinceau]` |
-| Fiche d'une rivière | **Revenir au cours automatique** | `[cours-auto]` |
 | Médias d'un rêve | **Note vocale** dans la liste des médias (l'enregistreur a déjà son micro) | `[note-vocale]` |
 
 ## 2. Facultatives (aujourd'hui du texte seul ; une icône rendrait les choix plus lisibles)

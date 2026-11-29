@@ -323,7 +323,9 @@ site/                     page de présentation (GitHub Pages) + politique de co
   croisées), `imaginaire` (tuiles Imaginaires), `modifier` (bouton des fiches), `lieu-reel` / `imaginaire` / `vehicule`
   / `personne` (choix « Nature »), `lucidite-b-N` (cartes des rêves), `qualite-4` / `energie-4` / `humeur-amour` (nuits
   d'une personne). Les icônes encore à dessiner pour les stats : docs/ICONES-A-DESSINER.md, partie 3.
-- Encore standard : « Revenir au cours automatique » (sparkles), dessin de carte « place » (game-icons n'en a pas).
+- cours-auto (« Revenir au cours automatique » d'une rivière, fiche d'un lieu sur la carte), reçue seule après la
+  commande n° 3.
+- Encore standard : dessin de carte « place » (game-icons n'en a pas).
 - **Dessins des personnes** (game-icons, préparés en v0.14.0) : catalogue à part `scripts/person-icon-catalog.json`
   (~107 dessins, catégories Personnes · Métiers et rôles · Fantastique · Animaux, libellés et mots-clés FR), généré
   dans `PERSON_ICONS` (icons.generated.ts) ; `getPersonIcon`, `personIconXml`, `searchPersonIcons` dans

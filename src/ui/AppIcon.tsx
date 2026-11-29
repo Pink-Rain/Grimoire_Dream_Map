@@ -102,6 +102,7 @@ const ICONS = {
   'taille-grande': require('../../assets/ui/taille-grande.png'),
   'voir-lieu-carte': require('../../assets/ui/voir-lieu-carte.png'),
   proposition: require('../../assets/ui/proposition.png'),
+  'cours-auto': require('../../assets/ui/cours-auto.png'),
   'etiquette': require('../../assets/ui/etiquette.png'),
   'compte-lieux': require('../../assets/ui/compte-lieux.png'),
   'compte-personnes': require('../../assets/ui/compte-personnes.png'),
