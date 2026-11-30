@@ -576,8 +576,19 @@ site/                     page de présentation (GitHub Pages) + politique de co
   Image du haut = tache des couleurs de ses rêves (toujours sur « Tout ») ; note = humeur moyenne ; onglets Aperçu (infos
   « en bref », « Quand tu y rêves », humeur, 2 rêves, « Pour y retourner en rêve » = recette) · Rêves · Ressenti (climat,
   mots, visites) · Autour (personnes, place dans ton monde, voisins). Boutons : Rêver ici (nouveau rêve avec ce lieu,
-  `initialPlaceIds`), Chez toi (vrais lieux), Modifier (`PlaceSettings.tsx`, partagé). Pages Lieux « Tout », Personnes
-  « Tout » et fiche d'une personne : encore en réflexion (planches 12-15, 17-19).
+  `initialPlaceIds`), Chez toi (vrais lieux), Modifier (`PlaceSettings.tsx`, partagé). Pièces communes : `src/ui/place/panelKit.tsx`.
+- **Lieux « Tout » / Personnes « Tout » (v0.16.0, planches 20-21)** : `src/ui/stats/EntityOverview.tsx` (`who`), calculs
+  `src/stats/entityOverview.ts` (testé). Même famille que la page d'un lieu : image (dessins / médaillons), titre, ligne
+  de résumé, onglets Aperçu · Classement · Ressenti · Explorer (lieux) / Ensemble (personnes), sans boutons de croisement.
+  Les anciens modules deviennent des listes et des cartes « les plus… » (seuils : 3 rêves / nuits). « Chez toi » des
+  distances = le lieu marqué « Chez moi », sinon le plus rêvé (plus de choix dans la cible). ABSENCE = ≥ 3 rêves et
+  60 jours sans rêve. `PlacesAllPage` / `PeopleAllPage` ne sont plus utilisées.
+- **Page d'une personne (v0.16.0, planches 17 / 22 « le fil »)** : `src/ui/stats/PersonPage.tsx`, calculs
+  `src/stats/personPage.ts` (testé), réglages `src/ui/place/PersonSettings.tsx`. Camée + 3 boutons (Rêver avec
+  (`dreamWith`, `initialPeopleIds`), Dans ta vie, Modifier) ; onglets Votre histoire (3 rangées « en bref », chaîne
+  jours / semaines / mois selon la période, fil des rêves avec jalons 1er, 10e, 25e… et retours après `RETURN_DAYS` = 60
+  jours) · Ressenti (pyramide avec / sans, mots, genres, types) · Autour (lieux, qui vient avec) · Ses nuits. Toujours
+  le PRÉNOM dans les titres. `PersonSheetPage` n'est plus utilisée.
 - **Lieux — fiche d'un lieu (v0.14.0, remplacée en v0.16.0)** d'après la page validée « Fiche d'un lieu » (même canevas, composants
   `project/Fiche.dc.html` + `project/Valide-Fiche-Lieu.dc.html`). Écran : `src/ui/stats/PlaceSheetModules.tsx`
   (`PlaceSheetPage`) ; calculs : fin de `src/stats/placeStats.ts` (`sheetKpis`, `measure`, `ratioList`, `sheetWords`,
@@ -770,7 +781,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [x] v0.16.0 : statistiques en livre (Rêves, Sommeil, Croisées), page d'un lieu façon carte (carte + stats), liens rêve ↔ nuit proposés partout (recherche, création), formulaire du sommeil en nuits (bug des
+- [x] v0.16.0 : statistiques en livre (Rêves, Sommeil, Croisées), page d'un lieu façon carte (carte + stats), Lieux / Personnes « Tout » et page d'une personne refaites, liens rêve ↔ nuit proposés partout (recherche, création), formulaire du sommeil en nuits (bug des
   nuits après minuit rangées la veille), affichage téléphone revu (heures, réveils, filtres, barre des stats, pinceau,
   lieux / personnes du formulaire), calendrier du journal en bande sur PC + choix rapide du mois. Coque PC inchangée.
 - [x] v0.15.6 : section de test des widgets retirée des Réglages.
