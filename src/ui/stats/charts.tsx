@@ -480,10 +480,13 @@ export function LevelMatrixView(props: { m: LevelMatrix; onCell: (i: number, l: 
 export function Radar(props: { axes: { label: string; share: number; prevShare: number }[]; w: number; onAxis: (i: number) => void; testID?: string }) {
   const n = props.axes.length;
   const W = Math.min(props.w, 500);
-  const H = Math.min(460, W * 0.92);
+  const H0 = Math.min(460, W * 0.92);
+  // Place des noms autour (le plus long, ~6,6 px par lettre) : ils ne doivent jamais être coupés au bord.
+  const lw = Math.max(40, ...props.axes.map((a) => a.label.length * 6.6));
+  const R = Math.max(40, Math.min(W / 2 - 34 - lw, (H0 - 80) / 2));
+  const H = Math.min(H0, 2 * R + 96);
   const cx = W / 2;
   const cy = H / 2;
-  const R = Math.min(W - (W < 400 ? 150 : 180), H - 80) / 2;
   const maxS = Math.max(0.01, ...props.axes.map((a) => Math.max(a.share, a.prevShare)));
   const pt = (v: number, i: number, r = R) => {
     const a = (i / n) * 2 * Math.PI;

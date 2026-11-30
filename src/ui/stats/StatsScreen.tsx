@@ -1,55 +1,25 @@
 /**
  * Écran « Statistiques » : onglets (Rêves, Sommeil, Croisées, Lieux, Personnes), période (30 jours, 6 mois,
- * 1 an, Tout) avec ‹ ›, phrases résumé, chiffres clés puis les modules (mosaïque sur PC). Lieux et Personnes :
- * la liste (EntityStats.tsx) avec leur propre période (« Tout » au départ) ; « Tout » et les fiches : à venir.
+ * 1 an, Tout) avec ‹ ›, phrases résumé. Rêves, Sommeil, Croisées : un livre qui ne défile pas (StatsBook.tsx).
+ * Lieux et Personnes : la liste (EntityStats.tsx) avec leur propre période (« Tout » au départ) ; « Tout » et les fiches : à venir.
  */
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
-import Svg, { Polyline } from 'react-native-svg';
+import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { appStore, useStoreVersion } from '../../data/appStore';
 import { localDateString } from '../../data/records';
-import { bestStreak, currentStreak, inPeriod, prepareDreams, sparkSeries, totals, type SDream } from '../../stats/dreamStats';
-import { addDays, periodLabel, periodRange, previousName, previousRange, shiftAnchor, type PeriodKind } from '../../stats/periods';
+import { inPeriod, prepareDreams, type SDream } from '../../stats/dreamStats';
+import { periodLabel, periodRange, previousName, previousRange, shiftAnchor, type PeriodKind } from '../../stats/periods';
 import { AppIcon, type AppIconName } from '../AppIcon';
 import { IconButton, Title, Txt, type PressState } from '../components';
 import { DetailSheet } from '../DetailSheet';
-import { colors, fonts, MOOD_GRID, TOUCH } from '../theme';
-import {
-  ColorsModule,
-  EmotionsModule,
-  GenreModule,
-  LucidityModule,
-  MediaModule,
-  MoodModule,
-  NotedModule,
-  PlacesPeopleModule,
-  RhythmModule,
-  StoriesModule,
-  TagsModule,
-  TypesModule,
-  WeatherModule,
-} from './DreamModules';
-import { Ctx, DreamRow, fmt1, type StatsCtx } from './kit';
-import { Mosaic } from './Mosaic';
-import {
-  DurationModule,
-  FactorsModule,
-  NapsModule,
-  NightsModule,
-  OnsetModule,
-  PlacesModule,
-  QualityModule,
-  RegularityModule,
-  SleepCtx,
-  SleepKpis,
-  WakeEmotionsModule,
-  WakeMoodModule,
-  type SleepCtxT,
-} from './SleepModules';
+import { colors, fonts, TOUCH } from '../theme';
+import type { BookTab } from '../../stats/book';
+import { ChromeCtx, Ctx, DreamRow, Pills, type StatsCtx } from './kit';
+import { SleepCtx, type SleepCtxT } from './SleepModules';
+import { StatsBook } from './StatsBook';
 import { hm, prepareSleeps, sleepsIn, type SSleep } from '../../stats/sleepStats';
-import { MOOD_LEVEL_IMAGES } from '../../stats/dreamStats';
 import { linkNights, nightsIn } from '../../stats/crossStats';
-import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModules';
+import { CrossCtx, type CrossCtxT } from './CrossModules';
 import { EntityTab } from './EntityStats';
 import { PlacesAllPage } from './PlaceModules';
 import { PlaceSheetPage } from './PlaceSheetModules';
@@ -158,12 +128,8 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
       if (ids.length) setSheet({ title, ids });
     },
   };
-  const layoutKey = `${tab}|${kind}|${range.start}|${Math.round(inner())}`;
   const pad = props.phone ? 12 : 24;
   const innerW = inner();
-  const twoCols = innerW >= 1000;
-  const colW = twoCols ? (innerW - 18) / 2 : innerW;
-  const content = (cw: number) => cw - 38;
 
   function inner() {
     // Lieux et Personnes : liste + mosaïque, plus large (1600 px, comme la maquette validée).
@@ -193,7 +159,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
       {/* Flèches remplacées par une place vide sur « Tout », et nom de la période à largeur fixe (PC) :
           la barre reste au pixel près à la même place sur toutes les pages (demande de la personne). */}
       {kind !== 'all' ? <IconButton image="chevron-gauche" size={14} label="Période précédente" onPress={() => setAnchor(shiftAnchor(kind, range.start, -1))} testID="stats-prev" /> : <View style={styles.arrowSlot} />}
-      <Title size={19} numberOfLines={1} style={[{ minWidth: 150, textAlign: 'center' }, !props.phone && { width: 240 }, props.phone && { flexShrink: 1 }]} testID="stats-period-label">
+      <Title size={props.phone ? 17 : 19} numberOfLines={1} style={[{ textAlign: 'center' }, !props.phone && { width: 240 }, props.phone && { flexShrink: 1 }]} testID="stats-period-label">
         {periodLabel(kind, range)}
       </Title>
       {kind !== 'all' ? <IconButton image="chevron-droit" size={14} label="Période suivante" onPress={() => setAnchor(shiftAnchor(kind, range.start, 1))} testID="stats-next" /> : <View style={styles.arrowSlot} />}
@@ -204,14 +170,28 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
       <Text style={[styles.segText, phrases && { color: '#e8c48f' }]}>{phrases ? '✦ Phrases résumé : oui' : 'Phrases résumé : non'}</Text>
     </Pressable>
   );
-  // Téléphone : les onglets sur une seule ligne, puis la période, son nom et les phrases, centrés en dessous
-  // (demande de la personne).
+  // Téléphone (maquette validée P11) : les onglets sur une ligne, puis sur une seule ligne la période (menu
+  // déroulant), son nom entre ‹ › et les phrases résumé (✦) : le livre garde le plus de place possible.
   const bar = props.phone ? (
     <View style={styles.barPhone}>
       {tabsRow}
-      {periods}
-      {periodNav}
-      {phrasesToggle}
+      <View style={styles.phoneLine}>
+        <ChromeCtx.Provider value={{ book: true, phone: true }}>
+          <Pills label="Période" value={kind} options={PERIODS} onChange={setKind} testID="stats-period" />
+        </ChromeCtx.Provider>
+        <View style={{ flexShrink: 1 }}>{periodNav}</View>
+        <Pressable
+          onPress={() => setPhrases(!phrases)}
+          accessibilityRole="switch"
+          accessibilityLabel={phrases ? 'Phrases résumé : oui' : 'Phrases résumé : non'}
+          accessibilityState={{ checked: phrases }}
+          testID="stats-phrases"
+          hitSlop={9}
+          style={[styles.starToggle, phrases && styles.toggleOn]}
+        >
+          <Text style={{ color: phrases ? '#e8c48f' : colors.faint, fontSize: 13 }}>✦</Text>
+        </Pressable>
+      </View>
     </View>
   ) : (
     <View style={styles.bar}>
@@ -323,59 +303,20 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
         </View>
       ) : (
       <View style={styles.fill}>
-      {/* Sur PC, la barre est posée hors du défilement, comme dans Lieux / Personnes : la barre de défilement ne la décale pas. */}
-      {!props.phone && (
+        {/* Rêves, Sommeil, Croisées : un livre qui ne défile jamais (maquettes validées P8 à P11). La barre reste
+            exactement où elle était sur PC. */}
         <View style={{ paddingHorizontal: pad, paddingTop: 16, alignItems: 'center' }}>
           <View style={{ width: '100%', maxWidth: 1280 }}>{bar}</View>
         </View>
-      )}
-      <ScrollView contentContainerStyle={{ paddingHorizontal: pad, paddingTop: props.phone ? 16 : 18, paddingBottom: 60 + (props.bottomInset ?? 0), alignItems: 'center' }}>
-        <View style={{ width: '100%', maxWidth: 1280, gap: 18 }}>
-          {props.phone && bar}
-
-          {tab === 'sleep' ? (
-            width === 0 ? null : (
-              <Ctx.Provider value={ctx}>
-                <SleepCtx.Provider value={sctx}>
-                  <SleepKpis />
-                  <FactorsModule w={content(innerW)} />
-                  {/* « Tes nuits » : une demi-largeur, sous les facteurs (demande de la personne). */}
-                  <Mosaic cols={twoCols ? 2 : 1} colW={colW} gap={18} layoutKey={layoutKey} testID="sleep-mosaic">
-                    {[NightsModule, DurationModule, QualityModule, WakeMoodModule, WakeEmotionsModule, OnsetModule, RegularityModule, PlacesModule, NapsModule].map((M, i) => (
-                      <M key={i} w={content(colW)} />
-                    ))}
-                  </Mosaic>
-                </SleepCtx.Provider>
-              </Ctx.Provider>
-            )
-          ) : tab === 'cross' ? (
-            width === 0 ? null : (
-              <Ctx.Provider value={ctx}>
-                <CrossCtx.Provider value={xctx}>
-                  <CrossKpis />
-                  <Mosaic cols={twoCols ? 2 : 1} colW={colW} gap={18} layoutKey={layoutKey} testID="cross-mosaic">
-                    {CROSS_MODULES.map((M, i) => (
-                      <M key={i} w={content(colW)} />
-                    ))}
-                  </Mosaic>
-                </CrossCtx.Provider>
-              </Ctx.Provider>
-            )
-          ) : width === 0 ? null : (
-            <Ctx.Provider value={ctx}>
-              <Kpis all={all} cur={cur} prevTotals={prev ? totals(prevDreams) : null} />
-              <NotedModule w={content(innerW)} />
-              <MoodModule w={content(innerW)} />
-              <RhythmModule w={content(innerW)} />
-              <Mosaic cols={twoCols ? 2 : 1} colW={colW} gap={18} layoutKey={layoutKey} testID="dreams-mosaic">
-                {[LucidityModule, EmotionsModule, ColorsModule, TagsModule, TypesModule, GenreModule, WeatherModule, PlacesPeopleModule, StoriesModule, MediaModule].map((M, i) => (
-                  <M key={i} w={content(colW)} />
-                ))}
-              </Mosaic>
-            </Ctx.Provider>
-          )}
-        </View>
-      </ScrollView>
+        {width === 0 ? null : (
+          <Ctx.Provider value={ctx}>
+            <SleepCtx.Provider value={sctx}>
+              <CrossCtx.Provider value={xctx}>
+                <StatsBook tab={tab as BookTab} kind={kind} phone={props.phone} period={periodLabel(kind, range)} bottomInset={props.bottomInset ?? 0} />
+              </CrossCtx.Provider>
+            </SleepCtx.Provider>
+          </Ctx.Provider>
+        )}
       </View>
       )}
       <DetailSheet visible={!!sheet} title={sheet?.title ?? ''} phone={props.phone} onClose={() => setSheet(null)} testID={sheet?.sleep ? 'stats-sleeps-sheet' : 'stats-dreams-sheet'}>
@@ -412,115 +353,6 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
       </DetailSheet>
     </View>
   );
-
-  function Kpis(p: { all: SDream[]; cur: SDream[]; prevTotals: ReturnType<typeof totals> | null }) {
-    const t = totals(p.cur);
-    const pt = p.prevTotals;
-    const pn = previousName(kind, prev);
-    const delta = (a: number, b: number | undefined, f: (v: number) => string = String) =>
-      b === undefined ? { text: kind === 'all' ? `depuis ${periodLabel('all', range).slice(7)}` : '', color: colors.faint } : { text: `${a > b ? `▲ ${f(a - b)}` : a < b ? `▼ ${f(b - a)}` : '='} vs ${pn}`, color: a > b ? '#7fc7a8' : a < b ? '#e39aa8' : colors.faint };
-    const spark = sparkSeries(p.cur, range, kind, today);
-    const smax = Math.max(1, ...spark);
-    const pts = spark.map((v, i) => `${spark.length <= 1 ? 0 : (i / (spark.length - 1)) * 120},${24 - (v / smax) * 20}`).join(' ');
-    const lvl = t.avgMood !== null ? Math.round(t.avgMood) : null;
-    const dn = delta(t.n, pt?.n);
-    const dl = delta(t.lucid, pt?.lucid);
-    const dm = t.avgMood !== null && pt?.avgMood != null ? delta(Math.round(t.avgMood * 10), Math.round(pt.avgMood * 10), (v) => fmt1(v / 10)) : null;
-    const streak = currentStreak(p.all, today);
-    const last10 = Array.from({ length: 10 }, (_, i) => addDays(today, i - 9));
-    const days = new Set(p.all.map((d) => d.date));
-    const tile = (label: string, children: React.ReactNode) => (
-      <View style={[styles.kpi, { minWidth: props.phone ? 150 : 180 }]}>
-        <Text style={styles.caps}>{label}</Text>
-        {children}
-      </View>
-    );
-    return (
-      <View style={styles.kpis} testID="stats-kpis">
-        {tile(
-          'RÊVES NOTÉS',
-          <>
-            <View style={styles.kpiRow}>
-              <AppIcon name="stat-reves-notes" size={34} />
-              <Text style={styles.big}>{t.n}</Text>
-              <Txt size={15} style={{ color: dn.color }}>
-                {dn.text}
-              </Txt>
-            </View>
-            <Svg width="100%" height={26} viewBox="0 0 120 26" preserveAspectRatio="none">
-              <Polyline points={pts} fill="none" stroke={colors.accent} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-            </Svg>
-          </>,
-        )}
-        {tile(
-          'COMPLETS · NOTES',
-          <>
-            <View style={styles.kpiRow}>
-              <AppIcon name="lune-crepuscule" size={26} />
-              <Text style={styles.mid}>{t.full}</Text>
-              <AppIcon name="lune-contour" size={26} />
-              <Text style={styles.mid}>{t.quick}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.surfaceHover }}>
-              <View style={{ flex: t.full, backgroundColor: '#7b5fcb' }} />
-              <View style={{ flex: t.quick, backgroundColor: colors.accent }} />
-            </View>
-          </>,
-        )}
-        {tile(
-          'HUMEUR MOYENNE',
-          lvl !== null ? (
-            <>
-              <View style={styles.kpiRow}>
-                <AppIcon name={MOOD_LEVEL_IMAGES[lvl] as AppIconName} size={40} />
-                <Text style={styles.mid}>{MOOD_GRID[lvl].label}</Text>
-              </View>
-              <Txt size={14} style={{ color: dm?.color ?? colors.faint }}>
-                moyenne {fmt1(t.avgMood!)} / 5{dm ? ` · ${dm.text}` : ''}
-              </Txt>
-            </>
-          ) : (
-            <Txt faint>—</Txt>
-          ),
-        )}
-        {tile(
-          'RÊVES LUCIDES',
-          <>
-            <View style={styles.kpiRow}>
-              <AppIcon name="lucidite-b-3" size={38} />
-              <Text style={styles.big}>{t.lucid}</Text>
-              <Txt muted size={15}>
-                soit {t.n ? Math.round((t.lucid / t.n) * 100) : 0} %
-              </Txt>
-            </View>
-            <Txt size={15} style={{ color: dl.color }}>
-              {dl.text}
-            </Txt>
-          </>,
-        )}
-        {tile(
-          'CHAÎNE DE JOURS',
-          <>
-            <View style={styles.kpiRow}>
-              <AppIcon name="stat-chaine" size={34} />
-              <Text style={styles.big}>{streak}</Text>
-              <Txt muted size={15}>
-                jour{streak > 1 ? 's' : ''} d'affilée
-              </Txt>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-              {last10.map((d) => (
-                <View key={d} style={days.has(d) ? { width: 11, height: 11, borderRadius: 6, backgroundColor: '#7fc7a8' } : { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.border }} />
-              ))}
-            </View>
-            <Txt faint size={14}>
-              record sur la période : {bestStreak(p.cur, range)} jours
-            </Txt>
-          </>,
-        )}
-      </View>
-    );
-  }
 }
 
 function SleepRow(props: { s: SSleep; onPress: () => void }) {
@@ -565,7 +397,9 @@ const clockText = (m: number) => {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  barPhone: { alignItems: 'center', gap: 8 },
+  barPhone: { alignItems: 'center', gap: 4 },
+  phoneLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, alignSelf: 'stretch' },
+  starToggle: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
   tabsPhone: { flexWrap: 'nowrap', gap: 4, alignSelf: 'stretch', justifyContent: 'center' },
   tabPhone: { flexShrink: 1, paddingHorizontal: 9, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
