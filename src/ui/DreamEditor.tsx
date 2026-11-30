@@ -6,13 +6,14 @@ import { localDateString } from '../data/records';
 import { normalizeDream, type Dream } from '../data/types';
 import { confirmAsync } from '../platform/dialogs';
 import { removeMedia } from '../platform/media';
-import { autoSleepFor, candidateSleepsFor, formatDuration as formatSleep, sleepTitle, summarizeSleep } from '../data/sleep';
+import { autoSleepFor } from '../data/sleep';
 import { AppIcon } from './AppIcon';
 import { Button, Chip, Field, IconButton, Section, Txt } from './components';
 import { addDays, formatLongDate } from './dates';
 import { DREAM_FIELD_TITLES, DREAM_FIELDS, DreamFieldEditor, type DreamDraft, type DreamEditable } from './dreamFields';
 import { SaveBar, SavedAt } from './SaveBar';
 import { MediaSection } from './MediaSection';
+import { DreamSleep } from './links';
 import { colors, fonts } from './theme';
 
 type Draft = DreamDraft;
@@ -68,7 +69,14 @@ export function DreamEditor(props: {
   /** Nouveau rêve créé depuis un sommeil : lié à lui, à sa date. */
   initialSleepId?: string;
   initialDate?: string;
+  /** « Rêver ici » (page d'un lieu) : nouveau rêve avec ces lieux déjà choisis. */
+  initialPlaceIds?: string[];
+  /** « Rêver avec <nom> » (page d'une personne) : nouveau rêve avec ces personnes déjà choisies. */
+  initialPeopleIds?: string[];
   onOpenSleep?: (sleepId: string) => void;
+  /** « Nouveau sommeil » (choix de la nuit) : le rêve sera lié à ce sommeil dès qu'il est noté. */
+  onNewSleep?: (night: string) => void;
+  phone?: boolean;
   onDeleted: () => void;
   onShowOnMap?: (placeId: string) => void;
   /** Bouton « Enregistrer » : tout est déjà enregistré, on referme le formulaire. */
@@ -82,6 +90,8 @@ export function DreamEditor(props: {
     const d = emptyDraft(props.dreamId, props.initialKind ?? 'full');
     if (props.initialDate) d.dreamDate = props.initialDate;
     if (props.initialSleepId) d.sleepId = props.initialSleepId;
+    if (props.initialPlaceIds?.length) d.placeIds = [...props.initialPlaceIds];
+    if (props.initialPeopleIds?.length) d.peopleIds = [...props.initialPeopleIds];
     return d;
   });
   const exists = useRef(!!existing);
@@ -131,7 +141,15 @@ export function DreamEditor(props: {
         </View>
       </View>
       {saved && <SavedAt at={appStore.get('dreams', props.dreamId)?.updatedAt} />}
-      <SleepLink sleepId={draft.sleepId} dreamDate={draft.dreamDate} onChange={(sleepId) => commit({ sleepId })} onOpen={props.onOpenSleep} />
+      <DreamSleep
+        sleepId={draft.sleepId}
+        dreamDate={draft.dreamDate}
+        phone={!!props.phone}
+        linkedOnly={quick}
+        onChange={(sleepId) => commit({ sleepId })}
+        onOpenSleep={props.onOpenSleep}
+        onNewSleep={() => props.onNewSleep?.(addDays(draft.dreamDate, -1))}
+      />
       <Field big value={draft.title} onChangeText={(v) => commit({ title: v })} placeholder="Titre du rêve" maxLength={200} testID="dream-title" />
     </View>
   );
@@ -171,43 +189,7 @@ export function DreamEditor(props: {
   );
 }
 
-/** Nuit (ou sieste) du rêve : affichage, lien, ou propositions. */
-function SleepLink(props: { sleepId: string | null; dreamDate: string; onChange: (id: string | null) => void; onOpen?: (id: string) => void }) {
-  const linked = props.sleepId ? appStore.get('sleeps', props.sleepId) : undefined;
-  if (linked) {
-    const sum = summarizeSleep(linked);
-    return (
-      <View style={styles.sleepLink} testID="dream-sleep">
-        <AppIcon name="sommeil" size={26} />
-        <Pressable onPress={() => props.onOpen?.(linked.id)} accessibilityRole="button" style={{ flex: 1 }}>
-          <Txt size={15} weight="semi">
-            {sleepTitle(linked)}
-          </Txt>
-          {sum.sleep !== null && (
-            <Txt faint size={13}>
-              {formatSleep(sum.sleep)} de sommeil
-            </Txt>
-          )}
-        </Pressable>
-        <IconButton image="retirer" size={16} label="Détacher ce rêve de ce sommeil" onPress={() => props.onChange(null)} />
-      </View>
-    );
-  }
-  const candidates = candidateSleepsFor(appStore.list('sleeps'), props.dreamDate);
-  if (!candidates.length) return null;
-  return (
-    <View style={styles.sleepSuggest}>
-      <Txt faint size={14}>Rêvé pendant :</Txt>
-      {candidates.map((c) => (
-        <Chip key={c.id} label={sleepTitle(c)} image="sommeil" onPress={() => props.onChange(c.id)} testID="link-sleep" />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  sleepLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 10, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft },
-  sleepSuggest: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   flex: { flex: 1 },
   content: { padding: 16, gap: 16, maxWidth: 820, width: '100%', alignSelf: 'center', flexGrow: 1 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },

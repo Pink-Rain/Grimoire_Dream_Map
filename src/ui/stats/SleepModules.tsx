@@ -51,7 +51,7 @@ import { AppIcon, type AppIconName } from '../AppIcon';
 import { Txt, type PressState } from '../components';
 import { colors, fonts, MOOD_GRID } from '../theme';
 import { Columns, EMPTY_CELL, HBar, MeanView, MoodCurve, Radar, ThermCalendar, YearPixels, YearsMandala } from './charts';
-import { Card, CrossPicker, Empty, fmt1, Hint, Legend, ModuleHead, Phrase, Pills, plural, SmallCaps } from './kit';
+import { Card, COVER_TILE, CrossPicker, Empty, fmt1, Hint, Legend, ModuleHead, Phrase, Pills, plural, SmallCaps, useChrome } from './kit';
 
 export interface SleepCtxT {
   kind: PeriodKind;
@@ -115,17 +115,20 @@ export function SleepKpis() {
     { title: 'RÉVEILS PAR NUIT', value: t.avgWakes !== null ? fmt1(t.avgWakes) : '—', image: 'reveil', sub: cmp(t.avgWakes, p?.avgWakes, fmt1, false) },
     { title: 'SIESTES', value: String(t.naps), image: 'sieste', sub: { text: plural(t.nights, 'nuit notée', 'nuits notées'), color: colors.faint } },
   ];
+  // Couverture du livre : deux tuiles par ligne, centrées.
+  const cover = useChrome().book;
+  const small = cover && s.phone;
   return (
-    <View style={styles.kpis} testID="sleep-kpis">
+    <View style={[styles.kpis, cover && { justifyContent: 'center' }]} testID="sleep-kpis">
       {tiles.map((k) => (
-        <View key={k.title} style={[styles.kpi, { minWidth: s.phone ? 150 : 170 }]}>
+        <View key={k.title} style={cover ? [COVER_TILE, small && { paddingVertical: 10, paddingHorizontal: 8 }] : [styles.kpi, { minWidth: s.phone ? 150 : 170 }]}>
           <SmallCaps>{k.title}</SmallCaps>
-          <View style={styles.row}>
-            {!!k.image && <AppIcon name={k.image as AppIconName} size={32} />}
-            <Text style={styles.mid}>{k.value}</Text>
+          <View style={[styles.row, cover && { justifyContent: 'center' }]}>
+            {!!k.image && <AppIcon name={k.image as AppIconName} size={small ? 24 : 32} />}
+            <Text style={[styles.mid, small && { fontSize: 21 }]}>{k.value}</Text>
           </View>
           {!!k.sub.text && (
-            <Txt size={14} style={{ color: k.sub.color }}>
+            <Txt size={small ? 13 : 14} style={[{ color: k.sub.color }, cover && { textAlign: 'center' }]}>
               {k.sub.text}
             </Txt>
           )}
@@ -156,6 +159,7 @@ function classColor(c: NightColor, v: number | null): string {
 
 export function NightsModule({ w }: W) {
   const s = useSleep();
+  const centered = !!useChrome().centered;
   const [color, setColor] = useState<NightColor>('sommeil');
   const [hl, setHl] = useState('none');
   const factors = useMemo(() => {
@@ -219,9 +223,17 @@ export function NightsModule({ w }: W) {
   const side = w >= 760;
   return (
     <Card testID="mod-nights">
-      <ModuleHead big title="Tes nuits" form="horloge des nuits" />
-      <Pills label="Colorer par" value={color} options={COLOR_OPTS} onChange={setColor} testID="nights-color" />
-      <Pills label="Surligner les nuits avec" value={hl} options={[{ value: 'none', label: 'rien' }, ...factors.map((f) => ({ value: f, label: f })), { value: 'Hôtel / voyage', label: 'Hôtel / voyage' }]} onChange={setHl} testID="nights-hl" strong />
+      <ModuleHead
+        big
+        title="Tes nuits"
+        form="horloge des nuits"
+        ctl={
+          <>
+            <Pills label="Colorer par" value={color} options={COLOR_OPTS} onChange={setColor} testID="nights-color" />
+            <Pills label="Surligner les nuits avec" value={hl} options={[{ value: 'none', label: 'rien' }, ...factors.map((f) => ({ value: f, label: f })), { value: 'Hôtel / voyage', label: 'Hôtel / voyage' }]} onChange={setHl} testID="nights-hl" strong />
+          </>
+        }
+      />
       <GoldNote>{help}</GoldNote>
       <Legend items={legend} />
       {!rings.length ? (
@@ -249,7 +261,7 @@ export function NightsModule({ w }: W) {
               ))}
             </Svg>
           </Pressable>
-          <Txt muted size={15} style={{ maxWidth: side ? 240 : undefined }}>
+          <Txt muted size={15} style={{ maxWidth: side ? 240 : undefined, textAlign: centered ? 'center' : undefined }}>
             Minuit en haut, midi en bas : une horloge de 24 h. Un anneau par {unit}, du centre (le plus ancien) au bord (le plus récent). Partie sombre : au lit sans dormir ; partie claire : endormi·e.
           </Txt>
         </View>
@@ -418,21 +430,25 @@ export function DurationModule({ w }: W) {
           : '';
   return (
     <Card testID="mod-duration">
-      <ModuleHead title="Durée de sommeil" form={form} />
-      <CrossPicker
-        value={cross}
-        onChange={setCross}
-        testID="duration-cross"
-        options={[
-          { value: 'jour', label: 'jour de la semaine' },
-          { value: 'energie', label: 'énergie' },
-          { value: 'emotions', label: 'émotions au réveil' },
-          elsewhere('qualité', 'Qualité et énergie'),
-          elsewhere('humeur', 'Humeur au réveil'),
-          elsewhere('lieu', 'Où tu dors'),
-          elsewhere('facteurs', 'Facteurs de la veille'),
-          elsewhere('sieste', 'Siestes'),
-        ]}
+      <ModuleHead
+        title="Durée de sommeil" form={form}
+        ctl={
+          <CrossPicker
+            value={cross}
+            onChange={setCross}
+            testID="duration-cross"
+            options={[
+              { value: 'jour', label: 'jour de la semaine' },
+              { value: 'energie', label: 'énergie' },
+              { value: 'emotions', label: 'émotions au réveil' },
+              elsewhere('qualité', 'Qualité et énergie'),
+              elsewhere('humeur', 'Humeur au réveil'),
+              elsewhere('lieu', 'Où tu dors'),
+              elsewhere('facteurs', 'Facteurs de la veille'),
+              elsewhere('sieste', 'Siestes'),
+            ]}
+          />
+        }
       />
       {body}
       <Phrase>{phrase}</Phrase>
@@ -636,21 +652,25 @@ export function QualityModule({ w }: W) {
   }
   return (
     <Card testID="mod-quality">
-      <ModuleHead title="Qualité et énergie" form={form} />
-      <CrossPicker
-        value={cross}
-        onChange={setCross}
-        testID="quality-cross"
-        options={[
-          { value: 'energie', label: 'énergie' },
-          { value: 'duree', label: 'durée de sommeil' },
-          { value: 'jour', label: 'jour de la semaine' },
-          { value: 'emotions', label: 'émotions au réveil' },
-          elsewhere('humeur', 'Humeur au réveil'),
-          elsewhere('lieu', 'Où tu dors'),
-          elsewhere('facteurs', 'Facteurs de la veille'),
-          elsewhere('sieste', 'Siestes'),
-        ]}
+      <ModuleHead
+        title="Qualité et énergie" form={form}
+        ctl={
+          <CrossPicker
+            value={cross}
+            onChange={setCross}
+            testID="quality-cross"
+            options={[
+              { value: 'energie', label: 'énergie' },
+              { value: 'duree', label: 'durée de sommeil' },
+              { value: 'jour', label: 'jour de la semaine' },
+              { value: 'emotions', label: 'émotions au réveil' },
+              elsewhere('humeur', 'Humeur au réveil'),
+              elsewhere('lieu', 'Où tu dors'),
+              elsewhere('facteurs', 'Facteurs de la veille'),
+              elsewhere('sieste', 'Siestes'),
+            ]}
+          />
+        }
       />
       {body}
       <Phrase>{phrase}</Phrase>
@@ -758,8 +778,7 @@ export function WakeMoodModule({ w }: W) {
   }
   return (
     <Card testID="mod-wakemood">
-      <ModuleHead title="Humeur au réveil" form={form} />
-      <CrossPicker value={cross} onChange={setCross} testID="wakemood-cross" options={[...HUM_CROSS, elsewhere('facteurs', 'Facteurs de la veille'), elsewhere('sieste', 'Siestes')]} />
+      <ModuleHead title="Humeur au réveil" form={form} ctl={<CrossPicker value={cross} onChange={setCross} testID="wakemood-cross" options={[...HUM_CROSS, elsewhere('facteurs', 'Facteurs de la veille'), elsewhere('sieste', 'Siestes')]} />} />
       {body}
       <Phrase>{phrase}</Phrase>
     </Card>
@@ -834,8 +853,7 @@ export function OnsetModule(_: W) {
         : `${Math.round((h.bins[0].n / total) * 100)} % de tes nuits sont sans réveil.`;
   return (
     <Card testID="mod-onset">
-      <ModuleHead title="Endormissement et réveils" form="histogramme" />
-      <Pills value={m} options={ONSET_OPTS} onChange={setM} testID="onset-measure" />
+      <ModuleHead title="Endormissement et réveils" form="histogramme" ctl={<Pills value={m} options={ONSET_OPTS} onChange={setM} testID="onset-measure" />} />
       <SmallCaps>{ONSET_TITLE[m]}</SmallCaps>
       {total ? <Columns height={150} items={h.bins.map((b) => ({ key: b.label, value: b.n, color: b.color, label: b.label, onPress: b.n ? () => s.open(nightsTitle(b.label, b.n), b.ids) : undefined }))} /> : <Empty>Pas d’heures notées pour ça sur cette période.</Empty>}
       {!!sum && (
@@ -959,8 +977,7 @@ export function PlacesModule({ w }: W) {
   const what = m === 'duree' ? 'tu dors le plus longtemps' : m === 'qualite' ? 'tu dors le mieux' : 'tu te réveilles le plus en forme';
   return (
     <Card testID="mod-places">
-      <ModuleHead title="Où tu dors" form="multi-courbes par lieu" />
-      <Pills value={m} options={[{ value: 'energie', label: 'énergie au réveil' }, { value: 'qualite', label: 'qualité' }, { value: 'duree', label: 'durée de sommeil' }]} onChange={setM} testID="places-metric" />
+      <ModuleHead title="Où tu dors" form="multi-courbes par lieu" ctl={<Pills value={m} options={[{ value: 'energie', label: 'énergie au réveil' }, { value: 'qualite', label: 'qualité' }, { value: 'duree', label: 'durée de sommeil' }]} onChange={setM} testID="places-metric" />} />
       {!lines.length ? (
         <Empty>Note le lieu de tes nuits pour voir cette courbe.</Empty>
       ) : (
@@ -1136,8 +1153,7 @@ export function NapsModule({ w }: W) {
     );
   return (
     <Card testID="mod-naps">
-      <ModuleHead title="Siestes" form={cross === 'suivante' ? 'haltères avec / sans sieste' : 'horloge de 24 h'} />
-      <CrossPicker value={cross} onChange={setCross} options={[{ value: 'suivante', label: 'la nuit suivante' }]} testID="naps-cross" />
+      <ModuleHead title="Siestes" form={cross === 'suivante' ? 'haltères avec / sans sieste' : 'horloge de 24 h'} ctl={<CrossPicker value={cross} onChange={setCross} options={[{ value: 'suivante', label: 'la nuit suivante' }]} testID="naps-cross" />} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
         <Txt size={15}>
           <Text style={styles.mid}>{st.n}</Text> sieste{st.n > 1 ? 's' : ''}
@@ -1304,8 +1320,7 @@ export function FactorsModule({ w }: W) {
         : '';
   return (
     <Card testID="mod-factors">
-      <ModuleHead big title="Facteurs de la veille" form={form} />
-      <CrossPicker value={cross} onChange={setCross} options={[{ value: 'toutes', label: 'tous les facteurs × toutes les mesures' }]} testID="factors-cross" />
+      <ModuleHead big title="Facteurs de la veille" form={form} ctl={<CrossPicker value={cross} onChange={setCross} options={[{ value: 'toutes', label: 'tous les facteurs × toutes les mesures' }]} testID="factors-cross" />} />
       {body}
       <Phrase>{phrase}</Phrase>
     </Card>

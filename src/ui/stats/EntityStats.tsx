@@ -4,8 +4,8 @@
  *   rêvé au-dessus), avec une barre de recherche et un bouton de filtres (réels / imaginaires, récents, A → Z) ;
  * - en haut de la liste, « Tout » = les statistiques de tous les lieux / toutes les personnes ;
  * - toucher un lieu / une personne ouvre sa fiche entière à droite (au téléphone : en plein écran, avec un retour).
- * Lieux : « Tout » vient de PlaceModules.tsx (maquette validée). La fiche d'un lieu et l'onglet Personnes : contenu
- * pas encore choisi par la personne (« Bientôt »).
+ * Les pages viennent de StatsScreen (`renderPage`), toutes façon carte et qui défilent toutes seules (`ownScroll`) :
+ * « Tout » (EntityOverview.tsx), la page d'une personne (PersonPage.tsx), la page d'un lieu (src/ui/place/PlacePanel.tsx).
  * Calculs de la liste : src/stats/entityStats.ts.
  */
 import { useMemo, useState, type ReactNode } from 'react';
@@ -88,6 +88,8 @@ export interface EntityTabProps {
   onSelect: (id: string | null) => void;
   /** Contenu de « Tout » (`'all'`) ou d'une fiche (id) ; null ou absent : « Bientôt ». `width` = largeur de la page. */
   renderPage?: (sel: string, width: number) => ReactNode | null;
+  /** La page choisie défile toute seule (page d'un lieu) : pas de défilement autour, ni de retour au téléphone (elle a le sien). */
+  ownScroll?: (sel: string) => boolean;
   bottomInset: number;
 }
 
@@ -205,7 +207,14 @@ export function EntityTab(props: EntityTabProps) {
       </Card>
     );
 
+  const own = !!custom && !!sel && !!props.ownScroll?.(sel);
   if (props.phone) {
+    if (own)
+      return (
+        <View style={{ flex: 1, minHeight: 0, marginHorizontal: -12, paddingBottom: props.bottomInset }} testID={`ent-page-${kind}`}>
+          {page}
+        </View>
+      );
     if (!sel)
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 60 + props.bottomInset }} testID={`ent-list-${kind}`}>
@@ -231,9 +240,15 @@ export function EntityTab(props: EntityTabProps) {
           {list}
         </ScrollView>
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 18, paddingBottom: 60 + props.bottomInset }} testID={`ent-page-${kind}`}>
-        {page}
-      </ScrollView>
+      {own ? (
+        <View style={{ flex: 1, minHeight: 0, paddingBottom: 16 + props.bottomInset }} testID={`ent-page-${kind}`}>
+          {page}
+        </View>
+      ) : (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 18, paddingBottom: 60 + props.bottomInset }} testID={`ent-page-${kind}`}>
+          {page}
+        </ScrollView>
+      )}
     </View>
   );
 }

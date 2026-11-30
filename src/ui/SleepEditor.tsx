@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { appStore } from '../data/appStore';
-import { completeInterruption, defaultSleepDate, formatDuration, sleepEndDate, summarizeSleep, type SleepSummary, autoSleepDate } from '../data/sleep';
+import { completeInterruption, dateForNight, defaultSleepDate, formatDuration, guessNight, nightLabel, nightOf, shiftDate, sleepEndDate, summarizeSleep, type SleepSummary } from '../data/sleep';
 import { useStoreVersion } from '../data/appStore';
 import type { Sleep } from '../data/types';
 import { confirmAsync } from '../platform/dialogs';
@@ -12,6 +12,7 @@ import { SLEEP_FIELD_TITLES, SLEEP_FIELDS, SleepFieldEditor } from './sleepField
 import { Button, Chip, IconButton, Section, Txt } from './components';
 import { EmojiScale, MoodPicker, WordPicker } from './widgets';
 import { TimePicker } from './TimePicker';
+import { SleepDreams } from './links';
 import type { PressState } from './components';
 import { addDays, formatLongDate } from './dates';
 import { colors, EMOTIONS, fonts, MOOD_GRID, optionFor, SLEEP_FACTORS, SLEEP_PLACES, SLEEP_QUALITY, WAKE_ENERGY } from './theme';
@@ -26,10 +27,10 @@ function nowHHMM() {
 }
 
 /** Champ d'heure : on le touche pour ouvrir le mini popup horloge. */
-function TimeField(props: { label: string; emoji: string; image?: AppIconName; value: string | null; onChange: (v: string | null) => void; testID: string; compact?: boolean }) {
+function TimeField(props: { label: string; emoji: string; image?: AppIconName; value: string | null; onChange: (v: string | null) => void; testID: string; compact?: boolean; phone?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
-    <View style={[styles.timeRow, props.compact && { gap: 6 }]}>
+    <View style={[styles.timeRow, props.compact && { gap: 6, minHeight: 0, flexShrink: 1 }]}>
       {!props.compact && (props.image ? <AppIcon name={props.image} size={32} /> : <Text style={styles.timeEmoji}>{props.emoji}</Text>)}
       {!props.compact && (
         <Txt style={{ flex: 1 }} weight="semi">
@@ -41,11 +42,12 @@ function TimeField(props: { label: string; emoji: string; image?: AppIconName; v
         accessibilityRole="button"
         accessibilityLabel={`${props.label} : ${props.value ?? 'non renseigné'}`}
         testID={props.testID}
-        style={({ hovered }: PressState) => [styles.timeInput, hovered && { borderColor: colors.accent }]}
+        style={({ hovered }: PressState) => [styles.timeInput, props.compact && { width: 74 }, hovered && { borderColor: colors.accent }]}
       >
-        <Text style={[styles.timeText, !props.value && { color: colors.faint }]}>{props.value ?? '--:--'}</Text>
+        <Text style={[styles.timeText, props.compact && { fontSize: 19 }, !props.value && { color: colors.faint }]}>{props.value ?? '--:--'}</Text>
       </Pressable>
-      {!props.compact && <Button small variant="ghost" label="Maintenant" onPress={() => props.onChange(nowHHMM())} testID={`${props.testID}-now`} />}
+      {/* Sur téléphone, « Maintenant » est dans la petite horloge (la ligne débordait). */}
+      {!props.compact && !props.phone && <Button small variant="ghost" label="Maintenant" onPress={() => props.onChange(nowHHMM())} testID={`${props.testID}-now`} />}
       <TimePicker visible={open} title={props.label} value={props.value} onClose={() => setOpen(false)} onChange={props.onChange} />
     </View>
   );
@@ -115,7 +117,10 @@ export function SleepEditor(props: {
   initialDate?: string;
   onDeleted: () => void;
   onOpenDream?: (id: string) => void;
-  onNewDream?: (sleepId: string, date: string) => void;
+  onNewDream?: (sleepId: string, date: string, kind: 'quick' | 'full') => void;
+  /** Rêve à lier à ce sommeil dès qu'il est enregistré (« Nouveau sommeil » depuis un rêve). */
+  linkDreamId?: string;
+  phone?: boolean;
   /** Bouton « Enregistrer » : referme le formulaire. */
   onDone?: () => void;
   bottomInset: number;
@@ -138,15 +143,33 @@ export function SleepEditor(props: {
     wakeEmotions: existing?.wakeEmotions ?? [],
   }));
   const exists = useRef(!!existing);
-  // Tant qu'on n'a pas choisi la date soi-même, elle suit l'heure du coucher (après minuit → aujourd'hui).
-  const autoDate = useRef(!existing && !props.initialDate);
-  const setBed = (k: 'bedTime' | 'asleepTime', v: string | null) => {
-    const next = { ...d, [k]: v };
-    commit(autoDate.current ? { [k]: v, date: autoSleepDate(next.bedTime ?? next.asleepTime) } : { [k]: v });
-  };
+  // On raisonne en NUITS (demande de la personne) : « Nuit du sam. 28 au dim. 29 ». Quelles que soient les heures
+  // tapées, le sommeil reste dans cette nuit ; l'app calcule le vrai jour du coucher (`dateForNight`).
+  // Tant qu'on n'a pas choisi la nuit soi-même, c'est la plus récente déjà passée et pas encore notée (`guessNight`).
+  const [night, setNight] = useState(() => (existing ? nightOf(existing) : props.initialDate ?? defaultSleepDate()));
+  const autoNight = useRef(!existing && !props.initialDate);
+  const setBed = (k: 'bedTime' | 'asleepTime', v: string | null) => commit({ [k]: v });
 
-  function commit(fields: Partial<Draft>) {
-    const next = { ...d, ...fields };
+  function placeIn(n: string, next: Draft): Draft {
+    return { ...next, date: dateForNight(n, next) };
+  }
+  function changeNight(delta: number) {
+    autoNight.current = false;
+    const n = shiftDate(night, delta);
+    setNight(n);
+    commit({}, n);
+  }
+
+  function commit(fields: Partial<Draft>, forNight?: string) {
+    let next = { ...d, ...fields };
+    if (forNight || 'bedTime' in fields || 'asleepTime' in fields || 'wakeTime' in fields) {
+      let n = forNight ?? night;
+      if (!forNight && autoNight.current) {
+        n = guessNight(next, appStore.list('sleeps'), props.sleepId);
+        setNight(n);
+      }
+      next = placeIn(n, next);
+    }
     setD(next);
     const hasContent = !!(
       next.bedTime ||
@@ -163,6 +186,7 @@ export function SleepEditor(props: {
     );
     if (!exists.current && !hasContent) return;
     appStore.save('sleeps', props.sleepId, next);
+    if (!exists.current && props.linkDreamId && appStore.get('dreams', props.linkDreamId)) appStore.save('dreams', props.linkDreamId, { sleepId: props.sleepId });
     exists.current = true;
   }
 
@@ -174,9 +198,6 @@ export function SleepEditor(props: {
   }
 
   const s = summarizeSleep(d);
-  const endDate = sleepEndDate(d);
-  const dreams = appStore.list('dreams').filter((x) => x.sleepId === props.sleepId);
-  const loose = appStore.list('dreams').filter((x) => !x.sleepId && x.dreamDate === endDate);
   const setInt = (id: string, k: 'from' | 'to', v: string | null) =>
     commit({ interruptions: d.interruptions.map((i) => (i.id === id ? { ...i, ...completeInterruption({ ...i, [k]: v ?? '' }, k) } : i)) });
   return (
@@ -190,20 +211,20 @@ export function SleepEditor(props: {
             </Txt>
           </View>
           <View style={styles.dateRow}>
-            <IconButton image="chevron-gauche" size={16} label="Jour précédent" onPress={() => ((autoDate.current = false), commit({ date: addDays(d.date, -1) }))} />
+            <IconButton image="chevron-gauche" size={16} label={s.isNap ? 'Jour précédent' : 'Nuit précédente'} onPress={() => changeNight(-1)} testID="sleep-date-prev" />
             <Txt muted size={15} style={{ textAlign: 'center', flexShrink: 1 }} testID="sleep-date">
-              Coucher le {formatLongDate(d.date)}
+              {s.isNap ? `Sieste du ${formatLongDate(d.date)}` : nightLabel(night)}
             </Txt>
-            <IconButton image="chevron-droit" size={16} label="Jour suivant" onPress={() => ((autoDate.current = false), commit({ date: addDays(d.date, 1) }))} />
+            <IconButton image="chevron-droit" size={16} label={s.isNap ? 'Jour suivant' : 'Nuit suivante'} onPress={() => changeNight(1)} testID="sleep-date-next" />
           </View>
         </View>
 
         {exists.current && <SavedAt at={appStore.get('sleeps', props.sleepId)?.updatedAt} />}
         <Section title="Heures">
-          <TimeField label="Coucher" emoji="🛏️" image="coucher" value={d.bedTime} onChange={(v) => setBed('bedTime', v)} testID="bed-time" />
-          <TimeField label="Endormissement" emoji="😴" image="endormissement" value={d.asleepTime} onChange={(v) => setBed('asleepTime', v)} testID="asleep-time" />
-          <TimeField label="Réveil" emoji="⏰" image="reveil" value={d.wakeTime} onChange={(v) => commit({ wakeTime: v })} testID="wake-time" />
-          <TimeField label="Lever" emoji="🚶" image="lever" value={d.upTime} onChange={(v) => commit({ upTime: v })} testID="up-time" />
+          <TimeField label="Coucher" emoji="🛏️" image="coucher" value={d.bedTime} onChange={(v) => setBed('bedTime', v)} testID="bed-time" phone={props.phone} />
+          <TimeField label="Endormissement" emoji="😴" image="endormissement" value={d.asleepTime} onChange={(v) => setBed('asleepTime', v)} testID="asleep-time" phone={props.phone} />
+          <TimeField label="Réveil" emoji="⏰" image="reveil" value={d.wakeTime} onChange={(v) => commit({ wakeTime: v })} testID="wake-time" phone={props.phone} />
+          <TimeField label="Lever" emoji="🚶" image="lever" value={d.upTime} onChange={(v) => commit({ upTime: v })} testID="up-time" phone={props.phone} />
         </Section>
 
         <Section title="Réveils pendant le sommeil">
@@ -214,14 +235,14 @@ export function SleepEditor(props: {
           )}
           {d.interruptions.map((i, n) => (
             <View key={i.id} style={styles.intRow} testID="interruption">
-              <Txt weight="semi" style={{ width: 28 }}>
+              <Txt weight="semi" style={{ width: 22 }}>
                 {n + 1}.
               </Txt>
               <Txt muted>de</Txt>
               <TimeField compact label={`Réveil ${n + 1}, début`} emoji="" value={i.from || null} onChange={(v) => setInt(i.id, 'from', v)} testID={`int-${n}-from`} />
               <Txt muted>à</Txt>
               <TimeField compact label={`Réveil ${n + 1}, fin`} emoji="" value={i.to || null} onChange={(v) => setInt(i.id, 'to', v)} testID={`int-${n}-to`} />
-              <View style={{ flex: 1 }} />
+              <View style={{ flex: 1, minWidth: 0 }} />
               <IconButton image="retirer" size={18} label={`Retirer le réveil ${n + 1}`} onPress={() => commit({ interruptions: d.interruptions.filter((x) => x.id !== i.id) })} />
             </View>
           ))}
@@ -235,33 +256,15 @@ export function SleepEditor(props: {
         ))}
 
         <Section title="Rêves de cette nuit">
-          {dreams.map((dr) => (
-            <Pressable key={dr.id} onPress={() => props.onOpenDream?.(dr.id)} accessibilityRole="button" style={styles.dreamRow} testID="sleep-dream">
-              <AppIcon name={dr.kind === 'quick' ? 'lune-contour' : 'lune-crepuscule'} size={26} />
-              <Txt style={{ flex: 1 }} numberOfLines={1}>
-                {dr.title.trim() || 'Sans titre'}
-              </Txt>
-            </Pressable>
-          ))}
-          {loose.length > 0 && (
-            <View style={styles.wrapRow}>
-              <Txt faint size={14}>Lier :</Txt>
-              {loose.map((dr) => (
-                <Chip key={dr.id} label={dr.title.trim() || 'Sans titre'} image="lune-contour" onPress={() => appStore.save('dreams', dr.id, { sleepId: props.sleepId })} testID="link-dream" />
-              ))}
-            </View>
-          )}
-          <Button
-            small
-            label="Ajouter un rêve de cette nuit"
-            image="nouveau-reve-b"
-            onPress={() => {
-              if (!exists.current) commit({});
+          <SleepDreams
+            sleep={{ ...(appStore.get('sleeps', props.sleepId) ?? { id: props.sleepId, createdAt: '', updatedAt: '', deleted: false }), ...d }}
+            phone={!!props.phone}
+            onOpenDream={props.onOpenDream}
+            onNewDream={(kind) => {
               appStore.save('sleeps', props.sleepId, d);
               exists.current = true;
-              props.onNewDream?.(props.sleepId, sleepEndDate(d));
+              props.onNewDream?.(props.sleepId, sleepEndDate(d), kind);
             }}
-            testID="sleep-new-dream"
           />
         </Section>
 
@@ -300,7 +303,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   timeText: { color: colors.text, fontFamily: fonts.display, fontSize: 22 },
-  intRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  intRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   stat: { flexGrow: 1, minWidth: 140, padding: 12, borderRadius: 12, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.borderSoft, gap: 2 },
   statValue: { color: colors.text, fontFamily: fonts.display, fontSize: 24 },

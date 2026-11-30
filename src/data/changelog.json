@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.16.0",
+    "date": "2026-11-30",
+    "changes": [
+      "Rêves et nuits : la page d’une nuit (et son formulaire) propose d’elle-même les rêves notés ce matin-là. « Lier un rêve » ouvre une recherche parmi tes rêves, avec « Nouveau rêve » et « Note rapide ».",
+      "Dans un rêve complet (page et formulaire), l’app propose la nuit où tu l’as rêvé ; « Lier à une nuit » ouvre une recherche parmi tes nuits, avec « Nouveau sommeil ».",
+      "Sommeil : le formulaire parle en nuits (« Nuit du sam. 28 au dim. 29 nov. »). Les heures après minuit restent dans la bonne nuit, même notée en retard depuis le tracker. Sans choix, l’app propose la dernière nuit pas encore notée.",
+      "Les titres des nuits sont toujours « Nuit du 28 au 29 nov. ».",
+      "Téléphone : les heures de la nuit tiennent sur une ligne, les réveils pendant la nuit ne passent plus à la ligne, les filtres du journal tiennent sur l’écran, la barre des statistiques est rangée et centrée, et le pinceau de la carte tient sur deux lignes.",
+      "Formulaire du rêve : lieux et personnes ne sont plus listés d’office, ils apparaissent quand tu tapes dans la recherche.",
+      "Journal sur PC : la bande de la semaine remplace le grand calendrier (le mois entier se déplie au besoin). Partout, toucher le nom du mois permet de choisir l’année et le mois.",
+      "Statistiques Rêves, Sommeil et Croisées : une page plus calme, en forme de livre. Une couverture avec l’essentiel, des doubles pages, un dos ; on tourne les pages avec les flèches, sans jamais faire défiler. Sur téléphone, un module par page.",
+      "Dans les modules, les choix (croiser, colorer, période) sont rangés dans de petits menus sur la ligne du titre.",
+      "Lieux : toucher un lieu sur la carte ouvre sa page, comme une fiche de carte (sur PC à gauche, sur téléphone dans un volet qui monte du bas). Onglets Aperçu, Rêves, Ressenti, Autour ; boutons Rêver ici, Chez toi, Modifier ; les outils de la carte sont derrière « Sur la carte… ». La même page sert dans les statistiques, sans la carte.",
+      "Statistiques › Lieux et Personnes : nouvelles pages « Tout » (Aperçu, Classement, Ressenti, Explorer / Ensemble) et nouvelle page d’une personne, racontée comme le fil de vos rêves ensemble, avec « Rêver avec… » pour noter un rêve où elle est déjà."
+    ]
+  },
+  {
     "version": "0.15.6",
     "date": "2026-11-29",
     "changes": [

@@ -183,6 +183,25 @@ body {
 #paintbar.on {
   display: flex;
 }
+/* Deux rangées : les outils, puis la taille, « Annuler » et « Terminé » (demande de la personne). */
+#paintbar {
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 18px;
+}
+#paintbar .prow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#paintbar .psize {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#paintbar input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 50px;
+}
 #paintbar button {
   display: flex;
   align-items: center;

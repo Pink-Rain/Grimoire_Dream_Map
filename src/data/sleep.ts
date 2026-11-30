@@ -123,7 +123,11 @@ export function shiftDate(date: string, days: number): string {
 
 /** Jour où le sommeil se termine (sert à le ranger avec les rêves de ce matin-là). */
 export function sleepEndDate(s: Pick<Sleep, 'date' | 'bedTime' | 'asleepTime' | 'wakeTime' | 'upTime' | 'interruptions'>): string {
-  return shiftDate(s.date, summarizeSleep(s).wakeDayOffset);
+  const sum = summarizeSleep(s);
+  // Nuit commencée le soir dont le réveil n'est pas encore noté (widget « Coucher ») : elle finira le lendemain.
+  const start = sum.bed ?? sum.asleep;
+  if (sum.wake === null && sum.up === null && !sum.isNap && start !== null && start >= 720 && start < 1440) return shiftDate(s.date, 1);
+  return shiftDate(s.date, sum.wakeDayOffset);
 }
 
 /** Date proposée pour un nouveau sommeil : la veille si on le note le matin (nuit passée), sinon aujourd'hui. */
@@ -143,16 +147,79 @@ export function autoSleepDate(bedTime: string | null | undefined, now: Date = ne
   return proposed;
 }
 
-/** Libellé court d'un sommeil : « Nuit du 26 au 27 nov. » ou « Sieste du 27 nov. ». */
-export function sleepTitle(s: Pick<Sleep, 'date' | 'bedTime' | 'asleepTime' | 'wakeTime' | 'upTime' | 'interruptions'>): string {
+type SleepTimes = Pick<Sleep, 'date' | 'bedTime' | 'asleepTime' | 'wakeTime' | 'upTime' | 'interruptions'>;
+
+/** Heure qui place un sommeil dans le temps : le coucher, sinon l'endormissement, sinon le réveil (minutes). */
+function anchorOf(s: SleepTimes): number | null {
   const sum = summarizeSleep(s);
-  const fmt = (d: string, withMonth: boolean) => {
-    const [y, m, day] = d.split('-').map(Number);
-    return new Date(y, m - 1, day, 12).toLocaleDateString('fr-FR', withMonth ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
-  };
-  if (sum.isNap) return `Sieste du ${fmt(s.date, true)}`;
+  return sum.bed ?? sum.asleep ?? sum.wake;
+}
+
+/**
+ * Nuit d'un sommeil = sa ligne dans le tracker (de midi à midi) : le jour du coucher, ou la veille si on s'est
+ * couché avant midi (« nuit du samedi au dimanche » pour un coucher le dimanche à 1 h 54).
+ */
+export function nightOf(s: SleepTimes): string {
+  const a = anchorOf(s);
+  return a !== null && a < 720 ? shiftDate(s.date, -1) : s.date;
+}
+
+/** Date du coucher à enregistrer pour qu'un sommeil reste dans cette nuit (coucher avant midi → lendemain). */
+export function dateForNight(night: string, s: Omit<SleepTimes, 'date'>): string {
+  const a = anchorOf({ ...s, date: night });
+  return a !== null && a < 720 ? shiftDate(night, 1) : night;
+}
+
+/**
+ * Nuit proposée quand on note un sommeil (sans avoir choisi le jour) : la plus récente où cette heure de coucher
+ * est déjà passée, en sautant les nuits déjà notées (on rattrape une nuit oubliée).
+ */
+export function guessNight(
+  s: Omit<SleepTimes, 'date'>,
+  sleeps: (SleepTimes & { id: string; deleted?: boolean })[],
+  selfId: string,
+  now: Date = new Date(),
+): string {
+  const a = anchorOf({ ...s, date: '2000-01-01' });
+  if (a === null) return defaultSleepDate(now);
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const day = a <= now.getHours() * 60 + now.getMinutes() ? today : shiftDate(today, -1);
+  let night = a < 720 ? shiftDate(day, -1) : day;
+  const nap = a >= 11 * 60 && a < 19 * 60;
+  if (nap) return night;
+  const taken = new Set(sleeps.filter((x) => !x.deleted && x.id !== selfId && !summarizeSleep(x).isNap).map(nightOf));
+  for (let i = 0; i < 14 && taken.has(night); i++) night = shiftDate(night, -1);
+  return night;
+}
+
+const shortDay = (d: string, withMonth: boolean, weekday = false) => {
+  const [y, m, day] = d.split('-').map(Number);
+  const t = new Date(y, m - 1, day, 12).toLocaleDateString('fr-FR', {
+    ...(weekday ? { weekday: 'short' as const } : {}),
+    day: 'numeric',
+    ...(withMonth ? { month: 'short' as const } : {}),
+  });
+  return t.replace(/\.(?= )/g, '');
+};
+
+/** Libellé court d'un sommeil : « Nuit du 26 au 27 nov. » ou « Sieste du 27 nov. ». */
+export function sleepTitle(s: SleepTimes, weekday = false): string {
+  const sum = summarizeSleep(s);
+  if (sum.isNap) return `Sieste du ${shortDay(s.date, true, weekday)}`;
+  const night = nightOf(s);
   const end = sleepEndDate(s);
-  return end === s.date ? `Nuit du ${fmt(s.date, true)}` : `Nuit du ${fmt(s.date, false)} au ${fmt(end, true)}`;
+  if (end <= night) return `Nuit du ${shortDay(night, true, weekday)}`;
+  return night.slice(0, 7) === end.slice(0, 7)
+    ? `Nuit du ${shortDay(night, false, weekday)} au ${shortDay(end, true, weekday)}`
+    : `Nuit du ${shortDay(night, true, weekday)} au ${shortDay(end, true, weekday)}`;
+}
+
+/** Libellé d'une nuit choisie (formulaire du sommeil, avant que les heures soient notées). */
+export function nightLabel(night: string): string {
+  const end = shiftDate(night, 1);
+  return night.slice(0, 7) === end.slice(0, 7)
+    ? `Nuit du ${shortDay(night, false, true)} au ${shortDay(end, true, true)}`
+    : `Nuit du ${shortDay(night, true, true)} au ${shortDay(end, true, true)}`;
 }
 
 /** Sommeils qui peuvent contenir un rêve noté à cette date (fin du sommeil ce jour-là, ou coucher ce jour-là). */
@@ -160,7 +227,20 @@ export function candidateSleepsFor<T extends Pick<Sleep, 'date' | 'bedTime' | 'a
   sleeps: T[],
   dreamDate: string,
 ): T[] {
-  return sleeps.filter((s) => sleepEndDate(s) === dreamDate || s.date === dreamDate);
+  return sleeps.filter((s) => sleepEndDate(s) === dreamDate || s.date === dreamDate || nightOf(s) === dreamDate);
+}
+
+/**
+ * Rêves qu'on peut proposer de lier à un sommeil : pas encore liés (ou liés à un sommeil disparu), notés le jour
+ * où ce sommeil finit ou le jour du coucher.
+ */
+export function candidateDreamsFor<D extends { id: string; dreamDate: string; sleepId?: string | null; deleted?: boolean }>(
+  s: SleepTimes,
+  dreams: D[],
+  sleepExists: (id: string) => boolean,
+): D[] {
+  const days = new Set([sleepEndDate(s), s.date]);
+  return dreams.filter((d) => !d.deleted && (!d.sleepId || !sleepExists(d.sleepId)) && days.has(d.dreamDate));
 }
 
 /** Sommeil à lier automatiquement à un nouveau rêve : la seule nuit (hors sieste) qui finit ce jour-là. */
