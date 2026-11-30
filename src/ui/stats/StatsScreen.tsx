@@ -52,7 +52,7 @@ import { linkNights, nightsIn } from '../../stats/crossStats';
 import { CROSS_MODULES, CrossCtx, CrossKpis, type CrossCtxT } from './CrossModules';
 import { EntityTab } from './EntityStats';
 import { PlacesAllPage } from './PlaceModules';
-import { PlaceSheetPage } from './PlaceSheetModules';
+import { PlacePanel, PLACE_PANEL_BG } from '../place/PlacePanel';
 import { PeopleAllPage } from './PersonModules';
 import { PersonSheetPage } from './PersonSheetModules';
 import type { EntityKind } from '../../stats/entityStats';
@@ -72,7 +72,15 @@ const PERIODS: { value: PeriodKind; label: string }[] = [
   { value: 'all', label: 'Tout' },
 ];
 
-export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpenDream: (id: string) => void; onOpenSleep: (id: string) => void }) {
+export function StatsScreen(props: {
+  phone: boolean;
+  bottomInset?: number;
+  onOpenDream: (id: string) => void;
+  onOpenSleep: (id: string) => void;
+  /** Page d'un lieu : « Sur la carte » (la carte, avec ce lieu choisi) et « Rêver ici » (nouveau rêve avec ce lieu). */
+  onShowOnMap?: (placeId: string) => void;
+  onDreamHere?: (placeId: string) => void;
+}) {
   useStoreVersion();
   const today = localDateString();
   const [tab, setTab] = useState<StatsTab>('dreams');
@@ -243,6 +251,7 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                   people={ctx.people}
                   selected={picked[tab as EntityKind]}
                   onSelect={(id) => setPicked((p) => ({ ...p, [tab]: id }))}
+                  ownScroll={(sel) => tab === 'places' && sel !== 'all'}
                   renderPage={(sel, w) =>
                     tab === 'places' && sel === 'all' ? (
                       <PlacesAllPage
@@ -295,24 +304,29 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
                         openDream={props.onOpenDream}
                       />
                     ) : tab === 'places' ? (
-                      <PlaceSheetPage
-                        id={sel}
-                        width={w}
-                        phone={props.phone}
-                        kind={kind}
-                        range={range}
-                        prev={prev}
-                        today={today}
-                        dreams={all}
-                        nights={linked}
-                        places={ctx.places}
-                        people={ctx.people}
-                        homeId={placeHome}
-                        open={(title, ids) => {
-                          if (ids.length) setSheet({ title, ids });
-                        }}
-                        openDream={props.onOpenDream}
-                      />
+                      // La page d'un lieu « façon Google Maps » (la même que sur la carte, sans la carte), en une colonne.
+                      <View style={[{ flex: 1, minHeight: 0, width: '100%', alignSelf: 'center', backgroundColor: PLACE_PANEL_BG, overflow: 'hidden' }, !props.phone && { maxWidth: 620, borderRadius: 18, borderWidth: 1, borderColor: colors.borderSoft }]}>
+                        <PlacePanel
+                          key={sel}
+                          placeId={sel}
+                          context="stats"
+                          layout="column"
+                          phone={props.phone}
+                          period={{ kind, range, prev, today }}
+                          homeId={placeHome}
+                          heroHeight={props.phone ? 210 : 250}
+                          onBack={() => setPicked((p) => ({ ...p, places: props.phone ? null : 'all' }))}
+                          onOpenDream={props.onOpenDream}
+                          onOpenPlace={(id) => setPicked((p) => ({ ...p, places: id }))}
+                          onOpenPerson={(id) => {
+                            setPicked((p) => ({ ...p, people: id }));
+                            setTab('people');
+                          }}
+                          onShowOnMap={props.onShowOnMap}
+                          onDreamHere={props.onDreamHere}
+                          testID="place-sheet"
+                        />
+                      </View>
                     ) : null
                   }
                   bottomInset={props.bottomInset ?? 0}

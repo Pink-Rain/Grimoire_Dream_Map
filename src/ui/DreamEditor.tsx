@@ -69,6 +69,8 @@ export function DreamEditor(props: {
   /** Nouveau rêve créé depuis un sommeil : lié à lui, à sa date. */
   initialSleepId?: string;
   initialDate?: string;
+  /** « Rêver ici » (page d'un lieu) : nouveau rêve avec ces lieux déjà choisis. */
+  initialPlaceIds?: string[];
   onOpenSleep?: (sleepId: string) => void;
   /** « Nouveau sommeil » (choix de la nuit) : le rêve sera lié à ce sommeil dès qu'il est noté. */
   onNewSleep?: (night: string) => void;
@@ -86,6 +88,7 @@ export function DreamEditor(props: {
     const d = emptyDraft(props.dreamId, props.initialKind ?? 'full');
     if (props.initialDate) d.dreamDate = props.initialDate;
     if (props.initialSleepId) d.sleepId = props.initialSleepId;
+    if (props.initialPlaceIds?.length) d.placeIds = [...props.initialPlaceIds];
     return d;
   });
   const exists = useRef(!!existing);
