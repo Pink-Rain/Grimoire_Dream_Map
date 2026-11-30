@@ -135,3 +135,52 @@ describe('réveils pendant la nuit', () => {
     expect(addMinutes('00:02', -5)).toBe('23:57');
   });
 });
+
+import { candidateDreamsFor, dateForNight, guessNight, nightLabel, nightOf } from './sleep';
+describe('nuits qui passent minuit', () => {
+  const sunday = { date: '2026-11-29', bedTime: '01:54', wakeTime: '12:20', upTime: '12:26' };
+  it('un coucher après minuit appartient à la nuit de la veille', () => {
+    expect(nightOf(sunday)).toBe('2026-11-28');
+    expect(sleepTitle(sunday)).toBe('Nuit du 28 au 29 nov.');
+    expect(nightOf({ date: '2026-11-28', bedTime: '23:10', wakeTime: '07:00' })).toBe('2026-11-28');
+  });
+  it('garde la nuit choisie quelle que soit l’heure du coucher', () => {
+    expect(dateForNight('2026-11-28', { bedTime: '01:54' })).toBe('2026-11-29');
+    expect(dateForNight('2026-11-28', { bedTime: '23:10' })).toBe('2026-11-28');
+    expect(dateForNight('2026-11-28', { bedTime: null })).toBe('2026-11-28');
+    expect(dateForNight('2026-11-28', { bedTime: '15:00' })).toBe('2026-11-28');
+  });
+  it('propose la dernière nuit passée, en sautant celles déjà notées', () => {
+    const monday = new Date(2026, 10, 30, 12, 47);
+    expect(guessNight({ bedTime: '01:54' }, [], 'x', monday)).toBe('2026-11-29');
+    const lastNight = { id: 'a', date: '2026-11-30', bedTime: '00:40', wakeTime: '08:00' };
+    expect(guessNight({ bedTime: '01:54' }, [lastNight], 'x', monday)).toBe('2026-11-28');
+    expect(guessNight({ bedTime: '01:54' }, [lastNight], 'a', monday)).toBe('2026-11-29');
+    // Le soir, une heure de coucher pas encore arrivée : c'est la nuit d'hier.
+    expect(guessNight({ bedTime: '23:30' }, [], 'x', new Date(2026, 10, 30, 20, 0))).toBe('2026-11-29');
+    // Sieste : aujourd'hui.
+    expect(guessNight({ bedTime: '14:00' }, [lastNight], 'x', new Date(2026, 10, 30, 16, 0))).toBe('2026-11-30');
+  });
+  it('libellé d’une nuit', () => {
+    expect(nightLabel('2026-11-28')).toBe('Nuit du sam 28 au dim 29 nov.');
+    expect(nightLabel('2026-11-30')).toBe('Nuit du lun 30 nov. au mar 1 déc.');
+  });
+  it('propose les rêves de la nuit qui ne sont pas encore liés', () => {
+    const dreams = [
+      { id: '1', dreamDate: '2026-11-29', sleepId: null },
+      { id: '2', dreamDate: '2026-11-29', sleepId: 'autre' },
+      { id: '3', dreamDate: '2026-11-29', sleepId: 'disparu' },
+      { id: '4', dreamDate: '2026-11-27', sleepId: null },
+    ];
+    expect(candidateDreamsFor(sunday, dreams, (id) => id === 'autre').map((d) => d.id)).toEqual(['1', '3']);
+  });
+});
+
+describe('nuit pas encore finie', () => {
+  it('un coucher le soir sans réveil noté finit le lendemain', () => {
+    const s = { date: '2026-11-29', bedTime: '23:09' };
+    expect(sleepEndDate(s)).toBe('2026-11-30');
+    expect(sleepTitle(s)).toBe('Nuit du 29 au 30 nov.');
+    expect(sleepEndDate({ date: '2026-11-29', bedTime: '14:00' })).toBe('2026-11-29');
+  });
+});

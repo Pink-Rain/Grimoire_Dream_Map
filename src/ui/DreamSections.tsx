@@ -24,7 +24,7 @@ export function PeopleSection(props: { value: string[]; onChange: (ids: string[]
     people.filter((p) => !props.value.includes(p.id)),
     query,
     last,
-  ).slice(0, query ? 10 : 8);
+  ).slice(0, 10);
   const exact = sameName(people, query);
 
   function add(id: string) {
@@ -65,10 +65,11 @@ export function PeopleSection(props: { value: string[]; onChange: (ids: string[]
           testID="person-input"
         />
       </View>
-      {suggestions.length > 0 && (
+      {/* Propositions seulement pendant la frappe (demande de la personne : la liste prenait trop de place). */}
+      {query.length > 0 && suggestions.length > 0 && (
         <View style={{ gap: 6 }}>
           <Txt faint size={14}>
-            {query ? 'Déjà dans tes personnes :' : 'Dernières rêvées :'}
+            Déjà dans tes personnes :
           </Txt>
           <View style={styles.wrap}>
             {suggestions.map((p) => (
@@ -169,7 +170,7 @@ export function PlacesSection(props: { value: string[]; onChange: (ids: string[]
     query,
     last,
     (p) => p.address,
-  ).slice(0, query ? 8 : 6);
+  ).slice(0, 8);
   const add = (id: string) => {
     if (!props.value.includes(id)) props.onChange([...props.value, id]);
     setQ('');
@@ -199,10 +200,11 @@ export function PlacesSection(props: { value: string[]; onChange: (ids: string[]
           testID="reuse-place"
         />
       </View>
-      {found.length > 0 && (
+      {/* Propositions seulement pendant la frappe (demande de la personne : la liste prenait trop de place). */}
+      {query.length > 0 && found.length > 0 && (
         <View style={{ gap: 4 }}>
           <Txt faint size={14}>
-            {query ? 'Déjà dans tes lieux :' : 'Derniers lieux rêvés :'}
+            Déjà dans tes lieux :
           </Txt>
           {found.map((p) => (
             <FoundPlace key={p.id} place={p} onPress={() => add(p.id)} />
@@ -214,16 +216,18 @@ export function PlacesSection(props: { value: string[]; onChange: (ids: string[]
           Aucun de tes lieux ne s’appelle comme ça.
         </Txt>
       )}
-      <View style={{ gap: 6 }}>
-        <Txt faint size={14}>
-          {query ? `Nouveau lieu « ${query} » :` : 'Nouveau lieu :'}
-        </Txt>
-        <View style={styles.wrap}>
-          <Button small image="lieu-reel" label="Lieu réel" onPress={() => setEditor({ id: null, mode: 'real', name: query })} testID="add-real-place" />
-          <Button small image="imaginaire" label="Lieu imaginaire" onPress={() => setEditor({ id: null, mode: 'dream', name: query })} testID="add-dream-place" />
-          <Button small image="vehicule" label="Véhicule" onPress={() => setEditor({ id: null, mode: 'vehicle', name: query })} testID="add-vehicle" />
+      {query.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Txt faint size={14}>
+            Nouveau lieu « {query} » :
+          </Txt>
+          <View style={styles.wrap}>
+            <Button small image="lieu-reel" label="Lieu réel" onPress={() => setEditor({ id: null, mode: 'real', name: query })} testID="add-real-place" />
+            <Button small image="imaginaire" label="Lieu imaginaire" onPress={() => setEditor({ id: null, mode: 'dream', name: query })} testID="add-dream-place" />
+            <Button small image="vehicule" label="Véhicule" onPress={() => setEditor({ id: null, mode: 'vehicle', name: query })} testID="add-vehicle" />
+          </View>
         </View>
-      </View>
+      )}
       <PlaceEditor
         visible={!!editor}
         placeId={editor?.id}

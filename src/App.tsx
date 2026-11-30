@@ -35,7 +35,7 @@ type Tab = 'map' | 'journal' | 'sleep' | 'stats';
 /** Une entrée s'ouvre en page de lecture (« read ») ; « Modifier » ou un nouvel ajout ouvre le formulaire (« edit »). */
 type Overlay =
   | { kind: 'dream'; id: string; mode: 'read' | 'edit'; initialKind?: 'quick' | 'full'; initialSleepId?: string; initialDate?: string; autoRecord?: boolean }
-  | { kind: 'sleep'; id: string; mode: 'read' | 'edit'; initialDate?: string }
+  | { kind: 'sleep'; id: string; mode: 'read' | 'edit'; initialDate?: string; linkDreamId?: string }
   | { kind: 'settings' }
   | null;
 
@@ -132,7 +132,7 @@ function Main() {
   const newDream = (initialKind: 'quick' | 'full', sleepId?: string, date?: string) =>
     setOverlay({ kind: 'dream', id: appStore.newId(), mode: 'edit', initialKind, initialSleepId: sleepId, initialDate: date });
   const openSleep = (id: string) => setOverlay({ kind: 'sleep', id, mode: 'read' });
-  const newSleep = (date?: string) => setOverlay({ kind: 'sleep', id: appStore.newId(), mode: 'edit', initialDate: date });
+  const newSleep = (date?: string, linkDreamId?: string) => setOverlay({ kind: 'sleep', id: appStore.newId(), mode: 'edit', initialDate: date, linkDreamId });
   const editEntry = () => setOverlay((o) => (o && o.kind !== 'settings' ? { ...o, mode: 'edit' } : o));
   /** « Enregistrer » : retour à la page de lecture (ou fermeture si rien n'a été noté). */
   const doneEditing = () =>
@@ -201,6 +201,7 @@ function Main() {
           onNext={turn(1)}
           onShowOnMap={showOnMap}
           onOpenSleep={openSleep}
+          onNewSleep={(date) => newSleep(date, overlay.id)}
           onDeleted={close}
           bottomInset={insets.bottom}
         />
@@ -216,6 +217,8 @@ function Main() {
           onDone={doneEditing}
           onShowOnMap={showOnMap}
           onOpenSleep={openSleep}
+          onNewSleep={(date) => newSleep(date, overlay.id)}
+          phone={phone}
           bottomInset={insets.bottom}
         />
       )
@@ -230,7 +233,7 @@ function Main() {
           onPrev={turn(-1)}
           onNext={turn(1)}
           onOpenDream={openDream}
-          onNewDream={(sleepId, date) => newDream('full', sleepId, date)}
+          onNewDream={(sleepId, date, kind) => newDream(kind, sleepId, date)}
           onDeleted={close}
           bottomInset={insets.bottom}
         />
@@ -239,10 +242,12 @@ function Main() {
           key={overlay.id}
           sleepId={overlay.id}
           initialDate={overlay.initialDate}
+          linkDreamId={overlay.linkDreamId}
+          phone={phone}
           onDeleted={close}
           onDone={doneEditing}
           onOpenDream={openDream}
-          onNewDream={(sleepId, date) => newDream('full', sleepId, date)}
+          onNewDream={(sleepId, date, kind) => newDream(kind, sleepId, date)}
           bottomInset={insets.bottom}
         />
       )

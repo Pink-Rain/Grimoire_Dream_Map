@@ -3,7 +3,7 @@
  * (rêves, notes rapides, nuits), groupées par jour.
  */
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { appStore, useStoreVersion } from '../data/appStore';
 import { formatDuration, sleepTitle, summarizeSleep, trackerSegments } from '../data/sleep';
 import { localDateString } from '../data/records';
@@ -23,7 +23,7 @@ const FILTERS: { value: JournalFilter; label: string; short?: string; image: App
   { value: 'all', label: 'Tout', image: 'filtre-tout', imageOn: 'filtre-tout-encre' },
   { value: 'dreams', label: 'Rêves', image: 'lune-crepuscule' },
   { value: 'quick', label: 'Notes rapides', short: 'Notes', image: 'lune-contour' },
-  { value: 'sleeps', label: 'Sommeils', image: 'sommeil', imageOn: 'sommeil-encre' },
+  { value: 'sleeps', label: 'Sommeils', short: 'Sommeil', image: 'sommeil', imageOn: 'sommeil-encre' },
   { value: 'lucid', label: 'Lucides', image: 'filtre-lucides', imageOn: 'filtre-lucides-encre' },
 ];
 
@@ -68,14 +68,39 @@ export function Journal(props: {
   }
   const today = () => pickDay(localDateString());
 
-  const calendar = props.phone && !expanded ? (
-    <WeekStrip day={picked ?? localDateString()} selected={selectedDay} marks={marks} onPick={pickDay} onExpand={() => setExpanded(true)} onToday={today} />
+  // Téléphone et PC : la bande de la semaine, et le mois entier seulement si on le déplie (sur PC, le mois prenait
+  // trop de hauteur — demande de la personne).
+  const calendar = !expanded ? (
+    <WeekStrip day={picked ?? localDateString()} selected={selectedDay} marks={marks} onPick={pickDay} onExpand={() => (setMonth(monthOf(picked ?? localDateString())), setExpanded(true))} onToday={today} card={!props.phone} />
   ) : (
-    <MonthCalendar month={month} selected={selectedDay} marks={marks} onPick={pickDay} onMonth={setMonth} onToday={today} onCollapse={props.phone ? () => setExpanded(false) : undefined} />
+    <MonthCalendar month={month} selected={selectedDay} marks={marks} onPick={pickDay} onMonth={setMonth} onToday={today} onCollapse={() => setExpanded(false)} />
   );
 
-  const filters = (
-    <ScrollView horizontal={props.phone} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.filters, !props.phone && { flexWrap: 'wrap' }]} style={{ flexGrow: 0 }}>
+  // Téléphone : les 5 filtres tiennent sur une ligne (dessin au-dessus du nom), sans défilement de côté.
+  const filters = props.phone ? (
+    <View style={styles.filtersPhone}>
+      {FILTERS.map((f) => {
+        const on = f.value === filter;
+        return (
+          <Pressable
+            key={f.value}
+            onPress={() => setJournalFilter(f.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={f.label}
+            testID={`filter-${f.value}`}
+            style={[styles.filterPhone, on && styles.filterOn]}
+          >
+            <AppIcon name={on && f.imageOn ? f.imageOn : f.image} size={20} />
+            <Txt size={13} numberOfLines={1} weight={on ? 'semi' : undefined} style={on ? { color: colors.accentText } : undefined}>
+              {f.short ?? f.label}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  ) : (
+    <View style={[styles.filters, { flexWrap: 'wrap' }]}>
       {FILTERS.map((f) => {
         const on = f.value === filter;
         return (
@@ -89,12 +114,12 @@ export function Journal(props: {
           >
             <AppIcon name={on && f.imageOn ? f.imageOn : f.image} size={20} />
             <Txt size={15} weight={on ? 'semi' : undefined} style={on ? { color: colors.accentText } : undefined}>
-              {props.phone && f.short ? f.short : f.label}
+              {f.label}
             </Txt>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 
   return (
@@ -240,6 +265,8 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   searchField: { flex: 1, borderWidth: 0, backgroundColor: 'transparent' },
   filters: { flexDirection: 'row', gap: 6 },
+  filtersPhone: { flexDirection: 'row', gap: 4 },
+  filterPhone: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1, paddingVertical: 5, paddingHorizontal: 2, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingLeft: 8, paddingRight: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   filterOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   list: { paddingHorizontal: 12, gap: 8 },

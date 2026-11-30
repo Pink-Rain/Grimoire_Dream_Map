@@ -12,7 +12,8 @@ import { confirmAsync } from '../platform/dialogs';
 import { removeMedia } from '../platform/media';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Button, Txt, type PressState } from './components';
-import { formatLongDate } from './dates';
+import { addDays, formatLongDate } from './dates';
+import { DreamSleep } from './links';
 import { DetailSheet } from './DetailSheet';
 import { DREAM_FIELD_TITLES, DREAM_FIELDS, DreamFieldEditor, isDreamFieldEmpty, type DreamEditable, type DreamField } from './dreamFields';
 import { MediaSection } from './MediaSection';
@@ -31,6 +32,7 @@ export function DreamPage(props: {
   onNext?: () => void;
   onShowOnMap?: (placeId: string) => void;
   onOpenSleep?: (sleepId: string) => void;
+  onNewSleep?: (night: string) => void;
   onDeleted: () => void;
   bottomInset: number;
 }) {
@@ -75,6 +77,9 @@ export function DreamPage(props: {
           </Pressable>
         )}
       </View>
+      {!sleep && !quick && (
+        <DreamSleep sleepId={null} dreamDate={d.dreamDate} phone={props.phone} onChange={(sleepId) => commit({ sleepId })} onNewSleep={() => props.onNewSleep?.(addDays(d.dreamDate, -1))} />
+      )}
       <InlineText value={d.title} placeholder="Sans titre — toucher pour écrire" onSave={(title) => commit({ title })} style={[styles.title, props.phone && { fontSize: 30 }]} testID="page-title" />
       <Ornament />
     </View>

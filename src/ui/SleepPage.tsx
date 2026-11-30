@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { appStore, useStoreVersion } from '../data/appStore';
-import { formatDuration, sleepEndDate, sleepTitle, summarizeSleep, trackerSegments } from '../data/sleep';
+import { dateForNight, formatDuration, nightOf, sleepEndDate, sleepTitle, summarizeSleep, trackerSegments } from '../data/sleep';
 import { confirmAsync } from '../platform/dialogs';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { Button, Txt, type PressState } from './components';
@@ -13,6 +13,7 @@ import { formatLongDate } from './dates';
 import { DetailSheet } from './DetailSheet';
 import { AddDetailButton, Book, Ornament, PageToolbar, SectionLabel, TagLine, Tile } from './reading';
 import { SleepRibbonRow } from './SleepRibbon';
+import { SleepDreams } from './links';
 import { isSleepFieldEmpty, SLEEP_FIELD_TITLES, SLEEP_FIELDS, SleepFieldEditor, type SleepEditable, type SleepField } from './sleepFields';
 import { colors, fonts, MOOD_GRID, moodImageFor, SLEEP_QUALITY, WAKE_ENERGY } from './theme';
 import { TimePicker } from './TimePicker';
@@ -34,7 +35,7 @@ export function SleepPage(props: {
   onPrev?: () => void;
   onNext?: () => void;
   onOpenDream?: (id: string) => void;
-  onNewDream?: (sleepId: string, date: string) => void;
+  onNewDream?: (sleepId: string, date: string, kind: 'quick' | 'full') => void;
   onDeleted: () => void;
   bottomInset: number;
 }) {
@@ -50,7 +51,6 @@ export function SleepPage(props: {
   const a = segs.length ? Math.min(...segs.map((g) => g.start)) : 0;
   const b = segs.length ? Math.max(...segs.map((g) => g.end)) : 1440;
   const pad = Math.max(10, (b - a) * 0.03);
-  const dreams = appStore.list('dreams').filter((d) => d.sleepId === props.sleepId);
   const missing = SLEEP_FIELDS.filter((f) => isSleepFieldEmpty(f, s));
   const quality = SLEEP_QUALITY.find((q) => q.value === s.quality);
   const energy = WAKE_ENERGY.find((q) => q.value === s.energy);
@@ -95,15 +95,13 @@ export function SleepPage(props: {
             accessibilityRole="button"
             accessibilityLabel={`${h.label} : ${hm(s[h.key])}`}
             testID={`page-${h.key}`}
+            {...({ title: h.label } as object)}
             style={({ hovered }: PressState) => [styles.hour, hovered && { backgroundColor: colors.surfaceHover }]}
           >
-            <AppIcon name={h.image} size={32} />
-            <View>
-              <Txt faint size={13}>
-                {h.label}
-              </Txt>
-              <Text style={styles.hourValue}>{hm(s[h.key])}</Text>
-            </View>
+            <AppIcon name={h.image} size={props.phone ? 30 : 34} />
+            <Text style={[styles.hourValue, props.phone && { fontSize: 18 }]} numberOfLines={1}>
+              {hm(s[h.key])}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -141,22 +139,7 @@ export function SleepPage(props: {
       )}
       <View style={{ gap: 8 }}>
         <SectionLabel>Rêves de cette nuit</SectionLabel>
-        {dreams.map((d) => (
-          <Pressable
-            key={d.id}
-            onPress={() => props.onOpenDream?.(d.id)}
-            accessibilityRole="button"
-            style={({ hovered }: PressState) => [styles.dream, hovered && { backgroundColor: colors.surfaceHover }]}
-            testID="sleep-dream"
-          >
-            <AppIcon name={d.kind === 'quick' ? 'lune-contour' : 'lune-crepuscule'} size={28} />
-            <Text style={styles.dreamTitle} numberOfLines={1}>
-              {d.title.trim() || 'Sans titre'}
-            </Text>
-            <AppIcon name="voir-plus" size={16} />
-          </Pressable>
-        ))}
-        <Button small label="Ajouter un rêve de cette nuit" image="nouveau-reve-b" onPress={() => props.onNewDream?.(s.id, sleepEndDate(s))} testID="sleep-new-dream" />
+        <SleepDreams sleep={s} phone={props.phone} onOpenDream={props.onOpenDream} onNewDream={(kind) => props.onNewDream?.(s.id, sleepEndDate(s), kind)} />
       </View>
       {missing.length > 0 && <AddDetailButton onPress={() => setSheet('add')} />}
     </>
@@ -189,7 +172,12 @@ export function SleepPage(props: {
         title={HOURS.find((h) => h.key === clock)?.label ?? ''}
         value={clock ? s[clock] ?? null : null}
         onClose={() => setClock(null)}
-        onChange={(v) => clock && commit({ [clock]: v })}
+        onChange={(v) => {
+          if (!clock) return;
+          // Le sommeil reste dans sa nuit, même si l'heure passe de l'autre côté de minuit.
+          const next = { ...s, [clock]: v };
+          commit({ [clock]: v, date: dateForNight(nightOf(s), next) });
+        }}
       />
     </View>
   );
@@ -210,8 +198,9 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   title: { color: colors.text, fontFamily: fonts.display, fontSize: 38, lineHeight: 44 },
   ribbonLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  hours: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  hour: { flexGrow: 1, flexBasis: 160, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, backgroundColor: colors.surface },
+  // Les 4 heures sur une seule ligne : le dessin et l'heure (demande de la personne).
+  hours: { flexDirection: 'row', gap: 8 },
+  hour: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 2, borderRadius: 12, backgroundColor: colors.surface },
   hourValue: { color: colors.text, fontFamily: fonts.display, fontSize: 22 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
   statValue: { color: colors.text, fontFamily: fonts.display, fontSize: 22 },

@@ -170,39 +170,56 @@ export function StatsScreen(props: { phone: boolean; bottomInset?: number; onOpe
     return Math.min(width - (props.phone ? 12 : 24) * 2, isEnt ? 1600 : 1280);
   }
 
-  const bar = (
+  const tabsRow = (
+    <View style={[styles.row, props.phone ? styles.tabsPhone : { flexShrink: 1, maxWidth: '100%' }]}>
+      {TABS.map((t) => (
+        <Pressable key={t.value} onPress={() => setTab(t.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.value }} testID={`stats-tab-${t.value}`} style={({ hovered }: PressState) => [styles.tab, props.phone && styles.tabPhone, tab === t.value && styles.tabOn, tab !== t.value && hovered && { backgroundColor: colors.surfaceHover }]}>
+          <SteadyText label={t.label} style={props.phone ? { ...styles.tabText, fontSize: 14 } : styles.tabText} on={tab === t.value} onStyle={{ color: colors.accentText, fontFamily: fonts.bodySemi }} />
+        </Pressable>
+      ))}
+    </View>
+  );
+  const periods = (
+    <View style={styles.seg}>
+      {PERIODS.map((p) => (
+        <Pressable key={p.value} onPress={() => setKind(p.value)} accessibilityRole="button" accessibilityState={{ selected: kind === p.value }} testID={`stats-period-${p.value}`} style={[styles.segItem, kind === p.value && styles.segOn]}>
+          <SteadyText label={p.label} style={styles.segText} on={kind === p.value} onStyle={{ color: colors.text, fontFamily: fonts.bodySemi }} />
+        </Pressable>
+      ))}
+    </View>
+  );
+  const periodNav = (
+    <View style={[styles.row, props.phone && { flexWrap: 'nowrap' }]}>
+      {/* Flèches remplacées par une place vide sur « Tout », et nom de la période à largeur fixe (PC) :
+          la barre reste au pixel près à la même place sur toutes les pages (demande de la personne). */}
+      {kind !== 'all' ? <IconButton image="chevron-gauche" size={14} label="Période précédente" onPress={() => setAnchor(shiftAnchor(kind, range.start, -1))} testID="stats-prev" /> : <View style={styles.arrowSlot} />}
+      <Title size={19} numberOfLines={1} style={[{ minWidth: 150, textAlign: 'center' }, !props.phone && { width: 240 }, props.phone && { flexShrink: 1 }]} testID="stats-period-label">
+        {periodLabel(kind, range)}
+      </Title>
+      {kind !== 'all' ? <IconButton image="chevron-droit" size={14} label="Période suivante" onPress={() => setAnchor(shiftAnchor(kind, range.start, 1))} testID="stats-next" /> : <View style={styles.arrowSlot} />}
+    </View>
+  );
+  const phrasesToggle = (
+    <Pressable onPress={() => setPhrases(!phrases)} accessibilityRole="switch" accessibilityState={{ checked: phrases }} testID="stats-phrases" style={[styles.toggle, phrases && styles.toggleOn, props.phone && { paddingVertical: 5 }]}>
+      <Text style={[styles.segText, phrases && { color: '#e8c48f' }]}>{phrases ? '✦ Phrases résumé : oui' : 'Phrases résumé : non'}</Text>
+    </Pressable>
+  );
+  // Téléphone : les onglets sur une seule ligne, puis la période, son nom et les phrases, centrés en dessous
+  // (demande de la personne).
+  const bar = props.phone ? (
+    <View style={styles.barPhone}>
+      {tabsRow}
+      {periods}
+      {periodNav}
+      {phrasesToggle}
+    </View>
+  ) : (
     <View style={styles.bar}>
-      <View style={[styles.row, { flexShrink: 1, maxWidth: '100%' }]}>
-        {TABS.map((t) => (
-          <Pressable key={t.value} onPress={() => setTab(t.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.value }} testID={`stats-tab-${t.value}`} style={({ hovered }: PressState) => [styles.tab, tab === t.value && styles.tabOn, tab !== t.value && hovered && { backgroundColor: colors.surfaceHover }]}>
-            <SteadyText label={t.label} style={styles.tabText} on={tab === t.value} onStyle={{ color: colors.accentText, fontFamily: fonts.bodySemi }} />
-          </Pressable>
-        ))}
-      </View>
-      {
-        <>
-          <View style={{ flex: 1 }} />
-          <View style={styles.seg}>
-            {PERIODS.map((p) => (
-              <Pressable key={p.value} onPress={() => setKind(p.value)} accessibilityRole="button" accessibilityState={{ selected: kind === p.value }} testID={`stats-period-${p.value}`} style={[styles.segItem, kind === p.value && styles.segOn]}>
-                <SteadyText label={p.label} style={styles.segText} on={kind === p.value} onStyle={{ color: colors.text, fontFamily: fonts.bodySemi }} />
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.row}>
-            {/* Flèches remplacées par une place vide sur « Tout », et nom de la période à largeur fixe (PC) :
-                la barre reste au pixel près à la même place sur toutes les pages (demande de la personne). */}
-            {kind !== 'all' ? <IconButton image="chevron-gauche" size={14} label="Période précédente" onPress={() => setAnchor(shiftAnchor(kind, range.start, -1))} testID="stats-prev" /> : <View style={styles.arrowSlot} />}
-            <Title size={19} numberOfLines={1} style={[{ minWidth: 150, textAlign: 'center' }, !props.phone && { width: 240 }]} testID="stats-period-label">
-              {periodLabel(kind, range)}
-            </Title>
-            {kind !== 'all' ? <IconButton image="chevron-droit" size={14} label="Période suivante" onPress={() => setAnchor(shiftAnchor(kind, range.start, 1))} testID="stats-next" /> : <View style={styles.arrowSlot} />}
-          </View>
-          <Pressable onPress={() => setPhrases(!phrases)} accessibilityRole="switch" accessibilityState={{ checked: phrases }} testID="stats-phrases" style={[styles.toggle, phrases && styles.toggleOn]}>
-            <Text style={[styles.segText, phrases && { color: '#e8c48f' }]}>{phrases ? '✦ Phrases résumé : oui' : 'Phrases résumé : non'}</Text>
-          </Pressable>
-        </>
-      }
+      {tabsRow}
+      <View style={{ flex: 1 }} />
+      {periods}
+      {periodNav}
+      {phrasesToggle}
     </View>
   );
 
@@ -548,6 +565,9 @@ const clockText = (m: number) => {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  barPhone: { alignItems: 'center', gap: 8 },
+  tabsPhone: { flexWrap: 'nowrap', gap: 4, alignSelf: 'stretch', justifyContent: 'center' },
+  tabPhone: { flexShrink: 1, paddingHorizontal: 9, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   tab: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   tabOn: { backgroundColor: colors.accent, borderColor: colors.accent },

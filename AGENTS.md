@@ -67,7 +67,8 @@ Code : `src/data/types.ts`, `src/data/records.ts`, `src/data/store.ts`.
   `relation` {dir, placeId}, `layer`, `route` {fromId, toId}). Les anciens rêves passent par `normalizeDream`.
 - v3 : `dreams` + `weather` (ids WEATHERS), `clarity` (1-5|null), `atmosphere` (1-5|null), `timeOfDay` (ids),
   `dreamTypes` (ids), `emotions` (ids) — listes dans src/ui/theme.ts ; les mots libres sont stockés tels quels.
-  Nouvelle collection `sleeps` (sommeil, **indépendante des rêves**) : `date` (jour du coucher), `bedTime`,
+  Nouvelle collection `sleeps` (sommeil, **indépendante des rêves**) : `date` (jour du coucher, au sens du calendrier :
+  un coucher à 1 h 54 le dimanche = dimanche ; voir « Nuits » plus bas), `bedTime`,
   `asleepTime`, `wakeTime`, `upTime` (« HH:MM »), `interruptions` [{id, from, to}]. Calculs dans
   src/data/sleep.ts (passage de minuit, siestes 11 h-19 h, rangement au jour du réveil).
   **Ne jamais changer les `id` des listes** (WEATHERS, EMOTIONS…) : ce sont eux qui sont enregistrés.
@@ -240,7 +241,7 @@ site/                     page de présentation (GitHub Pages) + politique de co
   (`hideMarker` / `showMarker`, classes `leaving` / `entering`) ; continents : deux toiles en fondu enchaîné
   (`sheets`, `reveal`), redessinées 70 ms après le dernier mouvement.
 - **Pinceau** (v0.13.0, icône dessinée `pinceau` de la personne, au-dessus de + / − dans `#controls`) : ouvre
-  `#paintbar` vers la gauche (Terre, Eau, Gomme, taille 6-70 px, Annuler, Terminé ; outil et taille retenus dans
+  `#paintbar` vers la gauche, sur deux rangées (v0.16.0) : Terre, Eau, Gomme / taille 6-70 px, Annuler, Terminé (outil et taille retenus dans
   localStorage). En mode pinceau la carte ne glisse plus (zoom molette / deux doigts possible), les lieux ne
   réagissent plus ; trait en aperçu puis message `stroke` → l'app enregistre (collection `strokes`) ; « Annuler »
   = message `strokeUndo` → suppression du dernier coup. Moteur : `applyStrokes` (continents.js), **ce qu'on peint
@@ -388,8 +389,10 @@ site/                     page de présentation (GitHub Pages) + politique de co
 
 ## Journal et pages de lecture (v0.9.0, maquette validée par la personne)
 
-- Journal (`src/ui/Journal.tsx`) : recherche, calendrier (`Calendar.tsx` : mois sur PC, semaine dépliable sur
-  téléphone, marques `marque-reve` / `marque-sommeil`, bouton `aujourdhui`), filtres Tout · Rêves · Notes rapides ·
+- Journal (`src/ui/Journal.tsx`) : recherche, calendrier (`Calendar.tsx` : **semaine dépliable en mois sur PC et
+  téléphone** (v0.16.0 : le mois prenait trop de hauteur sur PC) ; toucher le nom du mois = choix rapide année ‹ › +
+  12 mois (`MonthPicker`) ; marques `marque-reve` / `marque-sommeil`, bouton `aujourdhui`), filtres (téléphone : 5
+  colonnes, dessin au-dessus du nom), filtres Tout · Rêves · Notes rapides ·
   Sommeils · Lucides, liste groupée par jour (une nuit est rangée au jour du réveil). Le journal montre TOUT
   (rêves, notes rapides, nuits). Filtre et recherche partagés : `journalState.ts` (sert aussi aux flèches).
 - PC : 2 zones (gauche 380 px : recherche + calendrier + filtres + liste ; droite : la page, qui remplit la place
@@ -404,9 +407,27 @@ site/                     page de présentation (GitHub Pages) + politique de co
 - Toucher un détail ouvre seulement son sélecteur (`DetailSheet` : volet du bas sur téléphone, carte au centre sur
   PC) ; les sélecteurs sont partagés avec le formulaire (`dreamFields.tsx`, `sleepFields.tsx`). Titre et récit :
   modifiables sur place (`InlineText`). Détails vides : invisibles, « + Ajouter un détail ».
-- Page d'un sommeil : ruban en grand (`SleepRibbonRow` avec `range`), 4 heures à toucher (horloge), durées, ressenti,
+- Page d'un sommeil : ruban en grand (`SleepRibbonRow` avec `range`), 4 heures à toucher (horloge ; v0.16.0 : sur une
+  seule ligne, dessin + heure, demande de la personne), durées, ressenti,
   humeur au réveil, veille et lieu, rêves de cette nuit.
 - Pages précédente / suivante : dans l'ordre du temps (`neighbour`), en suivant le filtre du journal.
+
+## Nuits et liens rêve ↔ sommeil (v0.16.0, demandes de la personne)
+
+- **On raisonne en NUITS dans l'interface** (validé par la personne) : la nuit d'un sommeil = sa ligne du tracker =
+  `nightOf` (jour du coucher, ou la veille si le coucher est avant midi). Le format ne change pas (`date` = vrai jour
+  du coucher). Formulaire du sommeil : « Nuit du sam. 28 au dim. 29 nov. » (`nightLabel`), flèches = nuit ± 1 ;
+  quelles que soient les heures, le sommeil reste dans la nuit affichée (`dateForNight`, aussi dans la petite
+  horloge de la page de lecture). `initialDate` d'un nouveau sommeil = une NUIT (ligne du tracker touchée, veille du
+  rêve). Sans nuit choisie : `guessNight` = la plus récente déjà passée à cette heure-là, en sautant les nuits déjà
+  notées (rattraper un oubli) ; sieste = son jour. Titres : toujours « Nuit du 28 au 29 nov. » (`sleepTitle`).
+  Nuit commencée le soir sans réveil noté (widget) : finit le lendemain (`sleepEndDate`).
+  Bug corrigé : toucher la ligne du samedi puis taper 1 h 54 rangeait la nuit sur le vendredi (cachée sous l'autre).
+- Liens (src/ui/links.tsx) : `SleepDreams` (page + formulaire d'un sommeil) = rêves liés, rêves de cette nuit pas
+  encore liés proposés d'office (`candidateDreamsFor`), « Lier un rêve » → recherche + « Nouveau rêve » / « Note
+  rapide ». `DreamSleep` (formulaire d'un rêve complet, page d'un rêve complet sans nuit) = nuits possibles
+  (`candidateSleepsFor`) + « Lier à une nuit » → recherche + « Nouveau sommeil » (`linkDreamId` : le rêve est lié dès
+  que le sommeil est enregistré). Note rapide : seulement la nuit déjà liée, pas de propositions (demande).
 
 ## Navigation (v0.7.0)
 
@@ -419,7 +440,8 @@ site/                     page de présentation (GitHub Pages) + politique de co
   médias, lieux, personnes, humeur et émotions, lucidité et clarté, météo et moment (petits emojis, météos
   WEATHER_CHOICES), étiquettes, genre/type/ambiance (étiquettes), couleurs (à la fin).
 - Tout ce qui est « étiquette » : WordPicker (Entrée, propositions pendant la frappe, plusieurs choix).
-- **Lieux et personnes du formulaire** (v0.14.0, demande de la personne : « je ne retrouve pas mes lieux, j'ai recréé
+- **Lieux et personnes du formulaire** : v0.16.0, rien n'est listé tant qu'on ne tape pas (demande de la personne :
+  « ça prend trop de place ») ; les boutons de création apparaissent aussi en tapant. (v0.14.0, demande de la personne : « je ne retrouve pas mes lieux, j'ai recréé
   une maison qui existait déjà ») : `DreamSections.tsx`, une barre de recherche EN PREMIER (sans accents ni
   majuscules, plusieurs mots, adresse des lieux ; `src/data/lookup.ts`, testé), les existants d'abord (« Déjà dans
   tes lieux », sinon « Derniers lieux rêvés »), Entrée = ajoute le premier ; création seulement ensuite (le texte tapé
@@ -469,6 +491,8 @@ site/                     page de présentation (GitHub Pages) + politique de co
   - Météo et moment : barres + cartes des moments ; croiser moment → tableau croisé coloré, jour → bulles.
   - Récits : longueur des récits + notes rapides complétées (`completedAt`, format v7) ; croiser jour → moyenne.
   - Types de rêve, Genre/ambiance/atmosphère, Lieux et personnes, Médias, Quand tu notes : sans croisement.
+- Barre du haut sur téléphone (v0.16.0) : les 5 onglets sur une ligne, puis période, nom de la période et phrases
+  résumé, centrés les uns sous les autres.
 - Ordre Rêves : chiffres clés, Rêves notés, Humeur, Quand tu notes tes rêves (pleine largeur), puis la mosaïque.
 - **Barre du haut des stats au pixel près au même endroit sur tous les onglets et toutes les périodes** (demande de la
   personne, v0.15.0) : sur PC elle est hors du défilement (la barre de défilement ne la décale pas), place vide à la
@@ -727,6 +751,9 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
+- [x] v0.16.0 : liens rêve ↔ nuit proposés partout (recherche, création), formulaire du sommeil en nuits (bug des
+  nuits après minuit rangées la veille), affichage téléphone revu (heures, réveils, filtres, barre des stats, pinceau,
+  lieux / personnes du formulaire), calendrier du journal en bande sur PC + choix rapide du mois. Coque PC inchangée.
 - [x] v0.15.6 : section de test des widgets retirée des Réglages.
 - [x] v0.15.5 : widgets réparés (la tâche de fond n'était pas enregistrée : extensions .ts / .tsx).
 - [x] v0.15.4 : diagnostic des widgets (test + journal technique d'Android).

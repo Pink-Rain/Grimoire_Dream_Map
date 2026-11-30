@@ -92,7 +92,7 @@ export function SleepTracker(props: { phone: boolean; bottomInset: number; onOpe
           </Title>
           <IconButton image="chevron-droit" size={16} label="Période suivante" onPress={() => setEnd(shiftDate(end, n))} />
         </View>
-        <View style={styles.headRow}>
+        <View style={[styles.headRow, props.phone && { justifyContent: 'center' }]}>
           <View style={{ width: 230 }}>
             <Segmented
               value={days}
@@ -104,7 +104,7 @@ export function SleepTracker(props: { phone: boolean; bottomInset: number; onOpe
               testID="tracker-days"
             />
           </View>
-          <View style={{ flex: 1 }} />
+          {!props.phone && <View style={{ flex: 1 }} />}
           {end !== today && <Button small variant="ghost" label="Aujourd’hui" onPress={() => setEnd(today)} />}
           {!props.phone && <Button small label="Nouveau sommeil" image="sommeil" onPress={() => props.onNewSleep()} testID="tracker-new" />}
         </View>
