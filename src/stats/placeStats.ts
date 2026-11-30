@@ -38,6 +38,8 @@ export interface PDream {
   quality: number | null;
   /** Minutes de sommeil de la nuit liée. */
   sleepMin: number | null;
+  /** Réveils dans la nuit liée (absent = pas de nuit liée). */
+  wakes?: number | null;
   factors: string[];
   sleepPlaces: string[];
 }
@@ -93,6 +95,7 @@ export function prepPlaceDreams(dreams: SDream[], nights: XNight[]): PDream[] {
       energy: x?.s.energy ?? null,
       quality: x?.s.quality ?? null,
       sleepMin: x?.s.sleep ?? null,
+      wakes: x ? x.s.wakes : null,
       factors: x?.s.factors ?? [],
       sleepPlaces: x?.s.places ?? [],
     };

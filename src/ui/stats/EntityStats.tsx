@@ -4,8 +4,8 @@
  *   rêvé au-dessus), avec une barre de recherche et un bouton de filtres (réels / imaginaires, récents, A → Z) ;
  * - en haut de la liste, « Tout » = les statistiques de tous les lieux / toutes les personnes ;
  * - toucher un lieu / une personne ouvre sa fiche entière à droite (au téléphone : en plein écran, avec un retour).
- * Les pages viennent de StatsScreen (`renderPage`) : « Tout » (PlaceModules.tsx, PersonModules.tsx), la fiche d'une
- * personne (PersonSheetModules.tsx), la page d'un lieu (src/ui/place/PlacePanel.tsx, qui défile toute seule : `ownScroll`).
+ * Les pages viennent de StatsScreen (`renderPage`), toutes façon carte et qui défilent toutes seules (`ownScroll`) :
+ * « Tout » (EntityOverview.tsx), la page d'une personne (PersonPage.tsx), la page d'un lieu (src/ui/place/PlacePanel.tsx).
  * Calculs de la liste : src/stats/entityStats.ts.
  */
 import { useMemo, useState, type ReactNode } from 'react';

@@ -1,7 +1,9 @@
 /**
  * Écran « Statistiques » : onglets (Rêves, Sommeil, Croisées, Lieux, Personnes), période (30 jours, 6 mois,
  * 1 an, Tout) avec ‹ ›, phrases résumé. Rêves, Sommeil, Croisées : un livre qui ne défile pas (StatsBook.tsx).
- * Lieux et Personnes : la liste (EntityStats.tsx) avec leur propre période (« Tout » au départ) ; « Tout » et les fiches : à venir.
+ * Lieux et Personnes : la liste (EntityStats.tsx) avec leur propre période (« Tout » au départ) ; à droite (au téléphone : en
+ * plein écran) les pages façon carte : « Tout » (EntityOverview.tsx), un lieu (src/ui/place/PlacePanel.tsx), une personne
+ * (PersonPage.tsx).
  */
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
@@ -21,10 +23,10 @@ import { hm, prepareSleeps, sleepsIn, type SSleep } from '../../stats/sleepStats
 import { linkNights, nightsIn } from '../../stats/crossStats';
 import { CrossCtx, type CrossCtxT } from './CrossModules';
 import { EntityTab } from './EntityStats';
-import { PlacesAllPage } from './PlaceModules';
-import { PlacePanel, PLACE_PANEL_BG } from '../place/PlacePanel';
-import { PeopleAllPage } from './PersonModules';
-import { PersonSheetPage } from './PersonSheetModules';
+import { PlacePanel } from '../place/PlacePanel';
+import { PanelColumn } from '../place/panelKit';
+import { EntityOverview } from './EntityOverview';
+import { PersonPage } from './PersonPage';
 import type { EntityKind } from '../../stats/entityStats';
 
 type StatsTab = 'dreams' | 'sleep' | 'cross' | 'places' | 'people';
@@ -50,6 +52,8 @@ export function StatsScreen(props: {
   /** Page d'un lieu : « Sur la carte » (la carte, avec ce lieu choisi) et « Rêver ici » (nouveau rêve avec ce lieu). */
   onShowOnMap?: (placeId: string) => void;
   onDreamHere?: (placeId: string) => void;
+  /** Page d'une personne : « Rêver avec <nom> » (nouveau rêve avec cette personne). */
+  onDreamWith?: (personId: string) => void;
 }) {
   useStoreVersion();
   const today = localDateString();
@@ -63,8 +67,9 @@ export function StatsScreen(props: {
   const setKind = (k: PeriodKind) => setPeriod({ kind: k, anchor: today });
   const setAnchor = (a: string) => setPeriod((p) => ({ ...p, anchor: a }));
   const [picked, setPicked] = useState<Record<EntityKind, string | null>>({ places: null, people: null });
-  // « Chez toi » de la cible des distances (onglet Lieux) : un vrai lieu ; par défaut le plus rêvé.
-  const [placeHome, setPlaceHome] = useState<string | null>(null);
+  // « Chez toi » des distances (onglet Lieux) : le lieu marqué « Chez moi » (bouton « Chez toi » de sa page), sinon le
+  // plus rêvé. (L'ancienne cible permettait d'en choisir un autre le temps de la session ; plus de choix ici.)
+  const [placeHome] = useState<string | null>(null);
   const [phrases, setPhrases] = useState(true);
   const [width, setWidth] = useState(0);
   const [sheet, setSheet] = useState<{ title: string; ids: string[]; sleep?: boolean } | null>(null);
@@ -231,61 +236,65 @@ export function StatsScreen(props: {
                   people={ctx.people}
                   selected={picked[tab as EntityKind]}
                   onSelect={(id) => setPicked((p) => ({ ...p, [tab]: id }))}
-                  ownScroll={(sel) => tab === 'places' && sel !== 'all'}
-                  renderPage={(sel, w) =>
-                    tab === 'places' && sel === 'all' ? (
-                      <PlacesAllPage
-                        width={w}
-                        phone={props.phone}
-                        kind={kind}
-                        range={range}
-                        prev={prev}
-                        today={today}
-                        dreams={all}
-                        nights={linked}
-                        places={ctx.places}
-                        homeId={placeHome}
-                        setHomeId={setPlaceHome}
-                        open={(title, ids) => {
-                          if (ids.length) setSheet({ title, ids });
-                        }}
-                      />
-                    ) : tab === 'people' && sel === 'all' ? (
-                      <PeopleAllPage
-                        width={w}
-                        phone={props.phone}
-                        kind={kind}
-                        range={range}
-                        prev={prev}
-                        today={today}
-                        dreams={all}
-                        nights={linked}
-                        people={ctx.people}
-                        open={(title, ids) => {
-                          if (ids.length) setSheet({ title, ids });
-                        }}
-                      />
-                    ) : tab === 'people' ? (
-                      <PersonSheetPage
-                        id={sel}
-                        width={w}
-                        phone={props.phone}
-                        kind={kind}
-                        range={range}
-                        prev={prev}
-                        today={today}
-                        dreams={all}
-                        nights={linked}
-                        places={ctx.places}
-                        people={ctx.people}
-                        open={(title, ids) => {
-                          if (ids.length) setSheet({ title, ids });
-                        }}
-                        openDream={props.onOpenDream}
-                      />
-                    ) : tab === 'places' ? (
-                      // La page d'un lieu « façon Google Maps » (la même que sur la carte, sans la carte), en une colonne.
-                      <View style={[{ flex: 1, minHeight: 0, width: '100%', alignSelf: 'center', backgroundColor: PLACE_PANEL_BG, overflow: 'hidden' }, !props.phone && { maxWidth: 620, borderRadius: 18, borderWidth: 1, borderColor: colors.borderSoft }]}>
+                  ownScroll={() => true}
+                  renderPage={(sel) => {
+                    const openDreams = (title: string, ids: string[]) => {
+                      if (ids.length) setSheet({ title, ids });
+                    };
+                    const ent = tab as EntityKind;
+                    // Les pages façon carte : une colonne centrée (620 px au plus) sur PC, tout l'écran au téléphone.
+                    if (sel === 'all')
+                      return (
+                        <PanelColumn phone={props.phone}>
+                          <EntityOverview
+                            key={ent}
+                            who={ent}
+                            phone={props.phone}
+                            kind={kind}
+                            range={range}
+                            prev={prev}
+                            today={today}
+                            dreams={all}
+                            nights={linked}
+                            places={ctx.places}
+                            people={ctx.people}
+                            homeId={placeHome}
+                            onBack={props.phone ? () => setPicked((p) => ({ ...p, [ent]: null })) : undefined}
+                            onOpen={(id) => setPicked((p) => ({ ...p, [ent]: id }))}
+                            openDreams={openDreams}
+                          />
+                        </PanelColumn>
+                      );
+                    if (tab === 'people')
+                      return (
+                        <PanelColumn phone={props.phone}>
+                          <PersonPage
+                            key={sel}
+                            id={sel}
+                            phone={props.phone}
+                            kind={kind}
+                            range={range}
+                            prev={prev}
+                            today={today}
+                            dreams={all}
+                            nights={linked}
+                            places={ctx.places}
+                            people={ctx.people}
+                            onBack={() => setPicked((p) => ({ ...p, people: props.phone ? null : 'all' }))}
+                            onOpenDream={props.onOpenDream}
+                            onOpenPlace={(id) => {
+                              setPicked((p) => ({ ...p, places: id }));
+                              setTab('places');
+                            }}
+                            onOpenPerson={(id) => setPicked((p) => ({ ...p, people: id }))}
+                            onDreamWith={props.onDreamWith}
+                            openDreams={openDreams}
+                          />
+                        </PanelColumn>
+                      );
+                    // La page d'un lieu « façon Google Maps » (la même que sur la carte, sans la carte), en une colonne.
+                    return (
+                      <PanelColumn phone={props.phone}>
                         <PlacePanel
                           key={sel}
                           placeId={sel}
@@ -306,9 +315,9 @@ export function StatsScreen(props: {
                           onDreamHere={props.onDreamHere}
                           testID="place-sheet"
                         />
-                      </View>
-                    ) : null
-                  }
+                      </PanelColumn>
+                    );
+                  }}
                   bottomInset={props.bottomInset ?? 0}
                 />
               </Ctx.Provider>

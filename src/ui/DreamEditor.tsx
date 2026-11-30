@@ -71,6 +71,8 @@ export function DreamEditor(props: {
   initialDate?: string;
   /** « Rêver ici » (page d'un lieu) : nouveau rêve avec ces lieux déjà choisis. */
   initialPlaceIds?: string[];
+  /** « Rêver avec <nom> » (page d'une personne) : nouveau rêve avec ces personnes déjà choisies. */
+  initialPeopleIds?: string[];
   onOpenSleep?: (sleepId: string) => void;
   /** « Nouveau sommeil » (choix de la nuit) : le rêve sera lié à ce sommeil dès qu'il est noté. */
   onNewSleep?: (night: string) => void;
@@ -89,6 +91,7 @@ export function DreamEditor(props: {
     if (props.initialDate) d.dreamDate = props.initialDate;
     if (props.initialSleepId) d.sleepId = props.initialSleepId;
     if (props.initialPlaceIds?.length) d.placeIds = [...props.initialPlaceIds];
+    if (props.initialPeopleIds?.length) d.peopleIds = [...props.initialPeopleIds];
     return d;
   });
   const exists = useRef(!!existing);

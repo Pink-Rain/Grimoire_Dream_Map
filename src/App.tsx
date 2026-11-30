@@ -34,7 +34,7 @@ import { useLayoutMode } from './ui/useLayoutMode';
 type Tab = 'map' | 'journal' | 'sleep' | 'stats';
 /** Une entrée s'ouvre en page de lecture (« read ») ; « Modifier » ou un nouvel ajout ouvre le formulaire (« edit »). */
 type Overlay =
-  | { kind: 'dream'; id: string; mode: 'read' | 'edit'; initialKind?: 'quick' | 'full'; initialSleepId?: string; initialDate?: string; autoRecord?: boolean; initialPlaceIds?: string[] }
+  | { kind: 'dream'; id: string; mode: 'read' | 'edit'; initialKind?: 'quick' | 'full'; initialSleepId?: string; initialDate?: string; autoRecord?: boolean; initialPlaceIds?: string[]; initialPeopleIds?: string[] }
   | { kind: 'sleep'; id: string; mode: 'read' | 'edit'; initialDate?: string; linkDreamId?: string }
   | { kind: 'settings' }
   | null;
@@ -133,6 +133,7 @@ function Main() {
     setOverlay({ kind: 'dream', id: appStore.newId(), mode: 'edit', initialKind, initialSleepId: sleepId, initialDate: date });
   /** « Rêver ici » (page d'un lieu) : un nouveau rêve complet avec ce lieu déjà dedans. */
   const dreamHere = (placeId: string) => setOverlay({ kind: 'dream', id: appStore.newId(), mode: 'edit', initialKind: 'full', initialPlaceIds: [placeId] });
+  const dreamWith = (personId: string) => setOverlay({ kind: 'dream', id: appStore.newId(), mode: 'edit', initialKind: 'full', initialPeopleIds: [personId] });
   const openSleep = (id: string) => setOverlay({ kind: 'sleep', id, mode: 'read' });
   const newSleep = (date?: string, linkDreamId?: string) => setOverlay({ kind: 'sleep', id: appStore.newId(), mode: 'edit', initialDate: date, linkDreamId });
   const editEntry = () => setOverlay((o) => (o && o.kind !== 'settings' ? { ...o, mode: 'edit' } : o));
@@ -216,6 +217,7 @@ function Main() {
           initialSleepId={overlay.initialSleepId}
           initialDate={overlay.initialDate}
           initialPlaceIds={overlay.initialPlaceIds}
+          initialPeopleIds={overlay.initialPeopleIds}
           onDeleted={close}
           onDone={doneEditing}
           onShowOnMap={showOnMap}
@@ -289,7 +291,7 @@ function Main() {
     ) : tab === 'sleep' ? (
       <SleepTracker phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenSleep={openSleep} onNewSleep={newSleep} />
     ) : (
-      <StatsScreen phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenDream={openDream} onOpenSleep={openSleep} onShowOnMap={showOnMap} onDreamHere={dreamHere} />
+      <StatsScreen phone={forPhone} bottomInset={forPhone ? 0 : insets.bottom} onOpenDream={openDream} onOpenSleep={openSleep} onShowOnMap={showOnMap} onDreamHere={dreamHere} onDreamWith={dreamWith} />
     );
 
   let body;

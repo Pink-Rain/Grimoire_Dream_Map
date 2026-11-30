@@ -10,11 +10,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderHandlers } from 'react-native';
-import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { appStore, useStoreVersion } from '../../data/appStore';
 import { localDateString } from '../../data/records';
 import { placeSizeLabel, type Person, type Place, type PlaceRole, type PlaceTerrain } from '../../data/types';
-import { getIcon, personIconXml } from '../../map/icons';
+import { getIcon } from '../../map/icons';
 import { effectiveParentId, placeAncestry } from '../../map/cluster';
 import { linkNights } from '../../stats/crossStats';
 import { LUCIDITY_SHORT, MOOD_COLORS, MOOD_LEVEL_IMAGES, prepareDreams } from '../../stats/dreamStats';
@@ -47,18 +47,8 @@ import { DetailSheet } from '../DetailSheet';
 import { PlaceIcon } from '../IconPicker';
 import { CLARITY_LEVELS, colors, fonts, MOOD_GRID, SLEEP_QUALITY, WAKE_ENERGY } from '../theme';
 import { PlaceSettings, REL, ROLE_IMG, setRole, TERR_L, townOf } from './PlaceSettings';
+import { ActionBar, deName, DIM, fmt1, GOLD, GREEN, Gold, hash, HERO, InfoRow, KIND_C, level, PANEL, PanelHero, PanelTabs, PersonAvatar, plural, ps, ROSE, Round, Section, BAR } from './panelKit';
 
-// Couleurs de la maquette, prises dans la palette de l'app.
-const PANEL = '#15122b';
-const LINE = '#2c2752';
-const TRACK = '#2a2550';
-const BAR = '#5b4fa0';
-const HERO = '#221c45';
-const GOLD = '#e8c48f';
-const GREEN = '#7fc7a8';
-const ROSE = '#e39aa8';
-const DIM = '#5a4a7a';
-const KIND_C = { real: '#e8a96c', imag: '#ab9ae8', veh: '#7fc7a8' } as const;
 const WORD_C: Record<WordKind, string> = { emo: '#b9a8f0', tags: '#e3b06a', genre: '#6fc2a8' };
 
 const KIND_L = { real: 'Lieu réel', imag: 'Lieu imaginaire', veh: 'Véhicule' };
@@ -67,9 +57,6 @@ const ROLE_SHORT: Partial<Record<PlaceRole, string>> = { home: 'Chez toi', old: 
 const DIRS = ['au nord', 'au nord-est', 'à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest'];
 const dirOf = (b: number) => DIRS[Math.round(b / 45) % 8];
 const kmTxt = (km: number) => (km < 1 ? 'moins d’1 km' : `${Math.round(km).toLocaleString('fr-FR')} km`);
-const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
-const fmt1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
-const level = (v: number) => Math.max(0, Math.min(5, Math.round(v)));
 const dstr = (t: number) => {
   const d = new Date(t);
   return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
@@ -79,15 +66,6 @@ const ago = (t: number, today: string) => {
   const j = Math.round((Date.parse(today + 'T00:00:00Z') - t) / DAY);
   return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : `il y a ${span(j)}`;
 };
-/** « La plage » → « de la plage », « Orléans » → « d’Orléans ». */
-const deName = (name: string) =>
-  /^la /i.test(name) ? `de la ${name.slice(3)}` : /^le /i.test(name) ? `du ${name.slice(3)}` : /^les /i.test(name) ? `des ${name.slice(4)}` : /^l['’]/i.test(name) ? `de l’${name.slice(2)}` : /^[aeiouyàâéèêëîïôöûüh]/i.test(name) ? `d’${name}` : `de ${name}`;
-const hash = (s: string) => {
-  let h = 2166136261;
-  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return (h >>> 0) / 4294967296;
-};
-
 /** Les mots d'une mesure de « Son climat » (les mêmes que dans les formulaires). */
 const MEAS_L: Record<MeasKey, { lab: string; word: (v: number) => string }> = {
   mood: { lab: 'Humeur du rêve', word: (v) => MOOD_GRID.find((g) => g.level === level(v))?.label ?? '' },
@@ -235,26 +213,15 @@ export function PlacePanel(props: PlacePanelProps) {
   const hero = <Hero d={d} height={props.heroHeight ?? (sheet ? 150 : 190)} onBack={props.onBack} onClose={sheet ? undefined : props.onClose} id={`${props.context}-${props.placeId}`} />;
   const name = <NameBlock d={d} onClose={sheet ? props.onClose : undefined} />;
   const tabs = (
-    <View
-      style={styles.tabs}
-      role="tablist"
+    <PanelTabs
+      tabs={TABS}
+      value={tab}
+      onChange={(t) => pick(t)}
+      testPrefix="place-tab-"
       onLayout={(e) => {
         tabsY.current = e.nativeEvent.layout.y;
       }}
-    >
-      {TABS.map((t) => (
-        <Pressable
-          key={t.value}
-          onPress={() => pick(t.value)}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === t.value }}
-          testID={`place-tab-${t.value}`}
-          style={({ hovered }: PressState) => [styles.tab, tab === t.value && styles.tabOn, hovered && tab !== t.value && { backgroundColor: colors.surfaceHover }]}
-        >
-          <Text style={[styles.tabText, tab === t.value && styles.tabTextOn]}>{t.label}</Text>
-        </Pressable>
-      ))}
-    </View>
+    />
   );
   const actions = <Actions d={d} {...props} onEdit={() => setEditing(true)} />;
   const tools = props.tools?.open ? <View style={styles.tools}>{props.tools.content}</View> : null;
@@ -314,71 +281,16 @@ export function PlacePanel(props: PlacePanelProps) {
 // Tête : image, nom, note, boutons
 // =============================================================================================
 
-const SPOTS: [number, number, number][] = [
-  [0.3, 0.45, 0.42],
-  [0.62, 0.55, 0.4],
-  [0.8, 0.3, 0.35],
-  [0.48, 0.85, 0.35],
-];
-
 function Hero(props: { d: PanelData; height: number; onBack?: () => void; onClose?: () => void; id: string }) {
   const { d } = props;
   const cols = stainOf(d);
   const colored = d.allHere.filter((x) => x.colors.length).length;
-  const gid = `hero-${props.id.replace(/[^a-zA-Z0-9]/g, '')}`;
-  const W = 420;
   const H = props.height;
   const k = kindOfPlace(d.raw);
   return (
-    <View style={{ height: H, backgroundColor: HERO, overflow: 'hidden' }} testID="place-hero">
-      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Defs>
-          <LinearGradient id={`${gid}-n`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#2a2352" />
-            <Stop offset="1" stopColor="#171332" />
-          </LinearGradient>
-          <RadialGradient id={`${gid}-glow`} cx="50%" cy="40%" r="50%">
-            <Stop offset="0" stopColor={cols.length ? '#ffffff' : KIND_C[k]} stopOpacity={cols.length ? 0 : 0.1} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0} />
-          </RadialGradient>
-          {cols.map((c, i) => (
-            <RadialGradient key={i} id={`${gid}-${i}`} cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor={c} stopOpacity={0.88} />
-              <Stop offset="0.5" stopColor={c} stopOpacity={0.45} />
-              <Stop offset="1" stopColor={c} stopOpacity={0} />
-            </RadialGradient>
-          ))}
-        </Defs>
-        <Rect x={0} y={0} width={W} height={H} fill={cols.length ? HERO : `url(#${gid}-n)`} />
-        <Rect x={0} y={0} width={W} height={H} fill={`url(#${gid}-glow)`} />
-        {(cols.length === 1 ? [cols[0], cols[0], cols[0]] : cols).map((_, i) => {
-          const [x, y, r] = SPOTS[i % 4];
-          const c = cols.length === 1 ? 0 : i;
-          const rr = r * W * (cols.length === 1 ? 1 - i * 0.18 : 1);
-          return <Ellipse key={i} cx={x * W} cy={y * H} rx={rr} ry={rr * 0.8} fill={`url(#${gid}-${c})`} />;
-        })}
-      </Svg>
-      <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
-        <PlaceIcon name={d.raw.icon} size={Math.round(H * 0.52)} color="#f3e2b8" />
-      </View>
-      {!!props.onBack && (
-        <Pressable onPress={props.onBack} accessibilityRole="button" accessibilityLabel="Tous les lieux" testID="place-panel-back" style={({ hovered }: PressState) => [styles.heroBtn, { left: 12, top: 12 }, hovered && { backgroundColor: 'rgba(35,31,68,0.95)' }]}>
-          <Ionicons name="chevron-back" size={15} color={colors.text} />
-          <Text style={styles.heroBtnText}>Tous les lieux</Text>
-        </Pressable>
-      )}
-      {!!props.onClose && (
-        <Pressable onPress={props.onClose} accessibilityRole="button" accessibilityLabel="Fermer la fiche" {...({ title: 'Fermer' } as object)} testID="place-panel-close" style={({ hovered }: PressState) => [styles.heroRound, { right: 12, top: 12 }, hovered && { backgroundColor: 'rgba(35,31,68,0.95)' }]}>
-          <Ionicons name="close" size={20} color={colors.text} />
-        </Pressable>
-      )}
-      {colored > 0 && (
-        <View style={styles.heroChip} pointerEvents="none">
-          <Ionicons name="color-palette-outline" size={13} color="#d8cbe8" />
-          <Text style={styles.heroChipText}>{plural(colored, 'rêve en couleurs', 'rêves en couleurs')}</Text>
-        </View>
-      )}
-    </View>
+    <PanelHero height={H} cols={cols} glow={KIND_C[k]} id={props.id} onBack={props.onBack} backLabel="Tous les lieux" onClose={props.onClose} chip={colored > 0 ? plural(colored, 'rêve en couleurs', 'rêves en couleurs') : undefined}>
+      <PlaceIcon name={d.raw.icon} size={Math.round(H * 0.52)} color="#f3e2b8" />
+    </PanelHero>
   );
 }
 
@@ -433,73 +345,25 @@ function NameBlock(props: { d: PanelData; onClose?: () => void }) {
   );
 }
 
-function Round(props: { label: string; image?: AppIconName; icon?: keyof typeof Ionicons.glyphMap; on?: boolean; onPress: () => void; testID?: string }) {
-  return (
-    <Pressable onPress={props.onPress} accessibilityRole="button" accessibilityLabel={props.label} accessibilityState={{ selected: !!props.on }} testID={props.testID} style={styles.action}>
-      {({ hovered, pressed }: PressState) => (
-        <>
-          <View style={[styles.ring, props.on && styles.ringOn, (hovered || pressed) && !props.on && { backgroundColor: colors.surfaceHover }]}>
-            {props.image ? <AppIcon name={props.image} size={26} /> : <Ionicons name={props.icon ?? 'ellipse'} size={20} color={colors.accent} />}
-          </View>
-          <Text style={[styles.actionTxt, props.on && { fontFamily: fonts.bodySemi }]} numberOfLines={2}>
-            {props.label}
-          </Text>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
 function Actions(props: PlacePanelProps & { d: PanelData; onEdit: () => void }) {
   const { d } = props;
   const k = kindOfPlace(d.raw);
   const isHome = k === 'real' && d.raw.role === 'home';
   return (
-    <View style={styles.actions}>
+    <ActionBar>
       {props.context === 'map'
         ? !!props.tools && <Round label="Sur la carte…" icon="construct-outline" on={props.tools.open} onPress={props.tools.onToggle} testID="place-tools" />
         : !!props.onShowOnMap && <Round label="Sur la carte" image="voir-lieu-carte" on onPress={() => props.onShowOnMap!(d.raw.id)} testID="place-show-map" />}
       {!!props.onDreamHere && <Round label="Rêver ici" image="nouveau-reve-b" onPress={() => props.onDreamHere!(d.raw.id)} testID="place-dream-here" />}
       {k === 'real' && <Round label="Chez toi" image="chez-moi" on={isHome} onPress={() => !isHome && setRole(d.raw.id, 'home')} testID="place-home" />}
       <Round label="Modifier" image="modifier" onPress={props.onEdit} testID="place-edit" />
-    </View>
+    </ActionBar>
   );
 }
 
 // =============================================================================================
 // Pièces communes
 // =============================================================================================
-
-function Section(props: { title?: string; sub?: string; right?: ReactNode; children: ReactNode; last?: boolean; noPadRight?: boolean; testID?: string }) {
-  return (
-    <View style={[styles.section, props.last && { borderBottomWidth: 0 }, props.noPadRight && { paddingRight: 0 }]} testID={props.testID}>
-      {!!props.title && (
-        <View style={[styles.sectionHead, props.noPadRight && { paddingRight: 22 }]}>
-          <Text style={styles.h2}>{props.title}</Text>
-          {props.right}
-        </View>
-      )}
-      {!!props.sub && <Text style={styles.sub}>{props.sub}</Text>}
-      {props.children}
-    </View>
-  );
-}
-
-function Gold(props: { children: ReactNode }) {
-  return <Text style={styles.gold}>✦ {props.children}</Text>;
-}
-
-function InfoRow(props: { image?: AppIconName; icon?: keyof typeof Ionicons.glyphMap; text: string; sub?: string; testID?: string }) {
-  return (
-    <View style={styles.info} testID={props.testID}>
-      <View style={styles.infoIcon}>{props.image ? <AppIcon name={props.image} size={24} /> : <Ionicons name={props.icon ?? 'ellipse'} size={19} color={colors.accent} />}</View>
-      <Text style={styles.infoTxt}>
-        {props.text}
-        {!!props.sub && <Text style={{ color: colors.faint }}> · {props.sub}</Text>}
-      </Text>
-    </View>
-  );
-}
 
 /** Une carte de rêve (comme un avis) : humeur, titre, date · lucide · avec…, début du récit, autres lieux et personnes. */
 function DreamCard(props: { d: PanelData; x: PDream; onPress: () => void; last?: boolean }) {
@@ -553,17 +417,6 @@ function PlaceThumb(props: { p: Place; id: string; height: number }) {
         <Rect x={0} y={0} width={128} height={84} fill={`url(#${gid})`} />
       </Svg>
       <PlaceIcon name={props.p.icon} size={36} color={KIND_C[k]} />
-    </View>
-  );
-}
-
-function PersonAvatar(props: { p: Person; size: number }) {
-  const c = props.p.real ? KIND_C.real : KIND_C.imag;
-  const s = props.size;
-  const xml = personIconXml(props.p.icon, c);
-  return (
-    <View style={{ width: s, height: s, borderRadius: s / 2, borderWidth: 2, borderColor: c, alignItems: 'center', justifyContent: 'center' }}>
-      {xml ? <SvgXml xml={xml} width={s * 0.6} height={s * 0.6} /> : <Text style={{ color: c, fontFamily: fonts.display, fontSize: s * 0.42, lineHeight: s * 0.52 }}>{(props.p.name.trim()[0] ?? '?').toUpperCase()}</Text>}
     </View>
   );
 }
@@ -983,73 +836,7 @@ function AroundTab(props: PlacePanelProps & { d: PanelData }) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, minHeight: 0 },
-  heroBtn: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, backgroundColor: 'rgba(18,15,38,0.8)' },
-  heroBtnText: { color: colors.text, fontFamily: fonts.body, fontSize: 14 },
-  heroRound: { position: 'absolute', width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(18,15,38,0.8)' },
-  heroChip: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(18,15,38,0.8)' },
-  heroChipText: { color: '#d8cbe8', fontFamily: fonts.body, fontSize: 12.5 },
-  nameBlock: { paddingTop: 16, paddingHorizontal: 20, paddingBottom: 6, gap: 4 },
-  name: { flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 32, lineHeight: 36 },
-  closeRound: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, marginTop: 2 },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  ratingTxt: { color: colors.muted, fontFamily: fonts.body, fontSize: 15, lineHeight: 20 },
-  category: { color: colors.muted, fontFamily: fonts.body, fontSize: 14.5, lineHeight: 20 },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: LINE, paddingHorizontal: 8, backgroundColor: PANEL },
-  tab: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  tabOn: { borderBottomColor: colors.accent },
-  tabText: { color: colors.muted, fontFamily: fonts.body, fontSize: 15.5 },
-  tabTextOn: { color: colors.accent, fontFamily: fonts.bodySemi },
-  actions: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 16, paddingBottom: 14, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: LINE },
-  action: { width: 80, alignItems: 'center', gap: 6 },
-  ring: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: DIM, alignItems: 'center', justifyContent: 'center' },
-  ringOn: { backgroundColor: colors.surfaceActive, borderColor: colors.accent, borderWidth: 2 },
-  actionTxt: { color: colors.accent, fontFamily: fonts.body, fontSize: 13, lineHeight: 16, textAlign: 'center' },
-  tools: { paddingHorizontal: 16, paddingVertical: 12, gap: 10, borderBottomWidth: 1, borderBottomColor: LINE, backgroundColor: 'rgba(26,23,51,0.6)' },
-  section: { paddingVertical: 16, paddingHorizontal: 22, borderBottomWidth: 1, borderBottomColor: LINE, gap: 10 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  h2: { color: colors.text, fontFamily: fonts.display, fontSize: 19, lineHeight: 24, flexShrink: 1 },
-  sub: { color: colors.faint, fontFamily: fonts.body, fontSize: 13.5, lineHeight: 18 },
-  gold: { color: GOLD, fontFamily: fonts.bodyItalic, fontSize: 14, lineHeight: 19 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 9, paddingHorizontal: 22 },
-  infoIcon: { width: 26, alignItems: 'center' },
-  infoTxt: { flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 20 },
-  pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
-  pillText: { color: '#d8cbe8', fontFamily: fonts.body, fontSize: 13 },
-  bars: { height: 86, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: colors.border },
-  axis: { color: colors.faint, fontFamily: fonts.body, fontSize: 12, lineHeight: 16 },
-  moodLab: { width: 66, color: colors.muted, fontFamily: fonts.body, fontSize: 12.5 },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: TRACK, position: 'relative' },
-  bigAvg: { color: colors.text, fontFamily: fonts.display, fontSize: 44, lineHeight: 48 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  wordChip: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: '#221d42' },
-  wordChipText: { color: colors.text, fontFamily: fonts.body, fontSize: 13.5 },
-  recipeChip: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: DIM },
-  card: { gap: 5, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#221d42', borderRadius: 6 },
-  face: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: colors.text, fontFamily: fonts.bodySemi, fontSize: 15.5, lineHeight: 20 },
-  cardMeta: { color: colors.faint, fontFamily: fonts.body, fontSize: 12.5, lineHeight: 17 },
-  cardText: { color: '#d8cbe8', fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
-  tagChip: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
-  tagChipText: { color: colors.muted, fontFamily: fonts.body, fontSize: 12 },
-  outlineBtn: { alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
-  outlineBtnText: { color: colors.accent, fontFamily: fonts.body, fontSize: 14 },
-  sortChip: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
-  sortChipOn: { backgroundColor: colors.surfaceActive, borderColor: colors.surfaceActive },
-  sortChipText: { color: '#d8cbe8', fontFamily: fonts.body, fontSize: 13.5 },
-  empty: { color: colors.faint, fontFamily: fonts.bodyItalic, fontSize: 15 },
-  climLab: { color: colors.text, fontFamily: fonts.body, fontSize: 13.5 },
-  cloud: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 2 },
-  visitCell: { flex: 1, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center' },
-  visitN: { color: colors.text, fontFamily: fonts.display, fontSize: 22, lineHeight: 26 },
-  person: { alignItems: 'center', gap: 4, width: 84 },
-  personName: { color: colors.text, fontFamily: fonts.body, fontSize: 13.5, lineHeight: 16, maxWidth: 84, textAlign: 'center' },
-  crumbs: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  crumb: { color: '#d8cbe8', fontFamily: fonts.body, fontSize: 14.5 },
-  nb: { width: 128, gap: 5 },
-  nbName: { color: colors.text, fontFamily: fonts.body, fontSize: 14, lineHeight: 17 },
-});
+const styles = ps;
 
 export { PANEL as PLACE_PANEL_BG };
 /** Ombre du panneau flottant de la carte (PC). */

@@ -12,24 +12,24 @@
  * Calculs : src/stats/personStats.ts (+ placeStats.ts).
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, SvgXml } from 'react-native-svg';
-import { appStore } from '../../data/appStore';
-import { PERSON_LINKS, personLink, type Person, type PersonLink, type Place } from '../../data/types';
-import { personIconXml, searchPersonIcons } from '../../map/icons';
+import { PERSON_LINKS, personLink, type Person, type Place } from '../../data/types';
+import { personIconXml } from '../../map/icons';
 import type { XNight } from '../../stats/crossStats';
 import { MOOD_COLORS, MOOD_LEVEL_IMAGES, type SDream } from '../../stats/dreamStats';
-import { addDays, dayMs, MONTHS_SHORT, type DateRange, type PeriodKind } from '../../stats/periods';
+import { dayMs, MONTHS_SHORT, type DateRange, type PeriodKind } from '../../stats/periods';
 import { countValues, dayMonthGrid, milestones, moodShares, nightRings, personStats, placesWith, prepPeople, shareOf, weekChain, withoutPerson, withPerson } from '../../stats/personStats';
 import { bucketsOf, DAY, peopleAt, prepPlaceDreams, prepPlaces, type PDream, type PPlace } from '../../stats/placeStats';
 import { AppIcon, type AppIconName } from '../AppIcon';
-import { Txt, type PressState } from '../components';
+import { Txt } from '../components';
 import { colors, fonts, MOOD_GRID } from '../theme';
 import { arcPath, circlePath, GOLD, KIND_COLORS, Stage, StageDot, StageText } from './charts';
 import { Card, Empty, Legend, ModuleHead, Phrase } from './kit';
 import { Mosaic } from './Mosaic';
 import { PersonMed } from './PlaceModules';
-import { Chip, DreamsModule, EditRow, SheetCtx, SheetKpis, useSheet, WordsModule, type SheetCtxT } from './PlaceSheetModules';
+import { DreamsModule, SheetCtx, SheetKpis, useSheet, WordsModule, type SheetCtxT } from './PlaceSheetModules';
+import { LINK_IMG, PersonSettings, savePerson } from '../place/PersonSettings';
 
 const MUTE = colors.faint;
 const ROSE = '#e39aa8';
@@ -107,10 +107,6 @@ function Avatar(props: { p: Person; cols: [string, number][]; size: number }) {
   );
 }
 
-/** Icônes dessinées de « Dans ta vie » d'une personne (commande n° 4). */
-const LINK_IMG: Record<PersonLink, AppIconName> = { famille: 'lien-famille', ami: 'lien-ami', amour: 'lien-amour', travail: 'lien-travail', animal: 'lien-animal', inconnu: 'lien-inconnu', personnage: 'lien-personnage' };
-
-const savePerson = (id: string, fields: Partial<Person>) => appStore.save('people', id, fields);
 
 function Cameo(props: { p: Person }) {
   const s = useSheet();
@@ -118,7 +114,6 @@ function Cameo(props: { p: Person }) {
   const accent = p.real ? KIND_COLORS.real : KIND_COLORS.imag;
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(p.name);
-  const [q, setQ] = useState('');
   useEffect(() => setName(p.name), [p.id, p.name]);
   const link = personLink(p);
   const linkL = PERSON_LINKS.find((x) => x[0] === link)![1];
@@ -127,7 +122,6 @@ function Cameo(props: { p: Person }) {
   const cols = [...colCnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const emos = countValues(s.allHere, (d) => d.emos).map((x) => x[0]);
   const topPlace = placesWith(s.allHere, s.places)[0];
-  const icons = searchPersonIcons(q).slice(0, 36);
   const badges: { txt: string; color: string; image?: AppIconName }[] = [{ txt: linkL, color: accent, image: LINK_IMG[link] }, ...emos.slice(0, 2).map((x) => ({ txt: x, color: '#cbbdfa' }))];
   return (
     <View style={{ gap: 12 }} testID="person-cameo">
@@ -167,39 +161,7 @@ function Cameo(props: { p: Person }) {
       </View>
       {edit && (
         <View style={styles.editPanel} testID="person-sheet-panel">
-          <EditRow label="NATURE" phone={s.phone}>
-            <Chip label="Vraie personne" image="personne" on={p.real} onPress={() => savePerson(p.id, { real: true })} testID="person-nature-real" />
-            <Chip label="Imaginaire" image="imaginaire" on={!p.real} onPress={() => savePerson(p.id, { real: false })} testID="person-nature-imag" />
-          </EditRow>
-          <EditRow label="DANS TA VIE" phone={s.phone}>
-            {PERSON_LINKS.map(([k, l]) => (
-              <Chip key={k} label={l} image={LINK_IMG[k]} on={link === k} onPress={() => savePerson(p.id, { link: k })} testID={`person-link-${k}`} />
-            ))}
-          </EditRow>
-          <EditRow label="ICÔNE" phone={s.phone} note="tes icônes dessinées viendront ici">
-            <View style={{ width: '100%', gap: 8 }}>
-              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                <Chip label="Son initiale" on={!p.icon} onPress={() => savePerson(p.id, { icon: null })} testID="person-icon-none" />
-                <TextInput value={q} onChangeText={setQ} placeholder="Chercher un dessin…" placeholderTextColor={MUTE} style={styles.iconSearch} testID="person-icon-search" />
-              </View>
-              <ScrollView style={{ maxHeight: 170 }} contentContainerStyle={styles.iconGrid}>
-                {icons.map((ic) => {
-                  const on = p.icon === ic.name;
-                  return (
-                    <Pressable
-                      key={ic.name}
-                      onPress={() => savePerson(p.id, { icon: ic.name })}
-                      accessibilityLabel={ic.label}
-                      accessibilityState={{ selected: on }}
-                      style={({ hovered }: PressState) => [styles.iconCell, on && styles.iconCellOn, !on && hovered && { backgroundColor: colors.surfaceHover }]}
-                    >
-                      <SvgXml xml={personIconXml(ic.name, colors.text)!} width={24} height={24} />
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </EditRow>
+          <PersonSettings personId={p.id} phone={s.phone} />
         </View>
       )}
     </View>
