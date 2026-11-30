@@ -33,7 +33,7 @@ import { AppIcon, type AppIconName } from '../AppIcon';
 import { Txt, type PressState } from '../components';
 import { CLARITY_LEVELS, colors, fonts, MOOD_GRID } from '../theme';
 import { arcPath } from './charts';
-import { Card, Empty, fmt1, Hint, Legend, ModuleHead, Phrase, Pills, plural } from './kit';
+import { Card, COVER_TILE, Empty, fmt1, Hint, Legend, ModuleHead, Phrase, Pills, plural, useChrome } from './kit';
 
 export interface CrossCtxT {
   kind: PeriodKind;
@@ -75,6 +75,7 @@ const COND_OPTS = (keys: CondKey[]) => keys.map((k) => ({ value: k, label: COND_
 
 export function CrossKpis() {
   const c = useCross();
+  const cover = useChrome().book;
   const t = crossTotals(c.nights, c.naps);
   const p: CrossTotals | null = c.hasPrev ? crossTotals(c.prevNights, c.prevNaps) : null;
   const delta = (a: number | null, b: number | null | undefined, kind: 'pts' | 'ten' | 'min' | 'pt' | 'n', goodUp = true) => {
@@ -141,6 +142,40 @@ export function CrossKpis() {
   ];
   const phrase =
     t.lucW !== null && t.lucO ? `Le plus marquant : avec un réveil dans la nuit, ${fmt1(t.lucW / t.lucO)} fois plus de rêves lucides.` : t.rate !== null ? `Tu notes un rêve ${Math.round(t.rate * 10)} nuits sur 10.` : '';
+  // Couverture du livre : sans cadre ni titre (la couverture porte le titre), deux tuiles par ligne, centrées.
+  if (cover)
+    return (
+      <View style={{ gap: 14 }} testID="mod-cross-kpis">
+        {t.nights === 0 ? (
+          <Empty>Aucune nuit notée sur cette période.</Empty>
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }} testID="cross-kpis">
+            {tiles.map((k) => (
+              <View key={k.title} style={[COVER_TILE, c.phone && { paddingVertical: 10, paddingHorizontal: 8 }]}>
+                <Text style={[styles.coverCaps, c.phone && { fontSize: 11, letterSpacing: 0.8 }]}>{k.title.toUpperCase()}</Text>
+                <View style={[styles.kpiRow, { justifyContent: 'center', flexWrap: 'wrap' }]}>
+                  <AppIcon name={k.image} size={c.phone ? 22 : 30} />
+                  <Text style={[styles.mid, c.phone && { fontSize: 21 }]} numberOfLines={1}>
+                    {k.value}
+                  </Text>
+                  {!!k.d && (
+                    <Txt size={13} weight="semi" style={{ color: k.d.color }}>
+                      {k.d.text}
+                    </Txt>
+                  )}
+                </View>
+                {!!k.sub && (
+                  <Txt faint size={12} style={{ lineHeight: 15, textAlign: 'center' }}>
+                    {k.sub}
+                  </Txt>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
+        <Phrase>{phrase}</Phrase>
+      </View>
+    );
   return (
     <Card testID="mod-cross-kpis">
       <ModuleHead title="Rêves et sommeil, en bref" form={c.kind === 'all' ? 'depuis le début' : `▲▼ = comparé à ${c.prevName}`} />
@@ -268,8 +303,7 @@ export function RecallModule(_: W) {
   const r = recallGroups(c.nights, k, c.kind);
   return (
     <Card testID="mod-cross-recall">
-      <ModuleHead title="Nuits avec ou sans rêve noté" form="phases de lune : plus la lune est pleine, plus tu te souviens" />
-      <Pills label="selon" value={k} options={COND_OPTS(['reveils', 'duree', 'qualite', 'lever', 'facteurs'])} onChange={setK} testID="recall-sel" />
+      <ModuleHead title="Nuits avec ou sans rêve noté" form="phases de lune : plus la lune est pleine, plus tu te souviens" ctl={<Pills label="selon" value={k} options={COND_OPTS(['reveils', 'duree', 'qualite', 'lever', 'facteurs'])} onChange={setK} testID="recall-sel" />} />
       <Legend
         items={[
           { color: GREEN, ring: true, label: 'plus que d’habitude' },
@@ -508,18 +542,22 @@ export function LucidityCrossModule(_: W) {
   const valW = c.phone ? 82 : 100;
   return (
     <Card testID="mod-cross-lucidity">
-      <ModuleHead title="Lucidité selon le sommeil" form="barres divergentes : écart à ta part habituelle de rêves lucides" />
-      <Pills
-        label="selon"
-        value={k}
-        options={[
-          { value: 'facteurs', label: 'facteurs' },
-          { value: 'duree', label: 'durée' },
-          { value: 'lever', label: 'heure du lever' },
-          { value: 'sieste', label: 'sieste ou nuit' },
-        ]}
-        onChange={setK}
-        testID="lucx-sel"
+      <ModuleHead
+        title="Lucidité selon le sommeil" form="barres divergentes : écart à ta part habituelle de rêves lucides"
+        ctl={
+          <Pills
+            label="selon"
+            value={k}
+            options={[
+              { value: 'facteurs', label: 'facteurs' },
+              { value: 'duree', label: 'durée' },
+              { value: 'lever', label: 'heure du lever' },
+              { value: 'sieste', label: 'sieste ou nuit' },
+            ]}
+            onChange={setK}
+            testID="lucx-sel"
+          />
+        }
       />
       {!r.rows.length ? (
         <Empty>Pas de rêve relié à une nuit sur cette période.</Empty>
@@ -723,8 +761,7 @@ export function EnergyDreamModule(_: W) {
   const phrase = m.best ? `Après un rêve « ${measureName(k, m.best.lv)} », tu te réveilles le plus en forme (${fmt1(m.best.mean)} / 5).` : '';
   return (
     <Card testID="mod-cross-energy">
-      <ModuleHead title="Énergie au réveil selon le rêve" form="tableau : le rêve × l’énergie au réveil" />
-      <Pills label="selon" value={k} options={(['humeur', 'lucidite', 'clarte'] as DreamMeasure[]).map((v) => ({ value: v, label: MEASURE_LABEL[v] }))} onChange={setK} testID="energyx-sel" />
+      <ModuleHead title="Énergie au réveil selon le rêve" form="tableau : le rêve × l’énergie au réveil" ctl={<Pills label="selon" value={k} options={(['humeur', 'lucidite', 'clarte'] as DreamMeasure[]).map((v) => ({ value: v, label: MEASURE_LABEL[v] }))} onChange={setK} testID="energyx-sel" />} />
       {!total ? (
         <Empty>Pas de nuit avec à la fois un rêve et l’énergie au réveil.</Empty>
       ) : (
@@ -810,8 +847,7 @@ export function DreamMoodNightModule({ w }: W) {
   const X = (x: number) => 6 + (x / 5) * (sw - 12);
   return (
     <Card testID="mod-cross-dreammood">
-      <ModuleHead title="Humeur du rêve selon la nuit" form="crêtes : la forme des humeurs dans chaque cas (trait = moyenne)" />
-      <Pills label="selon" value={k} options={COND_OPTS(['qualite', 'duree', 'reveils', 'facteurs'])} onChange={(v) => setK(v as MoodCond)} testID="dmood-sel" />
+      <ModuleHead title="Humeur du rêve selon la nuit" form="crêtes : la forme des humeurs dans chaque cas (trait = moyenne)" ctl={<Pills label="selon" value={k} options={COND_OPTS(['qualite', 'duree', 'reveils', 'facteurs'])} onChange={(v) => setK(v as MoodCond)} testID="dmood-sel" />} />
       {!r.rows.length ? (
         <Empty>Pas de rêve avec une humeur relié à une nuit sur cette période.</Empty>
       ) : (
@@ -989,6 +1025,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   mid: { color: colors.text, fontFamily: fonts.display, fontSize: 26 },
+  coverCaps: { color: colors.faint, fontFamily: fonts.body, fontSize: 12, letterSpacing: 1.2, textAlign: 'center' },
   moons: {
     flexDirection: 'row',
     flexWrap: 'wrap',

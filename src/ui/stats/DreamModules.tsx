@@ -1,14 +1,17 @@
 /** Les modules de l'onglet Statistiques › Rêves (maquette v3, version « A » + choix de la personne). */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Polyline } from 'react-native-svg';
 import {
   ATMOSPHERE_COLORS,
+  bestStreak,
   byDay,
   byMonth,
   byQuarter,
   colorStats,
   countList,
   crossMatrix,
+  currentStreak,
   crossMean,
   DIM_LABELS,
   dimCategories,
@@ -23,6 +26,7 @@ import {
   moodLevels,
   placesPeople,
   rhythmStats,
+  sparkSeries,
   storyStats,
   strongestLink,
   tagConstellation,
@@ -35,7 +39,7 @@ import {
   type MeanRow,
   type SDream,
 } from '../../stats/dreamStats';
-import { eachMonth, MONTHS_LONG, MONTHS_SHORT, monthEnd, monthStart, WEEKDAYS_LONG, WEEKDAYS_SHORT, ymd } from '../../stats/periods';
+import { addDays, eachMonth, MONTHS_LONG, MONTHS_SHORT, monthEnd, monthStart, periodLabel, WEEKDAYS_LONG, WEEKDAYS_SHORT, ymd } from '../../stats/periods';
 import { AppIcon, type AppIconName } from '../AppIcon';
 import { Txt, type PressState } from '../components';
 import { ATMOSPHERE_LEVELS, colors, DREAM_TYPES, fonts, MOOD_GRID, optionFor, TIMES_OF_DAY, WEATHERS } from '../theme';
@@ -59,7 +63,7 @@ import {
   YearPixels,
   YearsMandala,
 } from './charts';
-import { Card, CrossPicker, Empty, fmt1, Hint, isLong, Legend, ModuleHead, Phrase, Pills, plural, SmallCaps, useStats } from './kit';
+import { Card, COVER_TILE, CrossPicker, Empty, fmt1, Hint, isLong, Legend, ModuleHead, Phrase, Pills, plural, SmallCaps, useChrome, useStats } from './kit';
 import { lucidityMatrix } from '../../stats/dreamStats';
 
 type W = { w: number };
@@ -80,6 +84,7 @@ function dayTitle(day: string): string {
 
 export function NotedModule({ w }: W) {
   const s = useStats();
+  const book = useChrome().book;
   const [by, setBy] = useState<'type' | 'humeur' | 'lucidite'>('type');
   const days = useMemo(() => byDay(s.cur), [s.cur]);
   const colorOf = (d: DayInfo | undefined) => {
@@ -105,11 +110,11 @@ export function NotedModule({ w }: W) {
   else if (s.kind === '30') {
     const list = [...days.values()];
     const maxN = Math.max(3, ...list.map((d) => d.n));
-    const unit = 130 / maxN;
+    const unit = (book ? 100 : 130) / maxN;
     const range = monthDaysOf(s.range.start);
     body = (
       <View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 140, borderBottomWidth: 1, borderBottomColor: colors.border }} testID="noted-columns">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: book ? 110 : 140, borderBottomWidth: 1, borderBottomColor: colors.border }} testID="noted-columns">
           {range.map((day) => {
             const d = days.get(day);
             return (
@@ -145,14 +150,14 @@ export function NotedModule({ w }: W) {
         <ThermCalendar range={s.range} today={s.today} days={days} colorOf={colorOf} w={calW} onDay={openDay} testID="noted-therm" />
         <View style={{ width: side ? 270 : '100%', gap: 6 }}>
           <SmallCaps>PAR MOIS · COMPLETS ET NOTES</SmallCaps>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 150, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: book ? 100 : 150, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             {months.map((m) => (
               <Pressable key={`${m.y}-${m.m}`} disabled={!m.n} onPress={() => s.open(`${MONTHS_LONG[m.m]} ${m.y}`, m.ids)} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', gap: 2 }}>
                 <Txt weight="semi" size={12} style={{ textAlign: 'center' }}>
                   {m.future ? '' : m.n}
                 </Txt>
-                <View style={{ height: (m.quick / mMax) * 110, borderRadius: 3, backgroundColor: colors.accent }} />
-                <View style={{ height: (m.full / mMax) * 110, borderRadius: 3, backgroundColor: '#7b5fcb' }} />
+                <View style={{ height: (m.quick / mMax) * (book ? 66 : 110), borderRadius: 3, backgroundColor: colors.accent }} />
+                <View style={{ height: (m.full / mMax) * (book ? 66 : 110), borderRadius: 3, backgroundColor: '#7b5fcb' }} />
               </Pressable>
             ))}
           </View>
@@ -255,6 +260,8 @@ function meanPhrase(rows: MeanRow[], hi: string, lo: string, label: (v: number) 
 
 export function MoodModule({ w }: W) {
   const s = useStats();
+  // Livre : dessins un peu plus compacts et côte à côte plus tôt, pour que la page reste lisible sans réduire.
+  const book = useChrome().book;
   const [cross, setCross] = useState('none');
   const levels = moodLevels(s.cur);
   const withMood = s.cur.filter((d) => d.mood !== null);
@@ -270,17 +277,18 @@ export function MoodModule({ w }: W) {
   else if (s.kind === '30') {
     const faces = topFaces(s.cur);
     const fMax = Math.max(1, ...faces.map((f) => f.n));
-    const side = w >= 760;
+    const side = w >= (book ? 420 : 760);
+    const fs = book ? 26 : 34;
     body = (
-      <View style={{ flexDirection: side ? 'row' : 'column', gap: 28, alignItems: side ? 'flex-end' : 'stretch' }}>
+      <View style={{ flexDirection: side ? 'row' : 'column', gap: book ? 18 : 28, alignItems: side ? 'flex-end' : 'stretch' }}>
         <View style={{ flex: side ? 3 : undefined }}>
-          <Columns height={150} iconSize={40} items={levels.map((l) => ({ key: String(l.level), value: l.n, color: MOOD_COLORS[l.level], image: MOOD_LEVEL_IMAGES[l.level], label: MOOD_GRID[l.level].label, onPress: l.n ? () => s.open(titleOf(MOOD_GRID[l.level].label, l.n), l.ids) : undefined }))} />
+          <Columns height={book ? 110 : 150} iconSize={book ? 28 : 40} items={levels.map((l) => ({ key: String(l.level), value: l.n, color: MOOD_COLORS[l.level], image: MOOD_LEVEL_IMAGES[l.level], label: MOOD_GRID[l.level].label, onPress: l.n ? () => s.open(titleOf(MOOD_GRID[l.level].label, l.n), l.ids) : undefined }))} />
         </View>
         <View style={{ flex: side ? 1.2 : undefined, gap: 8 }}>
           <SmallCaps>VISAGES CHOISIS</SmallCaps>
           {faces.map((f) => (
             <Pressable key={f.image} onPress={() => s.open(titleOf(f.label, f.n), f.ids)} style={({ hovered }: PressState) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8 }, hovered && { backgroundColor: colors.surfaceHover }]}>
-              <AppIcon name={f.image as AppIconName} size={34} />
+              <AppIcon name={f.image as AppIconName} size={fs} />
               <View style={{ flex: 1, gap: 3 }}>
                 <Txt size={15}>{f.label}</Txt>
                 <View style={{ height: 6, borderRadius: 3, width: `${(f.n / fMax) * 100}%`, backgroundColor: colors.accent }} />
@@ -336,13 +344,13 @@ export function MoodModule({ w }: W) {
     const rings = weeklyMood(s.cur, years, s.range.start, s.today);
     const months = byMonth(s.cur, s.range, s.today);
     const side = w >= 900;
-    const size = Math.min(460, side ? 460 : w);
+    const size = Math.min(book ? 250 : 460, side ? 460 : w);
     body = (
       <View style={{ flexDirection: side ? 'row' : 'column', gap: 24, alignItems: 'center' }}>
         <YearsMandala rings={rings} size={size} />
         <View style={{ flex: side ? 1 : undefined, gap: 8, width: side ? undefined : '100%' }}>
           <SmallCaps>HUMEUR MOYENNE PAR MOIS</SmallCaps>
-          <MoodCurve points={months.map((m) => m.avgMood)} labels={years.map(String)} w={side ? w - size - 24 : w} h={220} />
+          <MoodCurve points={months.map((m) => m.avgMood)} labels={years.map(String)} w={side ? w - size - 24 : w} h={book ? 140 : 220} />
         </View>
       </View>
     );
@@ -358,8 +366,7 @@ export function MoodModule({ w }: W) {
   const form = cross !== 'none' ? 'moyenne par ligne' : s.kind === '30' ? 'barres et visages' : s.kind === '6m' ? 'calendrier d’humeur' : s.kind === '1a' ? 'année en pixels' : 'mandala des années et courbe';
   return (
     <Card accent testID="mod-mood">
-      <ModuleHead big title="Humeur" form={form} />
-      <CrossPicker value={cross} onChange={setCross} options={opts(MOOD_CROSS)} testID="mood-cross" />
+      <ModuleHead big title="Humeur" form={form} ctl={<CrossPicker value={cross} onChange={setCross} options={opts(MOOD_CROSS)} testID="mood-cross" />} />
       {body}
       <Phrase>{phrase}</Phrase>
       <Hint>Touche une barre, une case ou une ligne pour voir les rêves concernés.</Hint>
@@ -438,8 +445,7 @@ export function LucidityModule({ w }: W) {
   const form = cross === 'none' ? (s.kind === '30' ? 'matrice lucidité × clarté' : 'escalier') : matrixRows ? 'matrice' : 'moyenne par ligne';
   return (
     <Card testID="mod-lucidity">
-      <ModuleHead title="Lucidité" form={form} />
-      <CrossPicker value={cross} onChange={setCross} options={opts(LUC_CROSS)} testID="luc-cross" />
+      <ModuleHead title="Lucidité" form={form} ctl={<CrossPicker value={cross} onChange={setCross} options={opts(LUC_CROSS)} testID="luc-cross" />} />
       {body}
       <Phrase>{phrase}</Phrase>
     </Card>
@@ -497,8 +503,7 @@ export function EmotionsModule({ w }: W) {
   const form = cross === 'none' ? 'radars superposés · 10 émotions les plus notées' : EMO_BUBBLES.includes(cross as DimKey) ? 'bulles + écart à l’habitude' : 'catégories parallèles';
   return (
     <Card testID="mod-emotions">
-      <ModuleHead title="Émotions" form={form} />
-      <CrossPicker value={cross} onChange={setCross} options={opts([...EMO_BUBBLES, ...EMO_RIBBONS])} testID="emo-cross" />
+      <ModuleHead title="Émotions" form={form} ctl={<CrossPicker value={cross} onChange={setCross} options={opts([...EMO_BUBBLES, ...EMO_RIBBONS])} testID="emo-cross" />} />
       {body}
       <Phrase>{phrase}</Phrase>
     </Card>
@@ -512,15 +517,16 @@ export function EmotionsModule({ w }: W) {
 export function ColorsModule({ w }: W) {
   const s = useStats();
   const [by, setBy] = useState<'size' | 'mood'>('size');
+  const book = useChrome().book;
   const list = colorStats(s.cur).slice(0, 10);
   const max = Math.max(1, ...list.map((c) => c.n));
   let body;
   if (!list.length) body = <Empty>Aucune couleur notée sur cette période.</Empty>;
   else if (by === 'size')
     body = (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6, minHeight: 170 }} testID="color-stains">
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6, minHeight: book ? 110 : 170 }} testID="color-stains">
         {list.map((c, i) => {
-          const size = Math.round(40 + 84 * Math.sqrt(c.n / max));
+          const size = book ? Math.round(30 + 54 * Math.sqrt(c.n / max)) : Math.round(40 + 84 * Math.sqrt(c.n / max));
           return (
             <Pressable key={c.hex} onPress={() => s.open(titleOf(c.name, c.n), c.ids)} style={({ hovered }: PressState) => [{ alignItems: 'center', gap: 2, padding: 4, borderRadius: 12 }, hovered && { backgroundColor: colors.surfaceHover }]}>
               <WatercolorDot color={c.hex} size={size} seed={i + 3} />
@@ -572,6 +578,7 @@ export function ColorsModule({ w }: W) {
 
 export function TagsModule({ w }: W) {
   const s = useStats();
+  const chrome = useChrome();
   const [cross, setCross] = useState('none');
   const list = countList(s.cur, (d) => d.tags, 24);
   const max = Math.max(1, ...list.map((t) => t.n));
@@ -605,9 +612,9 @@ export function TagsModule({ w }: W) {
   }
   return (
     <Card testID="mod-tags">
-      <ModuleHead title="Étiquettes" form={cross === 'none' ? 'nuage' : 'constellation · taille = lucidité'} />
-      <CrossPicker value={cross} onChange={setCross} options={[{ value: 'lucidite', label: 'lucidité' }]} testID="tags-cross" />
-      {body}
+      <ModuleHead title="Étiquettes" form={cross === 'none' ? 'nuage' : 'constellation · taille = lucidité'} ctl={<CrossPicker value={cross} onChange={setCross} options={[{ value: 'lucidite', label: 'lucidité' }]} testID="tags-cross" />} />
+      {/* Dos du livre : le nuage occupe la place libre, la phrase reste en bas. */}
+      {chrome.centered ? <View style={{ flexGrow: 1, justifyContent: 'center' }}>{body}</View> : body}
       <Phrase>{phrase}</Phrase>
     </Card>
   );
@@ -772,8 +779,7 @@ export function WeatherModule({ w }: W) {
   }
   return (
     <Card testID="mod-weather">
-      <ModuleHead title="Météo et moment" form={cross === 'none' ? 'barres' : cross === 'moment' ? 'tableau croisé coloré' : 'bulles + écart à l’habitude'} />
-      <CrossPicker value={cross} onChange={setCross} options={[{ value: 'moment', label: 'moment' }, { value: 'jour', label: 'jour de la semaine' }]} testID="weather-cross" />
+      <ModuleHead title="Météo et moment" form={cross === 'none' ? 'barres' : cross === 'moment' ? 'tableau croisé coloré' : 'bulles + écart à l’habitude'} ctl={<CrossPicker value={cross} onChange={setCross} options={[{ value: 'moment', label: 'moment' }, { value: 'jour', label: 'jour de la semaine' }]} testID="weather-cross" />} />
       {body}
       <Phrase>{phrase}</Phrase>
     </Card>
@@ -884,6 +890,7 @@ export function StoriesModule({ w }: W) {
   const s = useStats();
   const [cross, setCross] = useState('none');
   const st2 = storyStats(s.cur);
+  const book = useChrome().book;
   const max = Math.max(1, ...st2.buckets.map((b) => b.n));
   const rows = cross === 'jour' ? crossMean(s.cur, 'jour', 'mots', 7) : [];
   const words = (v: number) => `${Math.round(v * 150)} mots`;
@@ -900,13 +907,13 @@ export function StoriesModule({ w }: W) {
             {st2.longest ? ` · le plus long : ${st2.longest.words} mots${st2.longest.title ? `, « ${st2.longest.title} »` : ''}` : ''}
           </Txt>
         </View>
-        <Pressable onPress={() => st2.completed && s.open('Notes rapides complétées', st2.completedIds)} style={st.tile}>
+        <Pressable onPress={() => st2.completed && s.open('Notes rapides complétées', st2.completedIds)} style={[st.tile, book && { minWidth: 0, padding: 12, gap: 6 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <AppIcon name="completer" size={30} />
             <SmallCaps>NOTES RAPIDES COMPLÉTÉES</SmallCaps>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Text style={{ fontFamily: fonts.display, fontSize: 32, color: colors.text }}>{st2.completed}</Text>
+            <Text style={{ fontFamily: fonts.display, fontSize: book ? 26 : 32, color: colors.text }}>{st2.completed}</Text>
             <Txt muted>sur {st2.quickTotal}</Txt>
           </View>
           <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.surfaceHover }}>
@@ -919,8 +926,7 @@ export function StoriesModule({ w }: W) {
   const phrase = cross === 'jour' ? meanPhrase(rows, 'tes récits sont les plus longs', 'les plus courts', words) : st2.median ? `La moitié de tes récits font moins de ${st2.median} mots.` : '';
   return (
     <Card testID="mod-stories">
-      <ModuleHead title="Récits" form={cross === 'jour' ? 'longueur moyenne par jour' : undefined} />
-      <CrossPicker value={cross} onChange={setCross} options={[{ value: 'jour', label: 'jour de la semaine' }]} testID="stories-cross" />
+      <ModuleHead title="Récits" form={cross === 'jour' ? 'longueur moyenne par jour' : undefined} ctl={<CrossPicker value={cross} onChange={setCross} options={[{ value: 'jour', label: 'jour de la semaine' }]} testID="stories-cross" />} />
       {body}
       <Phrase>{phrase}</Phrase>
     </Card>
@@ -936,20 +942,28 @@ export function MediaModule({ w }: W) {
   const m = mediaStats(s.cur);
   const min = Math.round(m.voiceMs / 60000);
   const voiceTime = min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`;
+  // Livre : les trois tuiles restent sur une ligne (plus petites).
+  const book = useChrome().book;
   const tile = (icon: AppIconName, n: number, label: string, sub: string) => (
-    <View style={[st.tile, { flex: 1, alignItems: 'center', minWidth: 120 }]}>
-      <AppIcon name={icon} size={40} />
-      <Text style={{ fontFamily: fonts.display, fontSize: 30, color: colors.text }}>{n}</Text>
-      <Txt muted size={15}>
+    <View style={[st.tile, { flex: 1, alignItems: 'center', minWidth: 120 }, book && { minWidth: 0, padding: 10, gap: 4 }]}>
+      <AppIcon name={icon} size={book ? 30 : 40} />
+      <Text style={{ fontFamily: fonts.display, fontSize: book ? 24 : 30, color: colors.text }}>{n}</Text>
+      <Txt muted size={book ? 14 : 15} style={book && { textAlign: 'center' }}>
         {label}
       </Txt>
-      <Hint>{sub}</Hint>
+      {book ? (
+        <Txt faint size={12} style={{ textAlign: 'center' }}>
+          {sub}
+        </Txt>
+      ) : (
+        <Hint>{sub}</Hint>
+      )}
     </View>
   );
   return (
     <Card testID="mod-media">
       <ModuleHead title="Médias" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: book ? 'nowrap' : 'wrap', gap: book ? 8 : 10 }}>
         {tile('micro', m.voice, 'notes vocales', `${voiceTime} au total`)}
         {tile('image', m.images, 'images', 'dessins, photos')}
         {tile('musique', m.other, 'autres médias', 'musiques, liens, vidéos')}
@@ -974,7 +988,10 @@ export function MediaModule({ w }: W) {
 export function RhythmModule({ w }: W) {
   const s = useStats();
   const r = rhythmStats(s.cur);
+  const book = useChrome().book;
   const side = w >= 900;
+  // Livre : « jour de la semaine » et « noté quand ? » côte à côte sous les heures.
+  const pair = !side && book && w >= 400;
   const gMax = Math.max(1, ...r.grid.flat());
   const wMax = Math.max(1, ...r.weekdays);
   const peak = (() => {
@@ -988,7 +1005,7 @@ export function RhythmModule({ w }: W) {
       {!s.cur.length ? (
         <Empty />
       ) : (
-        <View style={{ flexDirection: side ? 'row' : 'column', gap: 28 }}>
+        <View style={{ flexDirection: side ? 'row' : 'column', gap: book ? 18 : 28 }}>
           <View style={{ flex: side ? 2 : undefined, gap: 6, minWidth: 0 }}>
             <SmallCaps>HEURE DE NOTATION</SmallCaps>
             {s.kind === '30' ? (
@@ -1013,11 +1030,12 @@ export function RhythmModule({ w }: W) {
               </View>
             )}
           </View>
-          <View style={{ flex: side ? 1 : undefined, gap: 6 }}>
+          <Pair on={pair}>
+          <View style={{ flex: side || pair ? 1 : undefined, gap: 6 }}>
             <SmallCaps>JOUR DE LA SEMAINE</SmallCaps>
             <Columns height={90} max={wMax} items={r.weekdays.map((n, i) => ({ key: String(i), value: n, color: i >= 5 ? colors.accent : '#7b5fcb', label: ['L', 'M', 'M', 'J', 'V', 'S', 'D'][i], onPress: n ? () => s.open(`Rêves du ${WEEKDAYS_LONG[i]}`, s.cur.filter((d) => new Date(Date.parse(d.date + 'T00:00:00Z')).getUTCDay() === (i + 1) % 7).map((d) => d.id)) : undefined }))} />
           </View>
-          <View style={{ flex: side ? 1 : undefined, gap: 8 }}>
+          <View style={{ flex: side || pair ? 1 : undefined, gap: 8 }}>
             <SmallCaps>NOTÉ QUAND ?</SmallCaps>
             <View style={{ height: 28, borderRadius: 8, overflow: 'hidden', flexDirection: 'row' }}>
               <View style={{ flex: r.same || 0.0001, backgroundColor: colors.accent }} />
@@ -1027,6 +1045,7 @@ export function RhythmModule({ w }: W) {
             <Legend items={[{ color: colors.accent, label: `le jour même · ${r.same} %` }, { color: '#7b5fcb', label: `le lendemain · ${r.next} %` }, { color: '#4a4278', label: `plus tard · ${r.later} %` }]} />
             <Hint>Comparaison entre la date du rêve et le jour où il a été écrit.</Hint>
           </View>
+          </Pair>
         </View>
       )}
       <Phrase>{peak.n ? `Tu notes le plus souvent le ${WEEKDAYS_LONG[peak.wd]} vers ${peak.h} h ; ${r.same} % de tes rêves sont écrits le jour même.` : ''}</Phrase>
@@ -1034,7 +1053,138 @@ export function RhythmModule({ w }: W) {
   );
 }
 
+/** Deux blocs côte à côte (`on`), sinon l'un sous l'autre comme avant. */
+function Pair(props: { on: boolean; children: ReactNode }) {
+  return props.on ? <View style={{ flexDirection: 'row', gap: 20 }}>{props.children}</View> : <>{props.children}</>;
+}
+
 export { eachMonth };
+
+// =============================================================================================
+// Chiffres clés (« en bref ») : sur la couverture du livre, deux par ligne, centrés.
+// =============================================================================================
+
+export function DreamKpis() {
+  const s = useStats();
+  const cover = useChrome().book;
+  // Couverture du téléphone : chiffres un peu plus petits.
+  const small = cover && s.phone;
+  const t = totals(s.cur);
+  const pt = s.prev ? totals(s.prevDreams) : null;
+  const delta = (a: number, b: number | undefined, f: (v: number) => string = String) =>
+    b === undefined ? { text: s.kind === 'all' ? `depuis ${periodLabel('all', s.range).slice(7)}` : '', color: colors.faint } : { text: `${a > b ? `▲ ${f(a - b)}` : a < b ? `▼ ${f(b - a)}` : '='} vs ${s.prevName}`, color: a > b ? '#7fc7a8' : a < b ? '#e39aa8' : colors.faint };
+  const spark = sparkSeries(s.cur, s.range, s.kind, s.today);
+  const smax = Math.max(1, ...spark);
+  const pts = spark.map((v, i) => `${spark.length <= 1 ? 0 : (i / (spark.length - 1)) * 120},${24 - (v / smax) * 20}`).join(' ');
+  const lvl = t.avgMood !== null ? Math.round(t.avgMood) : null;
+  const dn = delta(t.n, pt?.n);
+  const dl = delta(t.lucid, pt?.lucid);
+  const dm = t.avgMood !== null && pt?.avgMood != null ? delta(Math.round(t.avgMood * 10), Math.round(pt.avgMood * 10), (v) => fmt1(v / 10)) : null;
+  const streak = currentStreak(s.all, s.today);
+  const last10 = Array.from({ length: 10 }, (_, i) => addDays(s.today, i - 9));
+  const days = new Set(s.all.map((d) => d.date));
+  const row = [kp.row, cover && { justifyContent: 'center' as const }];
+  const tile = (label: string, children: ReactNode) => (
+    <View style={cover ? [COVER_TILE, small && { paddingVertical: 10, paddingHorizontal: 8 }] : [kp.tile, { minWidth: s.phone ? 150 : 180 }]}>
+      <Text style={[kp.caps, cover && { textAlign: 'center' }, small && { fontSize: 11, letterSpacing: 1 }]}>{label}</Text>
+      {children}
+    </View>
+  );
+  return (
+    <View style={[kp.tiles, cover && { justifyContent: 'center' }]} testID="stats-kpis">
+      {tile(
+        'RÊVES NOTÉS',
+        <>
+          <View style={row}>
+            <AppIcon name="stat-reves-notes" size={small ? 26 : 34} />
+            <Text style={[kp.big, small && { fontSize: 30 }]}>{t.n}</Text>
+            <Txt size={15} style={{ color: dn.color }}>
+              {dn.text}
+            </Txt>
+          </View>
+          <Svg width="100%" height={26} viewBox="0 0 120 26" preserveAspectRatio="none">
+            <Polyline points={pts} fill="none" stroke={colors.accent} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          </Svg>
+        </>,
+      )}
+      {tile(
+        'COMPLETS · NOTES',
+        <>
+          <View style={row}>
+            <AppIcon name="lune-crepuscule" size={small ? 20 : 26} />
+            <Text style={[kp.mid, small && { fontSize: 22 }]}>{t.full}</Text>
+            <AppIcon name="lune-contour" size={small ? 20 : 26} />
+            <Text style={[kp.mid, small && { fontSize: 22 }]}>{t.quick}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.surfaceHover, alignSelf: 'stretch' }}>
+            <View style={{ flex: t.full, backgroundColor: '#7b5fcb' }} />
+            <View style={{ flex: t.quick, backgroundColor: colors.accent }} />
+          </View>
+        </>,
+      )}
+      {tile(
+        'HUMEUR MOYENNE',
+        lvl !== null ? (
+          <>
+            <View style={row}>
+              <AppIcon name={MOOD_LEVEL_IMAGES[lvl] as AppIconName} size={small ? 30 : 40} />
+              <Text style={[kp.mid, small && { fontSize: 22 }]}>{MOOD_GRID[lvl].label}</Text>
+            </View>
+            <Txt size={14} style={[{ color: dm?.color ?? colors.faint }, cover && { textAlign: 'center' }]}>
+              moyenne {fmt1(t.avgMood!)} / 5{dm ? ` · ${dm.text}` : ''}
+            </Txt>
+          </>
+        ) : (
+          <Txt faint>—</Txt>
+        ),
+      )}
+      {tile(
+        'RÊVES LUCIDES',
+        <>
+          <View style={row}>
+            <AppIcon name="lucidite-b-3" size={small ? 28 : 38} />
+            <Text style={[kp.big, small && { fontSize: 30 }]}>{t.lucid}</Text>
+            <Txt muted size={15}>
+              soit {t.n ? Math.round((t.lucid / t.n) * 100) : 0} %
+            </Txt>
+          </View>
+          <Txt size={15} style={{ color: dl.color }}>
+            {dl.text}
+          </Txt>
+        </>,
+      )}
+      {tile(
+        'CHAÎNE DE JOURS',
+        <>
+          <View style={row}>
+            <AppIcon name="stat-chaine" size={small ? 26 : 34} />
+            <Text style={[kp.big, small && { fontSize: 30 }]}>{streak}</Text>
+            <Txt muted size={15}>
+              jour{streak > 1 ? 's' : ''} d'affilée
+            </Txt>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+            {last10.map((d) => (
+              <View key={d} style={days.has(d) ? { width: 11, height: 11, borderRadius: 6, backgroundColor: '#7fc7a8' } : { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.border }} />
+            ))}
+          </View>
+          <Txt faint size={14} style={cover && { textAlign: 'center' }}>
+            record sur la période : {bestStreak(s.cur, s.range)} jours
+          </Txt>
+        </>,
+      )}
+    </View>
+  );
+}
+
+const kp = StyleSheet.create({
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: { flex: 1, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft, gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  caps: { color: colors.faint, fontFamily: fonts.body, fontSize: 13, letterSpacing: 1.5 },
+  big: { color: colors.text, fontFamily: fonts.display, fontSize: 38 },
+  mid: { color: colors.text, fontFamily: fonts.display, fontSize: 28 },
+});
 
 const st = StyleSheet.create({
   tiny: { color: colors.faint, fontFamily: fonts.body, fontSize: 12 },
