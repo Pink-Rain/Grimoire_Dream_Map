@@ -498,7 +498,16 @@ site/                     page de présentation (GitHub Pages) + politique de co
   personne, v0.15.0) : sur PC elle est hors du défilement (la barre de défilement ne la décale pas), place vide à la
   place des flèches ‹ › sur « Tout », nom de la période en largeur fixe (240 px), boutons choisis en gras sans changer
   de largeur (`SteadyText`). Vérifié par mesure Playwright (5 onglets × 4 périodes).
-- **Mise en page PC = mosaïque** (les deux onglets) : deux colonnes indépendantes, chaque module garde sa hauteur
+- **Livre (v0.16.0, maquettes validées : canevas « Statistiques apaisées », https://claude.ai/artifact/89qxZwmRETRD37dcFbCHot,
+  planches 8 à 11)** — Rêves, Sommeil et Croisées ne sont plus une mosaïque qui défile mais un livre (`src/ui/stats/StatsBook.tsx`,
+  pages définies dans `src/stats/book.ts`, testé) : couverture = « en bref » (2-2-1 pour Rêves), doubles pages en format portrait,
+  dos (Rêves : étiquettes ; Sommeil : tes nuits ; Croisées : jour par jour). Flèches ‹ › à l'extérieur du livre, rien dessous.
+  **Jamais de défilement** : chaque page est réduite (transform scale, mini 0,46) pour tenir. Téléphone : un module par page
+  (Rêves : Lucidité + Types, Récits + Médias ensemble), « page X sur N ». Modules en style doux (sans bordure), choix
+  (croiser, colorer, période d'un module) en menus déroulants sur la ligne du titre (`ChromeCtx`, `Dropdown`, kit.tsx).
+  Changer d'onglet ou de type de période = retour à la couverture ; ‹ › de la période gardent la page.
+  Barre du haut sur téléphone (les 5 onglets) : période en menu, ‹ nom ›, bouton ✦ des phrases.
+- **Mise en page PC = mosaïque** (avant v0.16.0 ; reste pour Lieux / Personnes) : deux colonnes indépendantes, chaque module garde sa hauteur
   (pas étiré à la hauteur du voisin) ; chaque module va dans la colonne la plus courte. La répartition n'est
   recalculée qu'au changement d'onglet / période / largeur (ouvrir un croisement ne fait pas sauter les modules
   d'une colonne à l'autre) ; les modules sont en position absolue dans un même parent, donc jamais démontés.
@@ -559,7 +568,17 @@ site/                     page de présentation (GitHub Pages) + politique de co
   - L'onglet Lieux / Personnes va jusqu'à 1600 px de large (comme la maquette), **mais la barre du haut (onglets,
     période) reste à 1280 px, à la même place que dans les autres onglets** (demande de la personne). Liste : dessin du lieu teinté avec
     `KIND_COLORS`.
-- **Lieux — fiche d'un lieu : faite (v0.14.0)** d'après la page validée « Fiche d'un lieu » (même canevas, composants
+- **Page d'un lieu façon carte (v0.16.0, planche 16 du canevas « Statistiques apaisées »)** : `src/ui/place/PlacePanel.tsx`
+  (calculs `src/stats/placePanel.ts`, testé) remplace la fiche d'un lieu de la carte ET la fiche des statistiques
+  (`PlaceSheetPage` n'est plus utilisée). Carte : panneau de 420 px à gauche sur PC, volet du bas à 3 hauteurs sur téléphone
+  (`BottomSheet.tsx`) ; outils de la carte (glisser, devant / derrière, trajet, rivière, terre / île / eau…) derrière
+  « Sur la carte… ». Statistiques : la même page sans la carte (colonne centrée), « Sur la carte » ouvre la carte sur ce lieu.
+  Image du haut = tache des couleurs de ses rêves (toujours sur « Tout ») ; note = humeur moyenne ; onglets Aperçu (infos
+  « en bref », « Quand tu y rêves », humeur, 2 rêves, « Pour y retourner en rêve » = recette) · Rêves · Ressenti (climat,
+  mots, visites) · Autour (personnes, place dans ton monde, voisins). Boutons : Rêver ici (nouveau rêve avec ce lieu,
+  `initialPlaceIds`), Chez toi (vrais lieux), Modifier (`PlaceSettings.tsx`, partagé). Pages Lieux « Tout », Personnes
+  « Tout » et fiche d'une personne : encore en réflexion (planches 12-15, 17-19).
+- **Lieux — fiche d'un lieu (v0.14.0, remplacée en v0.16.0)** d'après la page validée « Fiche d'un lieu » (même canevas, composants
   `project/Fiche.dc.html` + `project/Valide-Fiche-Lieu.dc.html`). Écran : `src/ui/stats/PlaceSheetModules.tsx`
   (`PlaceSheetPage`) ; calculs : fin de `src/stats/placeStats.ts` (`sheetKpis`, `measure`, `ratioList`, `sheetWords`,
   `peopleAt`, `neighboursOf`, `recipeOf`, tests). Ordre choisi par la personne : « En bref » (6 tuiles sur une ligne),
@@ -751,7 +770,7 @@ Expo change à chaque version. Avant d'utiliser une API Expo/React Native, véri
 - [x] v0.10.0 : Statistiques Rêves, Sommeil et Croisées (mosaïque sur PC), format v7 (`dreams.completedAt`),
   sieste = coucher entre 11 h et 19 h, suppression d'un lieu seulement s'il ne sert à rien (`src/data/placeUsage.ts`).
   Coque PC inchangée (dreamMapShell 1) : mise à jour légère.
-- [x] v0.16.0 : liens rêve ↔ nuit proposés partout (recherche, création), formulaire du sommeil en nuits (bug des
+- [x] v0.16.0 : statistiques en livre (Rêves, Sommeil, Croisées), page d'un lieu façon carte (carte + stats), liens rêve ↔ nuit proposés partout (recherche, création), formulaire du sommeil en nuits (bug des
   nuits après minuit rangées la veille), affichage téléphone revu (heures, réveils, filtres, barre des stats, pinceau,
   lieux / personnes du formulaire), calendrier du journal en bande sur PC + choix rapide du mois. Coque PC inchangée.
 - [x] v0.15.6 : section de test des widgets retirée des Réglages.
